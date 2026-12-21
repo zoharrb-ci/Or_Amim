@@ -43,6 +43,7 @@ import {
   createHumanCharacter,
   createProphetGuideNPC,
   createThreeFaithsLandmark,
+  getGuideBubbleLabel,
   updateBuildingFacadeSign,
   updateLabelSprite,
   type HumanRig,
@@ -55,12 +56,13 @@ export type NearbyTarget =
   | null
   | { type: 'entrance'; label: string }
   | { type: 'gate'; label: string }
-  | { type: 'hall'; communityId?: CommunityId; label: string }
+  | { type: 'hall'; communityId?: CommunityId; initialMainView?: 'circle' | 'timeline' | 'symbols'; label: string }
   | { type: 'virtue'; virtueId: VirtueId; label: string }
   | { type: 'station'; id: number; label: string }
   | { type: 'three_faiths_station'; stationId: ThreeFaithsStation['id']; label: string }
   | { type: 'character'; characterId: string; label: string }
-  | { type: 'compendium_character'; characterId: string; label: string };
+  | { type: 'compendium_character'; characterId: string; label: string }
+  | { type: 'prophet'; label: string };
 
 export interface ArcadeSnapshot {
   progress: number;
@@ -83,6 +85,8 @@ export interface EngineCallbacks {
   onArcadeFail: (stationId: number, reason: string) => void;
   onContextLost: (lost: boolean) => void;
   onToast: (msg: string) => void;
+  onIntroTourProgress?: (progress: number) => void;
+  onIntroTourComplete?: () => void;
 }
 
 interface PeerActor {
@@ -155,12 +159,14 @@ export class TempleWorldEngine {
   private sanctuaryNpcs: SanctuaryNpcVisual[] = [];
   private threeFaithsLandmarks: ThreeFaithsLandmarkVisual[] = [];
   private peers: PeerActor[] = [];
+  private envColliders: Array<{ x: number; z: number; r: number }> = [];
   private particles!: { points: THREE.Points; baseY: Float32Array; speeds: Float32Array };
   private disposables: Array<{ dispose: () => void }> = [];
 
   private playerRig: HumanRig | null = null;
   private playerRingsGroup: THREE.Group | null = null;
   private prophetRig: ProphetRig | null = null;
+  private prophetLanguage: LanguageCode = 'he';
   private prophetPos = new THREE.Vector3(-4.2, 0, 11.2);
   private prophetYaw = 0.52;
   private prophetWalking = false;
@@ -177,6 +183,40 @@ export class TempleWorldEngine {
   private paused = false;
   private gateUnlocked = false;
   private reducedMotion = false;
+
+  // Opening diagonal bird's-eye aerial flyover tour
+  private introTourActive = true;
+  private introTourElapsed = 0;
+  private readonly introTourDuration = 9.0;
+  private introTourLastProgress = -1;
+  private introOrbitBaseTime = 0;
+  private introOrbitStartAngle = 0.78;
+  private introPosCurve: THREE.CatmullRomCurve3 = new THREE.CatmullRomCurve3(
+    [
+      new THREE.Vector3(-48, 36, 48),
+      new THREE.Vector3(-28, 22, 16),
+      new THREE.Vector3(-6, 17, 2),
+      new THREE.Vector3(18, 21, -18),
+      new THREE.Vector3(46, 33, -44),
+      new THREE.Vector3(28, 17.5, 26),
+    ],
+    false,
+    'catmullrom',
+    0.5,
+  );
+  private introLookCurve: THREE.CatmullRomCurve3 = new THREE.CatmullRomCurve3(
+    [
+      new THREE.Vector3(0, 4.5, 0),
+      new THREE.Vector3(-8, 4.2, -4),
+      new THREE.Vector3(2, 5.2, -4),
+      new THREE.Vector3(12, 4.5, -14),
+      new THREE.Vector3(0, 4.5, 0),
+      new THREE.Vector3(0, 6.2, 0),
+    ],
+    false,
+    'catmullrom',
+    0.5,
+  );
 
   // Free mouse camera orbit & zoom state
   private orbitYawOffset = 0;
@@ -268,7 +308,11 @@ export class TempleWorldEngine {
     const w = Math.max(1, container.clientWidth);
     const h = Math.max(1, container.clientHeight);
     this.camera = new THREE.PerspectiveCamera(56, w / h, 0.2, 260);
-    this.camera.position.set(22, 16, 26);
+    const startPos = this.introPosCurve.getPoint(0);
+    const startLook = this.introLookCurve.getPoint(0);
+    this.camera.position.copy(startPos);
+    _currentLookAt.copy(startLook);
+    this.camera.lookAt(startLook);
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: !this.isSoftwareGl,
@@ -463,6 +507,7 @@ export class TempleWorldEngine {
     const foliage = createEnvironmentFoliage(castShadow);
     this.worldGroup.add(foliage.group);
     this.disposables.push(...foliage.disposables);
+    this.envColliders = foliage.colliders;
 
     this.particles = createAtmosphericParticles(this.textures);
     this.worldGroup.add(this.particles.points);
@@ -491,7 +536,8 @@ export class TempleWorldEngine {
       };
     });
 
-    this.prophetRig = createProphetGuideNPC(this.textures, castShadow);
+    this.prophetLanguage = this.language;
+    this.prophetRig = createProphetGuideNPC(this.textures, castShadow, this.language);
     this.prophetRig.group.userData.isProphet = true;
     this.prophetPos.set(-4.2, this.getTerrainHeight(-4.2, 11.2), 11.2);
     this.prophetRig.group.position.copy(this.prophetPos);
@@ -499,6 +545,27 @@ export class TempleWorldEngine {
     this.worldGroup.add(this.prophetRig.group);
 
     this.rebuildPlayer();
+  }
+
+  private rebuildProphetForLanguage(language: LanguageCode): void {
+    if (this.prophetLanguage === language && this.prophetRig) return;
+    if (this.prophetRig) {
+      this.worldGroup.remove(this.prophetRig.group);
+    }
+    this.prophetLanguage = language;
+    const nextRig = createProphetGuideNPC(this.textures, !this.isSoftwareGl, language);
+    nextRig.group.userData.isProphet = true;
+    nextRig.group.position.copy(this.prophetPos);
+    nextRig.group.rotation.y = this.prophetYaw;
+    this.worldGroup.add(nextRig.group);
+    this.prophetRig = nextRig;
+  }
+
+  public openGuideDialog(): void {
+    this.callbacks.onInteract({
+      type: 'prophet',
+      label: getGuideBubbleLabel(this.language),
+    });
   }
 
   private rebuildPlayer(): void {
@@ -539,35 +606,172 @@ export class TempleWorldEngine {
     this.playerRig.group.add(g);
   }
 
-  public getTerrainHeight(_x: number, _z: number): number {
-    return 0;
+  /**
+   * Computes exact physical surface elevation so avatars follow every visible step,
+   * plinth, stone walkway, and virtue monument platform without floating or sinking.
+   */
+  public getTerrainHeight(x: number, z: number): number {
+    let h = 0;
+    const distOrigin = Math.hypot(x, z);
+
+    // 1. Central Hall of Communities stepped circular marble plinth (inner R<=7.5 @ 0.40m, outer R<=8.5 @ 0.22m)
+    if (distOrigin <= 7.5) {
+      h = Math.max(h, 0.4);
+    } else if (distOrigin <= 8.2) {
+      const t = (distOrigin - 7.5) / 0.7;
+      h = Math.max(h, 0.4 - t * 0.18);
+    } else if (distOrigin <= 8.75) {
+      const t = (distOrigin - 8.2) / 0.55;
+      h = Math.max(h, 0.22 * (1 - t));
+    }
+
+    // 2. Circular walkway ring connecting the 4 Virtue Stations (R = 14.8..17.2m @ 0.04m)
+    if (distOrigin >= 14.6 && distOrigin <= 17.4) {
+      h = Math.max(h, 0.04);
+    }
+
+    // 3. Four cardinal stone walkways connecting the Hall (R=7.8m) to the 4 sanctuaries (R=30m)
+    if (distOrigin >= 7.6 && distOrigin <= 30.0) {
+      const halfWidth = 1.75;
+      if ((Math.abs(x) <= halfWidth && Math.abs(z) >= 7.6) || (Math.abs(z) <= halfWidth && Math.abs(x) >= 7.6)) {
+        h = Math.max(h, 0.1);
+      }
+    }
+
+    // 4. Four Virtue Station stepped marble bases (base top R<=2.15 @ 0.24m)
+    for (const v of VIRTUE_STATIONS) {
+      const [vx, , vz] = v.coordinates3D;
+      const dv = Math.hypot(x - vx, z - vz);
+      if (dv <= 2.12) {
+        h = Math.max(h, 0.24);
+      } else if (dv <= 2.6) {
+        const t = (dv - 2.12) / 0.48;
+        h = Math.max(h, 0.24 * (1 - t) + 0.04 * t);
+      }
+    }
+
+    // 5. Outer podium collars around the 4 Sanctuaries (smoothly meets stone step edge)
+    for (const st of THREE_FAITHS_STATIONS) {
+      const [sx, , sz] = st.coordinates3D;
+      const ds = Math.hypot(x - sx, z - sz);
+      if (ds <= 7.25) {
+        h = Math.max(h, 0.34);
+      } else if (ds <= 7.95) {
+        const t = (ds - 7.25) / 0.7;
+        h = Math.max(h, 0.34 * (1 - t));
+      }
+    }
+
+    return h;
   }
 
-  private resolveCollisions(pos: THREE.Vector3): void {
-    pos.x = Math.max(-50, Math.min(50, pos.x));
-    pos.z = Math.max(-50, Math.min(50, pos.z));
+  private resolveCollisions(
+    pos: THREE.Vector3,
+    options?: { skipProphet?: boolean; skipPeerId?: string },
+  ): void {
+    // 3 iterative passes prevent pushing out of one collider into another wall/object/character
+    for (let pass = 0; pass < 3; pass++) {
+      // Amphitheater outer boundary clamp
+      pos.x = Math.max(-49, Math.min(49, pos.x));
+      pos.z = Math.max(-49, Math.min(49, pos.z));
+      const rFromOrigin = Math.hypot(pos.x, pos.z);
+      if (rFromOrigin > 49.5) {
+        pos.x = (pos.x / rFromOrigin) * 49.5;
+        pos.z = (pos.z / rFromOrigin) * 49.5;
+      }
 
-    const circles = [
-      ...THREE_FAITHS_STATIONS.map((st) => ({
-        x: st.coordinates3D[0],
-        z: st.coordinates3D[2],
-        r: 6.4,
-      })),
-      ...this.hallPavilion.columnColliders,
-    ];
-    for (const c of circles) {
-      const dx = pos.x - c.x;
-      const dz = pos.z - c.z;
-      const d = Math.hypot(dx, dz);
-      if (d < c.r && d > 0.001) {
-        pos.x = c.x + (dx / d) * c.r;
-        pos.z = c.z + (dz / d) * c.r;
+      const pushOut = (cx: number, cz: number, minRadius: number) => {
+        const dx = pos.x - cx;
+        const dz = pos.z - cz;
+        const d = Math.hypot(dx, dz);
+        if (d < minRadius) {
+          if (d > 0.001) {
+            pos.x = cx + (dx / d) * minRadius;
+            pos.z = cz + (dz / d) * minRadius;
+          } else {
+            pos.x = cx + minRadius;
+          }
+        }
+      };
+
+      // 1. 4 Sanctuary Buildings (solid outer facade footprint so player never clips walls/wings/columns)
+      for (const st of THREE_FAITHS_STATIONS) {
+        pushOut(st.coordinates3D[0], st.coordinates3D[2], 7.15);
+      }
+
+      // 2. Hall of Communities 14 columns + central Fabric of Light table
+      if (this.hallPavilion) {
+        for (const c of this.hallPavilion.columnColliders) {
+          pushOut(c.x, c.z, c.r);
+        }
+        // 3. 7 Hall Representatives personal space
+        for (const rep of this.hallPavilion.hallRepNodes) {
+          pushOut(rep.group.position.x, rep.group.position.z, 0.92);
+        }
+      }
+
+      // 4. 4 Virtue Station central pedestals (player walks onto base around monument)
+      for (const v of this.virtueVisuals) {
+        pushOut(v.station.coordinates3D[0], v.station.coordinates3D[2], 1.28);
+      }
+
+      // 5. 9 Sanctuary Compendium NPCs
+      for (const npc of this.sanctuaryNpcs) {
+        pushOut(npc.group.position.x, npc.group.position.z, 0.92);
+      }
+
+      // 6. 10 live patrolling Biblical Characters
+      for (const p of this.peers) {
+        if (options?.skipPeerId && p.character.id === options.skipPeerId) continue;
+        pushOut(p.rig.group.position.x, p.rig.group.position.z, 0.92);
+      }
+
+      // 7. Language-matched Guide / Prophet NPC
+      if (!options?.skipProphet && this.prophetRig) {
+        pushOut(this.prophetPos.x, this.prophetPos.z, 0.92);
+      }
+
+      // 8. Trees (cypress trunks) and Judean limestone boulders
+      for (const c of this.envColliders) {
+        pushOut(c.x, c.z, c.r);
       }
     }
   }
 
   public setStarted(started: boolean): void {
     this.started = started;
+    if (started) {
+      this.introTourActive = false;
+    }
+  }
+
+  public startIntroTour(): void {
+    this.started = false;
+    this.introTourElapsed = 0;
+    this.introTourLastProgress = -1;
+    if (this.reducedMotion) {
+      this.introTourActive = false;
+      this.callbacks.onIntroTourProgress?.(1);
+      this.callbacks.onIntroTourComplete?.();
+      return;
+    }
+    this.introTourActive = true;
+    const startPos = this.introPosCurve.getPoint(0);
+    const startLook = this.introLookCurve.getPoint(0);
+    this.camera.position.copy(startPos);
+    _currentLookAt.copy(startLook);
+    this.camera.lookAt(startLook);
+    this.callbacks.onIntroTourProgress?.(0);
+  }
+
+  public skipIntroTour(): void {
+    if (!this.introTourActive) return;
+    this.introTourActive = false;
+    const endPos = this.introPosCurve.getPoint(1);
+    this.introOrbitStartAngle = Math.atan2(endPos.x, endPos.z);
+    this.introOrbitBaseTime = this.elapsed;
+    this.callbacks.onIntroTourProgress?.(1);
+    this.callbacks.onIntroTourComplete?.();
   }
 
   public setPaused(paused: boolean): void {
@@ -576,6 +780,9 @@ export class TempleWorldEngine {
 
   public setReducedMotion(reduced: boolean): void {
     this.reducedMotion = reduced;
+    if (reduced && this.introTourActive) {
+      this.skipIntroTour();
+    }
   }
 
   public setGender(gender: Gender): void {
@@ -599,6 +806,7 @@ export class TempleWorldEngine {
     this.language = language;
     const dir = LANGUAGE_DIRECTION[language];
 
+    this.rebuildProphetForLanguage(language);
     this.rebuildPlayerRings();
 
     // Update 4 outer sanctuary landmarks + corresponding key gem inside the central Hall table
@@ -772,6 +980,21 @@ export class TempleWorldEngine {
       this.playerPos.set(sx - (sx / len) * 9.0, 0, sz - (sz / len) * 9.0);
       this.yaw = Math.atan2(sx - this.playerPos.x, sz - this.playerPos.z);
     }
+    this.resolveCollisions(this.playerPos);
+    this.playerPos.y = this.getTerrainHeight(this.playerPos.x, this.playerPos.z);
+    this.orbitYawOffset = 0;
+  }
+
+  public teleportToVirtue(virtueId: VirtueId): void {
+    const v = VIRTUE_STATIONS.find((s) => s.id === virtueId);
+    if (!v) return;
+    this.walkTarget = null;
+    this.pendingInteract = null;
+    this.walkMarker.visible = false;
+    const [vx, , vz] = v.coordinates3D;
+    const len = Math.max(0.01, Math.hypot(vx, vz));
+    this.playerPos.set(vx - (vx / len) * 3.8, 0, vz - (vz / len) * 3.8);
+    this.yaw = Math.atan2(vx - this.playerPos.x, vz - this.playerPos.z);
     this.resolveCollisions(this.playerPos);
     this.playerPos.y = this.getTerrainHeight(this.playerPos.x, this.playerPos.z);
     this.orbitYawOffset = 0;
@@ -1553,7 +1776,6 @@ export class TempleWorldEngine {
     this.hallPavilion.domeRings.forEach((ring, idx) => {
       ring.rotation.z = t * (idx % 2 === 0 ? 0.18 : -0.18) * motionScale;
     });
-    this.hallPavilion.timelineBand.rotation.y = t * 0.04 * motionScale;
     const updateBubbleProximity = (sprite: THREE.Sprite | undefined, dist: number, showDist: number) => {
       if (!sprite) return;
       const mat = sprite.material as THREE.SpriteMaterial;
@@ -1572,6 +1794,13 @@ export class TempleWorldEngine {
     // Proximity-only comic speech bubble for the central Fabric of Light table
     const distToHallCenter = Math.hypot(this.playerPos.x, this.playerPos.z);
     updateBubbleProximity(this.hallPavilion.tableLabelSprite, distToHallCenter, 6.8);
+
+    // Proximity-only comic speech bubble for the standing Horizontal Parchment Scroll Timeline Station
+    const scrollPos = this.hallPavilion.timelineScrollGroup.position;
+    const distToScroll = this.started
+      ? Math.hypot(this.playerPos.x - scrollPos.x, this.playerPos.z - scrollPos.z)
+      : 999;
+    updateBubbleProximity(this.hallPavilion.timelineScrollBubble, distToScroll, 5.4);
 
     this.hallPavilion.hallRepNodes.forEach((rep, idx) => {
       rep.armL.rotation.x = -0.22 + Math.sin(t * 1.8 + idx) * 0.06 * motionScale;
@@ -1705,8 +1934,9 @@ export class TempleWorldEngine {
         this.prophetYaw += diff * Math.min(1, dt * 4);
       }
 
+      this.resolveCollisions(this.prophetPos, { skipProphet: true });
       const py = this.getTerrainHeight(this.prophetPos.x, this.prophetPos.z);
-      this.prophetPos.y = THREE.MathUtils.damp(this.prophetPos.y, py, 8, dt);
+      this.prophetPos.y = THREE.MathUtils.damp(this.prophetPos.y, py, 10, dt);
       this.prophetRig.group.position.copy(this.prophetPos);
       this.prophetRig.group.rotation.y = this.prophetYaw;
 
@@ -1721,6 +1951,10 @@ export class TempleWorldEngine {
       this.prophetRig.auraRing.rotation.z = t * 0.55;
       const auraScale = 0.96 + Math.sin(t * 2.4) * 0.05;
       this.prophetRig.auraRing.scale.setScalar(auraScale);
+      const guideDist = this.started
+        ? Math.hypot(this.playerPos.x - this.prophetPos.x, this.playerPos.z - this.prophetPos.z)
+        : 999;
+      updateBubbleProximity(this.prophetRig.labelSprite, guideDist, 6.2);
     }
 
     if (!this.reducedMotion) {
@@ -1739,13 +1973,46 @@ export class TempleWorldEngine {
     let moving = false;
 
     if (!this.started) {
-      const orbitA = this.reducedMotion ? 0.55 : t * 0.085 + 0.55;
-      _targetCamPos.set(Math.sin(orbitA) * 34, 15.5, Math.cos(orbitA) * 34);
+      if (this.introTourActive) {
+        if (this.reducedMotion) {
+          this.skipIntroTour();
+          return;
+        }
+        this.introTourElapsed += dt;
+        const raw = Math.min(1, this.introTourElapsed / this.introTourDuration);
+        const smooth = raw * raw * (3 - 2 * raw);
+        const eased = 0.35 * raw + 0.65 * smooth;
+        this.introPosCurve.getPoint(eased, _targetCamPos);
+        this.introLookCurve.getPoint(eased, _targetLookAt);
+        this.camera.position.x = THREE.MathUtils.damp(this.camera.position.x, _targetCamPos.x, 7.5, dt);
+        this.camera.position.y = THREE.MathUtils.damp(this.camera.position.y, _targetCamPos.y, 7.5, dt);
+        this.camera.position.z = THREE.MathUtils.damp(this.camera.position.z, _targetCamPos.z, 7.5, dt);
+        _currentLookAt.lerp(_targetLookAt, Math.min(1, dt * 6.5));
+        this.camera.lookAt(_currentLookAt);
+
+        if (raw - this.introTourLastProgress >= 0.035 || raw >= 1) {
+          this.introTourLastProgress = raw;
+          this.callbacks.onIntroTourProgress?.(raw);
+        }
+        if (raw >= 1) {
+          this.introTourActive = false;
+          const endPos = this.introPosCurve.getPoint(1);
+          this.introOrbitStartAngle = Math.atan2(endPos.x, endPos.z);
+          this.introOrbitBaseTime = t;
+          this.callbacks.onIntroTourComplete?.();
+        }
+        return;
+      }
+
+      const orbitA = this.reducedMotion
+        ? this.introOrbitStartAngle
+        : this.introOrbitStartAngle + (t - this.introOrbitBaseTime) * 0.075;
+      _targetCamPos.set(Math.sin(orbitA) * 36, 16.5, Math.cos(orbitA) * 36);
       _targetLookAt.set(0, 6.2, 0);
-      this.camera.position.x = THREE.MathUtils.damp(this.camera.position.x, _targetCamPos.x, 3.2, dt);
-      this.camera.position.y = THREE.MathUtils.damp(this.camera.position.y, _targetCamPos.y, 3.2, dt);
-      this.camera.position.z = THREE.MathUtils.damp(this.camera.position.z, _targetCamPos.z, 3.2, dt);
-      _currentLookAt.lerp(_targetLookAt, Math.min(1, dt * 3));
+      this.camera.position.x = THREE.MathUtils.damp(this.camera.position.x, _targetCamPos.x, 2.8, dt);
+      this.camera.position.y = THREE.MathUtils.damp(this.camera.position.y, _targetCamPos.y, 2.8, dt);
+      this.camera.position.z = THREE.MathUtils.damp(this.camera.position.z, _targetCamPos.z, 2.8, dt);
+      _currentLookAt.lerp(_targetLookAt, Math.min(1, dt * 2.8));
       this.camera.lookAt(_currentLookAt);
       return;
     }
@@ -1837,7 +2104,7 @@ export class TempleWorldEngine {
 
     this.resolveCollisions(this.playerPos);
     const groundY = this.getTerrainHeight(this.playerPos.x, this.playerPos.z);
-    this.playerPos.y = THREE.MathUtils.damp(this.playerPos.y, groundY, 10, dt);
+    this.playerPos.y = THREE.MathUtils.damp(this.playerPos.y, groundY, 14, dt);
 
     if (this.playerRig) {
       this.playerRig.group.position.copy(this.playerPos);
@@ -1917,32 +2184,65 @@ export class TempleWorldEngine {
       };
       key = `gate_${this.language}`;
     } else if (distToHallCenter < 8.4) {
-      let nearestRep = this.hallPavilion.hallRepNodes[0];
-      let minRepDist = 3.0;
-      for (const rep of this.hallPavilion.hallRepNodes) {
-        const d = Math.hypot(
-          this.playerPos.x - rep.group.position.x,
-          this.playerPos.z - rep.group.position.z,
-        );
-        if (d < minRepDist) {
-          minRepDist = d;
-          nearestRep = rep;
+      const scrollPos = this.hallPavilion.timelineScrollGroup.position;
+      const distToScroll = Math.hypot(
+        this.playerPos.x - scrollPos.x,
+        this.playerPos.z - scrollPos.z,
+      );
+      if (distToScroll < 2.85) {
+        nearby = {
+          type: 'hall',
+          initialMainView: 'timeline',
+          label:
+            this.language === 'ar'
+              ? 'لفافة الخط الزمني · قاعة الطوائف'
+              : this.language === 'en'
+                ? 'Timeline Parchment Scroll · Hall'
+                : 'גלילת קלף · ציר הזמן בהיכל',
+        };
+        key = `hall_timeline_${this.language}`;
+      } else {
+        let nearestRep = this.hallPavilion.hallRepNodes[0];
+        let minRepDist = 3.0;
+        for (const rep of this.hallPavilion.hallRepNodes) {
+          const d = Math.hypot(
+            this.playerPos.x - rep.group.position.x,
+            this.playerPos.z - rep.group.position.z,
+          );
+          if (d < minRepDist) {
+            minRepDist = d;
+            nearestRep = rep;
+          }
+        }
+        if (minRepDist < 3.0 && nearestRep) {
+          const com = HALL_COMMUNITIES.find((c) => c.id === nearestRep.communityId);
+          nearby = {
+            type: 'hall',
+            communityId: nearestRep.communityId,
+            label: `${UI_TRANSLATIONS.hallButton[this.language]} · ${com ? com.name[this.language] : ''}`,
+          };
+          key = `hall_rep_${nearestRep.communityId}_${this.language}`;
+        } else {
+          nearby = {
+            type: 'hall',
+            label: UI_TRANSLATIONS.hallButton[this.language],
+          };
+          key = `hall_${this.language}`;
         }
       }
-      if (minRepDist < 3.0 && nearestRep) {
-        const com = HALL_COMMUNITIES.find((c) => c.id === nearestRep.communityId);
+    }
+
+    if (!nearby && this.prophetRig) {
+      const gDist = Math.hypot(
+        this.playerPos.x - this.prophetPos.x,
+        this.playerPos.z - this.prophetPos.z,
+      );
+      if (gDist < 4.8) {
         nearby = {
-          type: 'hall',
-          communityId: nearestRep.communityId,
-          label: `${UI_TRANSLATIONS.hallButton[this.language]} · ${com ? com.name[this.language] : ''}`,
+          type: 'prophet',
+          label: getGuideBubbleLabel(this.language),
         };
-        key = `hall_rep_${nearestRep.communityId}_${this.language}`;
-      } else {
-        nearby = {
-          type: 'hall',
-          label: UI_TRANSLATIONS.hallButton[this.language],
-        };
-        key = `hall_${this.language}`;
+        key = `prophet_${this.language}`;
       }
     }
 
@@ -2016,11 +2316,14 @@ export class TempleWorldEngine {
     this.pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
     this.raycaster.setFromCamera(this.pointerNDC, this.camera);
 
-    // 0. Check direct click on the Prophet guide NPC
+    // 0. Check direct click on the language-matched Guide NPC to open guidance dialog
     if (this.prophetRig) {
       const pHits = this.raycaster.intersectObject(this.prophetRig.group, true);
       if (pHits.length > 0) {
-        this.followProphet();
+        this.callbacks.onInteract({
+          type: 'prophet',
+          label: getGuideBubbleLabel(this.language),
+        });
         return;
       }
     }
@@ -2113,6 +2416,19 @@ export class TempleWorldEngine {
     if (hallHits.length > 0) {
       let obj: THREE.Object3D | null = hallHits[0].object;
       while (obj) {
+        if (obj.userData.isTimelineScroll) {
+          this.callbacks.onInteract({
+            type: 'hall',
+            initialMainView: 'timeline',
+            label:
+              this.language === 'ar'
+                ? 'لفافة الخط الزمني · قاعة الطوائف'
+                : this.language === 'en'
+                  ? 'Timeline Parchment Scroll · Hall'
+                  : 'גלילת קלף · ציר הזמן בהיכל',
+          });
+          return;
+        }
         if (typeof obj.userData.hallCommunityId === 'string') {
           const cid = obj.userData.hallCommunityId as CommunityId;
           const com = HALL_COMMUNITIES.find((c) => c.id === cid);
@@ -2181,6 +2497,7 @@ export class TempleWorldEngine {
       pt.z = Math.max(-48, Math.min(48, pt.z));
 
       this.walkTarget = new THREE.Vector3(pt.x, 0, pt.z);
+      this.resolveCollisions(this.walkTarget);
       this.pendingInteract = null;
       this.walkMarker.position.set(
         this.walkTarget.x,

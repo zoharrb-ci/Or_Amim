@@ -1,7 +1,16 @@
 import { stripNiqqud } from '../game/progression';
 import { isStaticNoBackendHost } from '../game/prophetTips';
-import type { LanguageCode } from '../types';
+import type { LanguageCode, SpeechSpeed } from '../types';
 import { getStaticNarrationUrl } from './narrationManifest';
+
+export const SPEECH_SPEED_RATES: Record<
+  SpeechSpeed,
+  { audioRate: number; synthRateHe: number; synthRateOther: number }
+> = {
+  slow: { audioRate: 0.78, synthRateHe: 0.74, synthRateOther: 0.72 },
+  normal: { audioRate: 1.0, synthRateHe: 0.96, synthRateOther: 0.92 },
+  fast: { audioRate: 1.28, synthRateHe: 1.24, synthRateOther: 1.18 },
+};
 
 export interface VoiceState {
   activeId: string | null;
@@ -11,6 +20,7 @@ export interface VoiceState {
 export interface SpeakOptions {
   language?: LanguageCode;
   voiceProfile?: string;
+  speed?: SpeechSpeed;
   onSilentFallback?: () => void;
 }
 
@@ -28,6 +38,7 @@ class ProphetVoiceController {
   private abortCtrl: AbortController | null = null;
   private muted = false;
   private volume = 0.85;
+  private speechSpeed: SpeechSpeed = 'normal';
   private serverRateLimitedUntil = 0;
   private state: VoiceState = { activeId: null, loadingId: null };
 
@@ -59,6 +70,20 @@ class ProphetVoiceController {
     this.volume = Math.max(0, Math.min(1, v));
     if (this.audioEl) {
       this.audioEl.volume = this.volume;
+    }
+  }
+
+  public getSpeechSpeed(): SpeechSpeed {
+    return this.speechSpeed;
+  }
+
+  public setSpeechSpeed(speed: SpeechSpeed): void {
+    this.speechSpeed = speed;
+    if (this.audioEl) {
+      this.audioEl.playbackRate = SPEECH_SPEED_RATES[speed].audioRate;
+      if ('preservesPitch' in this.audioEl) {
+        this.audioEl.preservesPitch = true;
+      }
     }
   }
 
@@ -109,20 +134,25 @@ class ProphetVoiceController {
     // Instant replay from client cache
     const cachedUrl = this.cache.get(cleanedText);
     if (cachedUrl) {
-      this.playAudioUrl(id, cachedUrl);
+      this.playAudioUrl(id, cachedUrl, undefined, options?.speed);
       return;
     }
 
     // Instant playback from pre-rendered studio audio library (works identically on GitHub Pages)
     const staticUrl = getStaticNarrationUrl(cleanedText);
     if (staticUrl) {
-      this.playAudioUrl(id, staticUrl, () => {
-        if (typeof window !== 'undefined' && isStaticNoBackendHost(window.location.hostname)) {
-          this.playBrowserFallback(id, cleanedText, options);
-        } else {
-          void this.fetchDynamicTts(id, cleanedText, options);
-        }
-      });
+      this.playAudioUrl(
+        id,
+        staticUrl,
+        () => {
+          if (typeof window !== 'undefined' && isStaticNoBackendHost(window.location.hostname)) {
+            this.playBrowserFallback(id, cleanedText, options);
+          } else {
+            void this.fetchDynamicTts(id, cleanedText, options);
+          }
+        },
+        options?.speed,
+      );
       return;
     }
 
@@ -187,7 +217,7 @@ class ProphetVoiceController {
       const url = `data:${mime};base64,${data.audioBase64}`;
       this.cache.set(cleanedText, url);
       this.abortCtrl = null;
-      this.playAudioUrl(id, url);
+      this.playAudioUrl(id, url, undefined, options?.speed);
     } catch {
       if (controller.signal.aborted) return;
       this.abortCtrl = null;
@@ -196,10 +226,16 @@ class ProphetVoiceController {
     }
   }
 
-  private playAudioUrl(id: string, url: string, onLoadError?: () => void): void {
+  private playAudioUrl(
+    id: string,
+    url: string,
+    onLoadError?: () => void,
+    speedOverride?: SpeechSpeed,
+  ): void {
     const audio = new Audio(url);
+    const activeSpeed = speedOverride ?? this.speechSpeed;
     audio.volume = this.volume;
-    audio.playbackRate = 1.06;
+    audio.playbackRate = SPEECH_SPEED_RATES[activeSpeed].audioRate;
     if ('preservesPitch' in audio) {
       audio.preservesPitch = true;
     }
@@ -257,9 +293,13 @@ class ProphetVoiceController {
         return;
       }
 
+      const activeSpeed = options?.speed ?? this.speechSpeed;
       const utter = new SpeechSynthesisUtterance(plain);
       utter.lang = langTag;
-      utter.rate = language === 'he' ? 1.04 : 0.96;
+      utter.rate =
+        language === 'he'
+          ? SPEECH_SPEED_RATES[activeSpeed].synthRateHe
+          : SPEECH_SPEED_RATES[activeSpeed].synthRateOther;
       utter.pitch = language === 'he' ? 0.78 : 0.92;
       utter.volume = this.volume;
       if (matchingVoice) utter.voice = matchingVoice;

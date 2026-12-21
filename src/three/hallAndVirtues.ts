@@ -34,7 +34,10 @@ export interface HallOfCommunitiesVisual {
     armR: THREE.Group;
     labelSprite: THREE.Sprite;
   }>;
-  timelineBand: THREE.Mesh;
+  timelineBand: THREE.Mesh; // Kept as parchment scroll mesh alias for clean disposal/updates
+  timelineScrollGroup: THREE.Group;
+  timelineScrollMesh: THREE.Mesh;
+  timelineScrollBubble: THREE.Sprite;
   tableLabelSprite: THREE.Sprite;
   columnColliders: Array<{ x: number; z: number; r: number }>;
   hallLabelSprite: THREE.Sprite;
@@ -57,65 +60,184 @@ export interface SanctuaryNpcVisual {
   labelSprite: THREE.Sprite;
 }
 
-function createTimelineTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 2048;
-  canvas.height = 160;
-  const ctx = canvas.getContext('2d')!;
+function drawTimelineParchmentTexture(
+  canvas: HTMLCanvasElement,
+  language: LanguageCode,
+): void {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
 
-  const grad = ctx.createLinearGradient(0, 0, canvas.width, 0);
-  grad.addColorStop(0, '#1f2937');
-  grad.addColorStop(0.35, '#2b3446');
-  grad.addColorStop(0.7, '#22383a');
-  grad.addColorStop(1, '#262b44');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const W = canvas.width;
+  const H = canvas.height;
+  const isRtl = language !== 'en';
 
-  // Subtle golden top & bottom trim
-  ctx.fillStyle = '#d4a843';
-  ctx.fillRect(0, 0, canvas.width, 8);
-  ctx.fillRect(0, canvas.height - 8, canvas.width, 8);
+  // Rich warm aged parchment background
+  const bg = ctx.createLinearGradient(0, 0, W, 0);
+  bg.addColorStop(0, '#e3cea1');
+  bg.addColorStop(0.08, '#f5ebd3');
+  bg.addColorStop(0.5, '#fbf4e4');
+  bg.addColorStop(0.92, '#f5ebd3');
+  bg.addColorStop(1, '#e3cea1');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
 
-  // Horizontal timeline spine
-  ctx.strokeStyle = 'rgba(248, 244, 236, 0.45)';
-  ctx.lineWidth = 4;
+  // Subtle parchment shading top & bottom edges
+  const vShade = ctx.createLinearGradient(0, 0, 0, H);
+  vShade.addColorStop(0, 'rgba(120, 82, 34, 0.22)');
+  vShade.addColorStop(0.12, 'rgba(120, 82, 34, 0.0)');
+  vShade.addColorStop(0.88, 'rgba(120, 82, 34, 0.0)');
+  vShade.addColorStop(1, 'rgba(120, 82, 34, 0.25)');
+  ctx.fillStyle = vShade;
+  ctx.fillRect(0, 0, W, H);
+
+  // Double decorative antique ink & gold border
+  ctx.strokeStyle = '#b4832b';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(18, 18, W - 36, H - 36);
+  ctx.strokeStyle = 'rgba(72, 48, 22, 0.42)';
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(32, 32, W - 64, H - 64);
+
+  // Parchment header title
+  ctx.direction = isRtl ? 'rtl' : 'ltr';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#3b2410';
+  ctx.font = 'bold 54px "Frank Ruhl Libre", "Heebo", Georgia, serif';
+  const heading =
+    language === 'ar'
+      ? 'لفافة الخط الزمني · قاعة الطوائف (ق.م ← م)'
+      : language === 'en'
+        ? 'Timeline Scroll · Hall of Communities (BCE → CE)'
+        : 'גלילת ציר הזמן · היכל העדות (לפנה״ס ← לספירה)';
+  ctx.fillText(heading, W / 2, 118);
+
+  // Horizontal ink timeline spine
+  const axisY = 395;
+  ctx.strokeStyle = '#7c5323';
+  ctx.lineWidth = 10;
   ctx.beginPath();
-  ctx.moveTo(40, 88);
-  ctx.lineTo(canvas.width - 40, 88);
+  ctx.moveTo(96, axisY);
+  ctx.lineTo(W - 96, axisY);
   ctx.stroke();
 
-  const marks = [
-    { x: 140, label: 'BCE ~1000', sub: 'Temple I', color: '#d4a843' },
-    { x: 370, label: 'BCE ~516', sub: 'Temple II', color: '#d4a843' },
-    { x: 610, label: '335 CE', sub: 'Holy Sepulchre', color: '#c07082' },
-    { x: 860, label: '691 CE', sub: 'Dome of Rock', color: '#38b2ac' },
-    { x: 1120, label: '11th c. CE', sub: 'Druze Tawhid', color: '#6ca67c' },
-    { x: 1380, label: '1844 CE', sub: "Bahá'í", color: '#9ca3e0' },
-    { x: 1620, label: '1878 CE', sub: 'Kfar Kama', color: '#63b3ed' },
-    { x: 1860, label: '1880s CE', sub: "Nabi Shu'ayb", color: '#6ca67c' },
-  ];
+  // Arrowheads on spine ends
+  const arrowDir = isRtl ? -1 : 1;
+  const endX = isRtl ? 96 : W - 96;
+  ctx.fillStyle = '#7c5323';
+  ctx.beginPath();
+  ctx.moveTo(endX, axisY);
+  ctx.lineTo(endX - arrowDir * 30, axisY - 22);
+  ctx.lineTo(endX - arrowDir * 30, axisY + 22);
+  ctx.closePath();
+  ctx.fill();
 
-  marks.forEach((m) => {
+  const marks =
+    language === 'ar'
+      ? [
+          { label: '~1800 ق.م', sub: 'بداية اليهودية', color: '#b7831e', above: true },
+          { label: '~1000 ق.م', sub: 'الهيكل 1', color: '#b7831e', above: false },
+          { label: '516 ق.م', sub: 'الهيكل 2', color: '#b7831e', above: true },
+          { label: '335 م', sub: 'القيامة', color: '#8c4a5a', above: false },
+          { label: '691 م', sub: 'قبة الصخرة', color: '#217575', above: true },
+          { label: 'القرن 11', sub: 'الدروز', color: '#3f6e4e', above: false },
+          { label: '1844 م', sub: 'البهائية', color: '#5c58a6', above: true },
+          { label: '1878 م', sub: 'كفر كما', color: '#316a99', above: false },
+          { label: '1880s', sub: 'النبي شعيب', color: '#3f6e4e', above: true },
+          { label: '1967 م', sub: 'الأماكن المقدسة', color: '#b7831e', above: false },
+        ]
+      : language === 'en'
+        ? [
+            { label: '~1800 BCE', sub: 'Judaism Begins', color: '#b7831e', above: true },
+            { label: '~1000 BCE', sub: 'Temple I', color: '#b7831e', above: false },
+            { label: '516 BCE', sub: 'Temple II', color: '#b7831e', above: true },
+            { label: '335 CE', sub: 'Sepulchre', color: '#8c4a5a', above: false },
+            { label: '691 CE', sub: 'Dome of Rock', color: '#217575', above: true },
+            { label: '11th c.', sub: 'Druze Tawhid', color: '#3f6e4e', above: false },
+            { label: '1844 CE', sub: "Bahá'í", color: '#5c58a6', above: true },
+            { label: '1878 CE', sub: 'Kfar Kama', color: '#316a99', above: false },
+            { label: '1880s', sub: "Nabi Shu'ayb", color: '#3f6e4e', above: true },
+            { label: '1967 CE', sub: 'Open Jerusalem', color: '#b7831e', above: false },
+          ]
+        : [
+            { label: '~1800 לפנה״ס', sub: 'ראשית היהדות', color: '#b7831e', above: true },
+            { label: '~1000 לפנה״ס', sub: 'בית ראשון', color: '#b7831e', above: false },
+            { label: '516 לפנה״ס', sub: 'בית שני', color: '#b7831e', above: true },
+            { label: '335 לספירה', sub: 'כנסיית הקבר', color: '#8c4a5a', above: false },
+            { label: '691 לספירה', sub: 'כיפת הסלע', color: '#217575', above: true },
+            { label: 'מאה 11', sub: 'העדה הדרוזית', color: '#3f6e4e', above: false },
+            { label: '1844', sub: 'בהאים', color: '#5c58a6', above: true },
+            { label: '1878', sub: 'כפר כמא', color: '#316a99', above: false },
+            { label: 'שנות ה־80', sub: 'נבי שועייב', color: '#3f6e4e', above: true },
+            { label: '1967', sub: 'שחרור ירושלים', color: '#b7831e', above: false },
+          ];
+
+  const usableStart = 152;
+  const usableEnd = W - 152;
+  const step = (usableEnd - usableStart) / (marks.length - 1);
+
+  marks.forEach((m, i) => {
+    const x = isRtl ? usableEnd - i * step : usableStart + i * step;
+
+    // Vertical stem from spine to badge
+    ctx.strokeStyle = m.color;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(x, axisY);
+    ctx.lineTo(x, m.above ? axisY - 82 : axisY + 82);
+    ctx.stroke();
+
+    // Node circle on timeline spine
+    ctx.fillStyle = '#fbf4e4';
+    ctx.beginPath();
+    ctx.arc(x, axisY, 22, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = m.color;
     ctx.beginPath();
-    ctx.arc(m.x, 88, 12, 0, Math.PI * 2);
+    ctx.arc(x, axisY, 15, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#fef3c7';
-    ctx.font = 'bold 26px "Heebo", Arial, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(m.label, m.x, 54);
+    // Bold date + subtitle
+    const labelY = m.above ? axisY - 144 : axisY + 124;
+    const subY = m.above ? axisY - 102 : axisY + 168;
 
-    ctx.fillStyle = '#e5e7eb';
-    ctx.font = '600 21px "Heebo", Arial, sans-serif';
-    ctx.fillText(m.sub, m.x, 128);
+    ctx.fillStyle = m.color;
+    ctx.font = 'bold 29px "Heebo", Arial, sans-serif';
+    ctx.fillText(m.label, x, labelY);
+
+    ctx.fillStyle = '#26180c';
+    ctx.font = 'bold 27px "Heebo", Arial, sans-serif';
+    ctx.fillText(m.sub, x, subY);
   });
+
+  // Bottom hint line
+  ctx.fillStyle = '#6b4d2a';
+  ctx.font = '600 30px "Heebo", Arial, sans-serif';
+  const footer =
+    language === 'ar'
+      ? 'اضغط E أو انقر لفتح لفافة الخط الزمني الكاملة'
+      : language === 'en'
+        ? 'Press E or click to unroll the full interactive timeline scroll'
+        : 'לחצו E או הקליקו לפתיחת גלילת הקלף האופקית המלאה';
+  ctx.fillText(footer, W / 2, H - 58);
+}
+
+function createTimelineTexture(language: LanguageCode = 'he'): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 2048;
+  canvas.height = 768;
+  drawTimelineParchmentTexture(canvas, language);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
   tex.needsUpdate = true;
   return tex;
+}
+
+function getTimelineBubbleLabel(language: LanguageCode): string {
+  if (language === 'ar') return 'لفافة الخط الزمني (E)';
+  if (language === 'en') return 'Timeline Scroll (E)';
+  return 'גלילת קלף · ציר הזמן (E)';
 }
 
 function buildCommunityEmblem(
@@ -575,20 +697,133 @@ export function createHallOfCommunitiesPavilion(
   oculus.position.y = 15.15;
   group.add(oculus);
 
-  // Engraved BCE -> CE Timeline Band floating gracefully around the inner upper drum
-  const timelineTex = createTimelineTexture();
-  const timelineMat = new THREE.MeshBasicMaterial({
-    map: timelineTex,
-    side: THREE.DoubleSide,
-    transparent: true,
-    opacity: 0.92,
+  // Standing Horizontal Parchment Scroll Timeline Station inside the Hall (replaces high spinning unreadable ring)
+  const timelineScrollGroup = new THREE.Group();
+  timelineScrollGroup.position.set(3.25, 0.4, 2.85);
+  // Face slightly inward-south so it's readable from the central table AND when entering from the south
+  timelineScrollGroup.rotation.y = -0.58;
+  timelineScrollGroup.userData.isTimelineScroll = true;
+
+  const woodRollerMat = new THREE.MeshStandardMaterial({
+    color: 0x5d3b22,
+    roughness: 0.48,
+    metalness: 0.14,
   });
-  const timelineBand = new THREE.Mesh(
-    new THREE.CylinderGeometry(6.75, 6.75, 0.88, 64, 1, true),
+
+  // Carved Jerusalem-stone twin lectern pillars supporting the horizontal scroll
+  const lecternBase = new THREE.Mesh(
+    new THREE.BoxGeometry(2.86, 0.18, 0.72),
+    marbleMat,
+  );
+  lecternBase.position.y = 0.09;
+  lecternBase.castShadow = castShadow;
+  lecternBase.receiveShadow = true;
+  lecternBase.userData.isTimelineScroll = true;
+  timelineScrollGroup.add(lecternBase);
+
+  [-1.08, 1.08].forEach((lx) => {
+    const leg = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11, 0.14, 1.08, 12),
+      stoneMat,
+    );
+    leg.position.set(lx, 0.68, 0);
+    leg.castShadow = castShadow;
+    leg.userData.isTimelineScroll = true;
+    timelineScrollGroup.add(leg);
+
+    const collar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.16, 0.16, 0.08, 12),
+      goldMat,
+    );
+    collar.position.set(lx, 1.2, 0);
+    collar.userData.isTimelineScroll = true;
+    timelineScrollGroup.add(collar);
+  });
+
+  // Slanted backing cradle frame holding the unrolled horizontal parchment
+  const cradleGroup = new THREE.Group();
+  cradleGroup.position.set(0, 1.38, 0.05);
+  cradleGroup.rotation.x = -0.44;
+  cradleGroup.userData.isTimelineScroll = true;
+
+  const backBoard = new THREE.Mesh(
+    new THREE.BoxGeometry(2.74, 1.04, 0.08),
+    woodRollerMat,
+  );
+  backBoard.position.z = -0.05;
+  backBoard.castShadow = castShadow;
+  backBoard.userData.isTimelineScroll = true;
+  cradleGroup.add(backBoard);
+
+  // Crisp parchment scroll surface
+  const timelineTex = createTimelineTexture('he');
+  const timelineMat = new THREE.MeshStandardMaterial({
+    map: timelineTex,
+    roughness: 0.78,
+    metalness: 0.02,
+    emissive: new THREE.Color(0x6c4c1e),
+    emissiveMap: timelineTex,
+    emissiveIntensity: 0.28,
+    side: THREE.DoubleSide,
+  });
+  const timelineScrollMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.58, 0.96),
     timelineMat,
   );
-  timelineBand.position.y = 8.28;
-  group.add(timelineBand);
+  timelineScrollMesh.position.z = 0.005;
+  timelineScrollMesh.userData.isTimelineScroll = true;
+  cradleGroup.add(timelineScrollMesh);
+
+  // Left & Right decorative wooden parchment rollers with gold finials
+  [-1.33, 1.33].forEach((rx) => {
+    const roller = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.105, 0.105, 1.16, 18),
+      woodRollerMat,
+    );
+    roller.position.set(rx, 0, 0.04);
+    roller.castShadow = castShadow;
+    roller.userData.isTimelineScroll = true;
+    cradleGroup.add(roller);
+
+    [0.64, -0.64].forEach((fy) => {
+      const finial = new THREE.Mesh(
+        new THREE.SphereGeometry(0.12, 14, 12),
+        goldMat,
+      );
+      finial.position.set(rx, fy, 0.04);
+      finial.userData.isTimelineScroll = true;
+      cradleGroup.add(finial);
+    });
+  });
+
+  // Top & bottom subtle gilded scroll guide bars
+  [0.51, -0.51].forEach((ry) => {
+    const bar = new THREE.Mesh(
+      new THREE.BoxGeometry(2.72, 0.045, 0.09),
+      goldMat,
+    );
+    bar.position.set(0, ry, -0.01);
+    bar.userData.isTimelineScroll = true;
+    cradleGroup.add(bar);
+  });
+
+  timelineScrollGroup.add(cradleGroup);
+
+  // Proximity-only comic bubble above the scroll station
+  const timelineScrollBubble = makeComicBubbleSprite(
+    getTimelineBubbleLabel('he'),
+    '#b4832b',
+    3.9,
+    'rtl',
+  );
+  timelineScrollBubble.position.set(0, 2.38, 0);
+  timelineScrollBubble.userData.isTimelineScroll = true;
+  timelineScrollGroup.add(timelineScrollBubble);
+
+  group.add(timelineScrollGroup);
+  columnColliders.push({ x: 3.25, z: 2.85, r: 1.05 });
+
+  const timelineBand = timelineScrollMesh;
 
   // 4 Concentric Glowing Unity Gate Rings integrated DIRECTLY inside the Hall dome!
   // Order matches VirtueId: [pause, diversity, balance, peace]
@@ -673,8 +908,8 @@ export function createHallOfCommunitiesPavilion(
     return gem;
   });
 
-  // Add center table collider
-  columnColliders.push({ x: 0, z: 0, r: 2.35 });
+  // Add center table collider (gold rim R=2.15 + player clearance)
+  columnColliders.push({ x: 0, z: 0, r: 2.68 });
 
   // 7 Living Community Representatives standing inside the equal circle (R = 5.3m)
   const hallRepNodes = HALL_REP_PLACEMENTS.map((rep: HallRepPlacement) => {
@@ -743,6 +978,9 @@ export function createHallOfCommunitiesPavilion(
     stoneOrbs,
     hallRepNodes,
     timelineBand,
+    timelineScrollGroup,
+    timelineScrollMesh,
+    timelineScrollBubble,
     tableLabelSprite,
     columnColliders,
     hallLabelSprite,
@@ -908,4 +1146,18 @@ export function updateHallLanguageLabels(
       community.accentColorHex,
     );
   });
+
+  // Update 3D horizontal parchment scroll texture & proximity bubble to match UI language
+  const mat = hall.timelineScrollMesh.material as THREE.MeshStandardMaterial;
+  const tex = mat.map as THREE.CanvasTexture | null;
+  if (tex && tex.image instanceof HTMLCanvasElement) {
+    drawTimelineParchmentTexture(tex.image, language);
+    tex.needsUpdate = true;
+  }
+  updateLabelSprite(
+    hall.timelineScrollBubble,
+    getTimelineBubbleLabel(language),
+    dir,
+    '#b4832b',
+  );
 }

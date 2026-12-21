@@ -1,6 +1,7 @@
 import { Loader2, Square } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { prophetVoice, type VoiceState } from '../audio/prophetVoice';
+import { useReadingSupport } from '../hooks/ReadingSupportContext';
 import type { LanguageCode } from '../types';
 import { ShofarIcon } from './ShofarIcon';
 
@@ -34,19 +35,24 @@ export function ShofarNarrationButton({
   className = '',
 }: ShofarNarrationButtonProps) {
   const [voice, setVoice] = useState<VoiceState>(prophetVoice.getState());
+  const { speechSpeed, formatHebrew } = useReadingSupport();
 
   useEffect(() => prophetVoice.subscribe(setVoice), []);
 
   const isLoading = voice.loadingId === id;
   const isPlaying = voice.activeId === id;
+  const displayLabel = language === 'he' ? formatHebrew(label) : label;
+  const displayStop = language === 'he' ? formatHebrew(STOP_LABEL[language]) : STOP_LABEL[language];
+  const displayLoading =
+    language === 'he' ? formatHebrew(LOADING_LABEL[language]) : LOADING_LABEL[language];
 
   return (
     <button
       type="button"
-      onClick={() => void prophetVoice.toggle(id, text, { language })}
-      aria-label={isPlaying ? STOP_LABEL[language] : label}
+      onClick={() => void prophetVoice.toggle(id, text, { language, speed: speechSpeed })}
+      aria-label={isPlaying ? displayStop : displayLabel}
       aria-pressed={isPlaying}
-      title={isPlaying ? STOP_LABEL[language] : label}
+      title={isPlaying ? displayStop : displayLabel}
       className={`inline-flex items-center gap-1.5 rounded-xl border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
         compact ? 'px-2.5 py-1.5 text-xs' : 'px-3.5 py-2 text-xs sm:text-sm font-semibold'
       } ${
@@ -64,7 +70,7 @@ export function ShofarNarrationButton({
       ) : (
         <ShofarIcon className="w-4 h-4 shrink-0" />
       )}
-      <span>{isPlaying ? STOP_LABEL[language] : isLoading ? LOADING_LABEL[language] : label}</span>
+      <span>{isPlaying ? displayStop : isLoading ? displayLoading : displayLabel}</span>
     </button>
   );
 }

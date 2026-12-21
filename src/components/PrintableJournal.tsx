@@ -17,9 +17,9 @@ interface PrintableJournalProps {
 
 const PRINT_COPY = {
   ambassadorBadge: {
-    he: 'שגריר/ת חושן־חוסן — אריג האור',
-    ar: 'سفير/ة حوشن־حوسن — نسيج النور',
-    en: 'Hoshen-Hosen Ambassador — Fabric of Light',
+    he: 'שגריר/ת אור עמים — אריג האור',
+    ar: 'سفير/ة نور الأمم — نسيج النور',
+    en: 'Light of Nations Ambassador — Fabric of Light',
   },
   anonymousHeader: {
     he: 'שיתוף כיתתי אנונימי — ללא שמות אישיים או פרטים מזהים',

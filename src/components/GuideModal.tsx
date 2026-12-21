@@ -23,6 +23,7 @@ import {
   type GuideTab,
 } from '../data/guides';
 import type { LanguageCode } from '../types';
+import { HebrewJuniorReadingBar } from './HebrewJuniorReadingBar';
 import { ShofarNarrationButton } from './ShofarNarrationButton';
 
 interface GuideModalProps {
@@ -194,6 +195,10 @@ export function GuideModal({
 
         {/* Scrollable Body */}
         <div className="flex-1 overflow-y-auto subtle-scroll p-5 sm:p-6 space-y-5">
+          {guideLang === 'he' && (
+            <HebrewJuniorReadingBar variant="inline" theme="dark" />
+          )}
+
           {/* Shared 4-Sanctuary Quick Map Summary */}
           <section className="rounded-2xl bg-slate-900/65 border hairline-divider p-4 space-y-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">

@@ -59,6 +59,21 @@
   border-color: rgba(226, 214, 190, 0.14);
 }
 
+.font-arabic {
+  font-family: "Noto Sans Arabic", "Heebo", system-ui, sans-serif;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -1,4 +1,4 @@
-# חושן־חוסן · حوشن־حوسن · Hoshen-Hosen
+# אור עמים · نور الأمم · Light of Nations
 
 חוויה חינוכית תלת־ממדית (`React + TypeScript + Vite + Three.js`), תלת־לשונית (**עברית / العربية / English**) ורב־גילאית (**צעירים 7–11** ו**נוער ומבוגרים 12+**), המפגישה ארבעה מוקדים קדושים ושבע קהילות סביב **היכל העדות** המרכזי.
 
@@ -17,7 +17,7 @@
 - **4 תחנות הסגולות** (`R = 16m`): עצירה, שונות, איזון ושלום — השלמת כל תחנה מאירה טבעת קונצנטרית בכיפת היכל העדות.
 - **40 דמויות** (10 תנ״כיות, 10 נוצריות, 10 מוסלמיות, 10 דרוזיות) עם סמלי קהילה רקומים על חזית וגב הבגדים (תוך שמירת חושן הכהן הגדול בחזית) ובועות דיבור קומיקס המופיעות רק בהתקרבות.
 - **שלטי אבן דו־לשוניים** על חזיתות המבנים: שם המבנה בשפת המקור (עברית / ערבית / יוונית) לצד שפת הממשק שנבחרה.
-- **שער בדיקת כבוד (3 שאלות יישומיות)** ותעודת **שגריר/ת חושן־חוסן** קומפקטית להדפסה בעמוד אחד.
+- **שער בדיקת כבוד (3 שאלות יישומיות)** ותעודת **שגריר/ת אור עמים** קומפקטית להדפסה בעמוד אחד.
 
 ---
 
@@ -29,7 +29,7 @@
 - **المحطات الأربع** (`R = 30m`): الهيكل شمالاً `[0,0,-30]`، قبة الصخرة غرباً `[-30,0,0]`، كنيسة القيامة شرقاً `[30,0,0]`، ومقام النبي شعيب جنوباً `[0,0,30]` — مع لوحات حجرية ثنائية اللغة و3 محطات فرعية لكل منها (الأصل، الرمز، الوحدة).
 - **4 محطات فضائل** (`R = 16m`): التوقف، التنوع، التوازن، والسلام — تضيء الحلقات الأربع في قبة القاعة.
 - **40 شخصية** بشعارات طوائفها المطرزة على الملابس وفقاعات حوار مصوّرة تظهر عند الاقتراب فقط، مع احترام صارم للحدود الأخلاقية والخصوصية في التراث الدرزي.
-- **فحص الاحترام (3 أسئلة تطبيقية)** وشهادة **سفير/ة حوشن־حوسن** للطباعة في صفحة واحدة.
+- **فحص الاحترام (3 أسئلة تطبيقية)** وشهادة **سفير/ة نور الأمم** للطباعة في صفحة واحدة.
 
 ---
 
@@ -41,7 +41,7 @@ A trilingual (**HE / AR / EN**), multi-age (**7–11** & **12+**) 3D educational
 - **4 Sanctuaries** (`R = 30m`): The Temple North `[0,0,-30]`, Dome of the Rock West `[-30,0,0]`, Church of the Holy Sepulchre East `[30,0,0]`, and Maqam Nabi Shu’ayb South `[0,0,30]` — with dual-language facade plaques (original source language + UI language) and 3 sub-stations each (`Origin`, `Symbol`, `Unity`).
 - **4 Virtue Stations** (`R = 16m`): Pause, Diversity, Balance, and Peace — lighting the 4 concentric dome rings.
 - **40 Characters** (10 biblical, 10 Christian, 10 Muslim, 10 Druze) wearing embroidered community emblems (front & back; High Priest’s 12-stone Choshen unobstructed) with proximity-only comic speech bubbles.
-- **Respect Check Gate (3 applied questions)** unlocking a compact 1-page printable **Hoshen-Hosen Ambassador** certificate.
+- **Respect Check Gate (3 applied questions)** unlocking a compact 1-page printable **Light of Nations Ambassador** certificate.
 
 ---
 

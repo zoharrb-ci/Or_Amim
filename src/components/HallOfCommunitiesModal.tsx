@@ -35,12 +35,18 @@ import type {
   LanguageCode,
   TimelineEra,
 } from '../types';
+import { HebrewJuniorReadingBar } from './HebrewJuniorReadingBar';
+import { TimelineParchmentScroll } from './TimelineParchmentScroll';
+
+type HallMainView = 'circle' | 'timeline' | 'symbols';
+type HallSubTab = 'dialogue' | 'community' | 'tour';
 
 interface HallOfCommunitiesModalProps {
   language: LanguageCode;
   ageTier: AgeTier;
   selectedTourIds: string[];
   initialCommunityId?: CommunityId | null;
+  initialMainView?: HallMainView;
   completedSymbolMissions?: Record<string, boolean>;
   onCompleteSymbolMission?: (missionId: string) => void;
   onToggleTour: (tourId: string) => void;
@@ -48,9 +54,6 @@ interface HallOfCommunitiesModalProps {
   onOpenCompendiumForCommunity: (communityId: CommunityId) => void;
   onClose: () => void;
 }
-
-type HallMainView = 'circle' | 'timeline' | 'symbols';
-type HallSubTab = 'dialogue' | 'community' | 'tour';
 
 const HALL_COPY = {
   title: {
@@ -293,6 +296,7 @@ export function HallOfCommunitiesModal({
   ageTier,
   selectedTourIds,
   initialCommunityId = null,
+  initialMainView = 'circle',
   completedSymbolMissions = {},
   onCompleteSymbolMission,
   onToggleTour,
@@ -301,7 +305,7 @@ export function HallOfCommunitiesModal({
   onClose,
 }: HallOfCommunitiesModalProps) {
   const direction = LANGUAGE_DIRECTION[language];
-  const [mainView, setMainView] = useState<HallMainView>('circle');
+  const [mainView, setMainView] = useState<HallMainView>(initialMainView);
   const [selectedId, setSelectedId] = useState<CommunityId>(
     initialCommunityId && HALL_COMMUNITIES.some((c) => c.id === initialCommunityId)
       ? initialCommunityId
@@ -310,6 +314,10 @@ export function HallOfCommunitiesModal({
   const [subTab, setSubTab] = useState<HallSubTab>('dialogue');
   const [eraFilter, setEraFilter] = useState<'all' | TimelineEra>('all');
   const [symbolAnswers, setSymbolAnswers] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    setMainView(initialMainView);
+  }, [initialMainView]);
 
   useEffect(() => {
     if (initialCommunityId && HALL_COMMUNITIES.some((c) => c.id === initialCommunityId)) {
@@ -342,7 +350,11 @@ export function HallOfCommunitiesModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="hud-surface-strong w-full max-w-4xl max-h-[92vh] rounded-2xl border border-amber-400/30 shadow-2xl flex flex-col overflow-hidden">
+      <div
+        className={`hud-surface-strong w-full ${
+          mainView === 'timeline' ? 'max-w-6xl' : 'max-w-4xl'
+        } max-h-[92vh] rounded-2xl border border-amber-400/30 shadow-2xl flex flex-col overflow-hidden transition-[max-width] duration-200`}
+      >
         {/* Header */}
         <header className="px-4 sm:px-6 pt-4 pb-3 border-b hairline-divider flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -414,6 +426,7 @@ export function HallOfCommunitiesModal({
 
         {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto subtle-scroll p-4 sm:p-6 space-y-5">
+          <HebrewJuniorReadingBar variant="inline" theme="dark" />
           {mainView === 'circle' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* Non-Hierarchical Circular Seating Diagram (Equal Radius) */}
@@ -633,70 +646,23 @@ export function HallOfCommunitiesModal({
           )}
 
           {mainView === 'timeline' && (
-            <section className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs sm:text-sm text-stone-300">{HALL_COPY.timelineNote[language]}</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {(['all', 'bce', 'byzantine_islamic', 'modern'] as const).map((eraKey) => (
-                    <button
-                      key={eraKey}
-                      type="button"
-                      onClick={() => setEraFilter(eraKey)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
-                        eraFilter === eraKey
-                          ? 'bg-amber-500 text-slate-950 border-amber-300'
-                          : 'bg-white/[0.05] text-stone-300 border-white/10 hover:text-white'
-                      }`}
-                    >
-                      {HALL_COPY.eras[eraKey][language]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="space-y-2.5 border-s-2 border-amber-400/40 ps-4">
-                {filteredTimeline.map((item) => {
-                  const comm = HALL_COMMUNITIES.find((c) => c.id === item.communityId);
-                  return (
-                    <article
-                      key={item.id}
-                      className="rounded-xl bg-white/[0.04] border hairline-divider p-3.5 space-y-1.5"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className="px-2 py-0.5 rounded-md text-[11px] font-bold text-slate-950 tabular-nums"
-                            style={{ backgroundColor: comm?.accentColorHex ?? '#D4A843' }}
-                          >
-                            {item.yearLabel[language]}
-                          </span>
-                          <span className="text-xs font-semibold text-stone-300">
-                            {comm?.name[language] ?? item.communityId}
-                          </span>
-                        </div>
-                        <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
-                            item.isTraditional
-                              ? 'bg-amber-500/15 border-amber-400/35 text-amber-200'
-                              : 'bg-sky-500/15 border-sky-400/35 text-sky-200'
-                          }`}
-                        >
-                          {item.isTraditional
-                            ? HALL_COPY.traditionalBadge[language]
-                            : HALL_COPY.historicalBadge[language]}
-                        </span>
-                      </div>
-                      <h4 className="text-sm sm:text-base font-bold text-stone-100">
-                        {item.title[language]}
-                      </h4>
-                      <p className="text-xs sm:text-sm text-stone-300 leading-relaxed">
-                        {item.description[language]}
-                      </p>
-                    </article>
-                  );
-                })}
-              </div>
-            </section>
+            <TimelineParchmentScroll
+              language={language}
+              milestones={filteredTimeline}
+              eraFilter={eraFilter}
+              onEraFilterChange={setEraFilter}
+              labels={{
+                note: HALL_COPY.timelineNote[language],
+                eras: {
+                  all: HALL_COPY.eras.all[language],
+                  bce: HALL_COPY.eras.bce[language],
+                  byzantine_islamic: HALL_COPY.eras.byzantine_islamic[language],
+                  modern: HALL_COPY.eras.modern[language],
+                },
+                traditionalBadge: HALL_COPY.traditionalBadge[language],
+                historicalBadge: HALL_COPY.historicalBadge[language],
+              }}
+            />
           )}
 
           {mainView === 'symbols' && (

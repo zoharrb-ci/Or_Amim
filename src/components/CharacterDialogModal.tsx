@@ -23,6 +23,7 @@ import {
 import { COMPENDIUM_CHARACTERS } from '../data/communitiesAndCharacters';
 import { LANGUAGE_DIRECTION } from '../i18n/translations';
 import type { AgeTier, CommunityId, HoshenHosenCharacterCard, LanguageCode } from '../types';
+import { HebrewJuniorReadingBar } from './HebrewJuniorReadingBar';
 import { ShofarNarrationButton } from './ShofarNarrationButton';
 
 interface CharacterDialogModalProps {
@@ -308,6 +309,12 @@ export function CharacterDialogModal({
 
             {/* Compendium Body */}
             <div className="flex-1 overflow-y-auto subtle-scroll p-4 sm:p-6 space-y-4">
+              <HebrewJuniorReadingBar
+                variant="inline"
+                theme="dark"
+                narrationId={`char_compendium_${activeCompendium.id}`}
+                narrationText={`${activeCompendium.names.he}. ${activeCompendium.dialogueTree.opening.he}`}
+              />
               {/* Opening Speech */}
               <section className="rounded-2xl bg-amber-500/10 border border-amber-400/30 p-4 space-y-2.5">
                 <p className="text-base sm:text-[17px] leading-relaxed text-stone-100 font-medium">

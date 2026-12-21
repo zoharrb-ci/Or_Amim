@@ -126,7 +126,7 @@ export const LOCALIZED_GUIDES: Record<LanguageCode, LocalizedGuideBundle> = {
       ],
     },
     studentIntro: {
-      title: 'מַדְרִיךְ לַתַּלְמִיד — אֵיךְ מְשַׂחֲקִים בְּ«חוֹשֶׁן־חֹסֶן»?',
+      title: 'מַדְרִיךְ לַתַּלְמִיד — אֵיךְ מְשַׂחֲקִים בְּ«אוֹר עַמִּים»?',
       subtitle:
         'כָּל מָה שֶׁצָּרִיךְ לָדַעַת כְּדֵי לְטַיֵּל בֵּין הֵיכַל הָעֵדוֹת, 4 הַמּוֹקְדִים, 4 הַסְּגֻלּוֹת וְ־40 הַדְּמוּיוֹת.',
     },
@@ -175,15 +175,15 @@ export const LOCALIZED_GUIDES: Record<LanguageCode, LocalizedGuideBundle> = {
         id: 'student_tools',
         stepNumber: '5',
         accentHex: '#a855f7',
-        title: 'כַּפְתּוֹרֵי עֵזֶר, מַפָּה וּתְעוּדַת שַׁגְרִיר/ת חושן־חוסן',
-        text: 'בַּסַּרְגֵּל הַתַּחְתּוֹן מְחַכִּים: «מַפָּה» (לְדִלּוּג מָהִיר לְכָל מוֹקֵד, סְגֻלָּה אוֹ הֵיכָל), «הֵיכַל הָעֵדוֹת», «דְּמוּיוֹת», «תְּמוּנוֹת» (מִלּוֹן וּמְקוֹרוֹת), «שִׂיחַ» וְ«יוֹמָן». בְּסוֹף הַמַּסָּע נִתָּן לְהַדְפִּיס תְּעוּדַת «שַׁגְרִיר/ת חוֹשֶׁן־חֹסֶן» בְּעַמּוּד אֶחָד מְסֻדָּר.',
+        title: 'כַּפְתּוֹרֵי עֵזֶר, מַפָּה וּתְעוּדַת שַׁגְרִיר/ת אוֹר עַמִּים',
+        text: 'בַּסַּרְגֵּל הַתַּחְתּוֹן מְחַכִּים: «מַפָּה» (לְדִלּוּג מָהִיר לְכָל מוֹקֵד, סְגֻלָּה אוֹ הֵיכָל), «הֵיכַל הָעֵדוֹת», «דְּמוּיוֹת», «תְּמוּנוֹת» (מִלּוֹן וּמְקוֹרוֹת), «שִׂיחַ» וְ«יוֹמָן». בְּסוֹף הַמַּסָּע נִתָּן לְהַדְפִּיס תְּעוּדַת «שַׁגְרִיר/ת אוֹר עַמִּים» בְּעַמּוּד אֶחָד מְסֻדָּר.',
         tip: 'רְצִיתֶם לַחֲזֹר לַהַתְחָלָה? לַחֲצוּ עַל «חֲזָרָה לַכְּנִיסָה» אוֹ «חֲזָרָה לְסִפּוּר הַמִּסְגֶּרֶת» לְמַטָּה.',
         narrationText:
           'בַּסַּרְגֵּל הַתַּחְתּוֹן תִּמְצְאוּ אֶת הַמַּפָּה, הֵיכַל הָעֵדוֹת, הַדְּמוּיוֹת, גַּלֶּרְיַת הַתְּמוּנוֹת, כַּרְטִיסִיּוֹת הַשִּׂיחַ וְהַיּוֹמָן הָאִישִׁי שֶׁנִּתָּן לְהַדְפִּיס כִּתְעוּדָה.',
       },
     ],
     teacherIntro: {
-      title: 'מַדְרִיךְ לַמּוֹרֶה — הַנְחָיַת הַחֲוָיָה «חוֹשֶׁן־חֹסֶן»',
+      title: 'מַדְרִיךְ לַמּוֹרֶה — הַנְחָיַת הַחֲוָיָה «אוֹר עַמִּים»',
       subtitle:
         'תְּלַת־לְשׁוֹנִי (עִבְרִית / עֲרָבִית / אַנְגְּלִית) · רַב־גִּילָאִי (7–11 וְ־12+) · מֶשֶׁךְ מֻמְלָץ: 45–60 דַּקּוֹת',
     },
@@ -238,7 +238,7 @@ export const LOCALIZED_GUIDES: Record<LanguageCode, LocalizedGuideBundle> = {
           'מוּמְלָץ לַעֲבֹד בְּזוּגוֹת עִם אוֹזְנִיּוֹת כְּדֵי לְשַׁלֵּב דִּיּוּן, הַקְרָאָה קוֹלִית וּמוּזִיקָה מְאֻפְיֶנֶת לְכָל עֵדָה.',
           'עִצְרוּ בְּהֵיכַל הָעֵדוֹת לְמִפְגָּשׁ עִם צִיר הַזְּמַן וּמְשִׂימוֹת הַסְּמָלִים, וּפִתְחוּ אֶת מִלּוֹן הַמּוּשָּׂגִים וְהַמְּקוֹרוֹת בְּעֵת הַצֹּרֶךְ.',
           'לִפְנֵי הַנְפָּקַת הַתְּעוּדָה בְּשַׁעַר הַסִּיּוּם שֶׁבְּכִפַּת הַהֵיכָל, עוֹנִים הַתַּלְמִידִים עַל 3 שְׁאֵלוֹת בְּדִיקַת כָּבוֹד יִשּׂוּמִיּוֹת (לְדוּגְמָה: צְנִיעוּת, שֶׁקֶט וְאִסּוּר צִלּוּם בִּמְקוֹמוֹת קְדוֹשִׁים).',
-          'בַּסִּיּוּם נִתָּן לְהַדְפִּיס תְּעוּדַת «שַׁגְרִיר/ת חוֹשֶׁן־חֹסֶן» בְּעַמּוּד אֶחָד מְסֻדָּר וְלִפְתֹּחַ מַעְגַּל שִׂיחַ כִּתָּתִי עִם כַּרְטִיסִיּוֹת הַשִּׂיחַ.',
+          'בַּסִּיּוּם נִתָּן לְהַדְפִּיס תְּעוּדַת «שַׁגְרִיר/ת אוֹר עַמִּים» בְּעַמּוּד אֶחָד מְסֻדָּר וְלִפְתֹּחַ מַעְגַּל שִׂיחַ כִּתָּתִי עִם כַּרְטִיסִיּוֹת הַשִּׂיחַ.',
         ],
         narrationText:
           'מֻמְלָץ לַעֲבֹד בְּזוּגוֹת עִם אוֹזְנִיּוֹת. לִפְנֵי הַתְּעוּדָה בְּשַׁעַר הַסִּיּוּם עוֹנִים הַתַּלְמִידִים עַל שָׁלוֹשׁ שְׁאֵלוֹת כָּבוֹד יִשּׂוּמִיּוֹת, וּמַדְפִּיסִים תְּעוּדָה בְּעַמּוּד אֶחָד.',
@@ -306,7 +306,7 @@ export const LOCALIZED_GUIDES: Record<LanguageCode, LocalizedGuideBundle> = {
       ],
     },
     studentIntro: {
-      title: 'دليل الطالب — كيف نلعب في «حوشن־حوسن»؟',
+      title: 'دليل الطالب — كيف نلعب في «نور الأمم»؟',
       subtitle:
         'كل ما تحتاج معرفته للتجول بين قاعة الطوائف والمحطات الأربع والفضائل الأربع و40 شخصية.',
     },
@@ -356,14 +356,14 @@ export const LOCALIZED_GUIDES: Record<LanguageCode, LocalizedGuideBundle> = {
         stepNumber: '5',
         accentHex: '#a855f7',
         title: 'أدوات المساعدة والخريطة وشهادة السفير',
-        text: 'في الشريط السفلي تجد: «الخريطة» (للتنقل السريع)، «قاعة الطوائف»، «الشخصيات»، «الصور» (القاموس والمصادر)، «الحوار»، و«اليوميات». في نهاية الرحلة يمكنك طباعة شهادة «سفير/ة حوشن־حوسن» في صفحة واحدة مرتّبة.',
+        text: 'في الشريط السفلي تجد: «الخريطة» (للتنقل السريع)، «قاعة الطوائف»، «الشخصيات»، «الصور» (القاموس والمصادر)، «الحوار»، و«اليوميات». في نهاية الرحلة يمكنك طباعة شهادة «سفير/ة نور الأمم» في صفحة واحدة مرتّبة.',
         tip: 'هل ترغب في العودة للبداية؟ استخدم أزرار العودة إلى المدخل أو القصة الإطارية أسفل هذه النافذة.',
         narrationText:
           'في الشريط السفلي تجد الخريطة وقاعة الطوائف والشخصيات والصور وبطاقات الحوار واليوميات التي يمكن طباعتها كشهادة في نهاية الرحلة.',
       },
     ],
     teacherIntro: {
-      title: 'دليل المعلم — تيسير تجربة «حوشن־حوسن»',
+      title: 'دليل المعلم — تيسير تجربة «نور الأمم»',
       subtitle:
         'ثلاثي اللغات (עברית / العربية / English) · متعدد الأعمار (7–11 و12+) · المدة المقترحة: 45–60 دقيقة',
     },
@@ -418,7 +418,7 @@ export const LOCALIZED_GUIDES: Record<LanguageCode, LocalizedGuideBundle> = {
           'يُوصى بالعمل في أزواج مع سماعات أذن للاستفادة من القراءة الصوتية والموسيقى الهادئة لكل تقليد.',
           'توقفوا داخل قاعة الطوائف لاستكشاف الخط الزمني ومهام الرموز، واستخدموا قاموس المصطلحات والمصادر عند الحاجة.',
           'قبل إصدار الشهادة في بوابة الختام داخل القبة، يجيب الطلاب عن 3 أسئلة تطبيقية في الاحترام (مثل اللباس المحتشم، الهدوء، وآداب التصوير في الأماكن المقدسة).',
-          'في الختام يمكن طباعة شهادة «سفير/ة حوشن־حوسن» في صفحة واحدة وفتح دائرة نقاش صفية باستخدام بطاقات الحوار.',
+          'في الختام يمكن طباعة شهادة «سفير/ة نور الأمم» في صفحة واحدة وفتح دائرة نقاش صفية باستخدام بطاقات الحوار.',
         ],
         narrationText:
           'يُنصح بالعمل في أزواج مع سماعات أذن. قبل طباعة الشهادة في صفحة واحدة، يجيب الطلاب عن ثلاثة أسئلة تطبيقية حول آداب الاحترام.',
@@ -486,7 +486,7 @@ export const LOCALIZED_GUIDES: Record<LanguageCode, LocalizedGuideBundle> = {
       ],
     },
     studentIntro: {
-      title: 'Student Guide — How to Play Hoshen-Hosen',
+      title: 'Student Guide — How to Play Light of Nations',
       subtitle:
         'Everything you need to explore the Hall of Communities, 4 Sanctuaries, 4 Virtue Stations, and 40 characters.',
     },
@@ -536,14 +536,14 @@ export const LOCALIZED_GUIDES: Record<LanguageCode, LocalizedGuideBundle> = {
         stepNumber: '5',
         accentHex: '#a855f7',
         title: 'Helpful Tools, Map & Ambassador Certificate',
-        text: 'The bottom dock gives quick access to the Map, Hall of Communities, Characters, Images (glossary & historical sources), Dialogue Cards, and your Journal. Finish the journey to print a compact 1-page Hoshen-Hosen Ambassador certificate.',
+        text: 'The bottom dock gives quick access to the Map, Hall of Communities, Characters, Images (glossary & historical sources), Dialogue Cards, and your Journal. Finish the journey to print a compact 1-page Light of Nations Ambassador certificate.',
         tip: 'Need to start fresh or reread the story? Use the buttons along the bottom of this guide.',
         narrationText:
           'Use the bottom dock to open the map, Hall of Communities, characters, image glossary, dialogue cards, and your printable certificate.',
       },
     ],
     teacherIntro: {
-      title: 'Teacher Guide — Facilitating Hoshen-Hosen',
+      title: 'Teacher Guide — Facilitating Light of Nations',
       subtitle:
         'Trilingual (HE / AR / EN) · Multi-age (7–11 & 12+) · Recommended duration: 45–60 minutes',
     },
@@ -598,7 +598,7 @@ export const LOCALIZED_GUIDES: Record<LanguageCode, LocalizedGuideBundle> = {
           'Best experienced in pairs with headphones to support narration and each tradition’s gentle music cue.',
           'Pause inside the Hall of Communities to inspect the BCE→CE timeline and symbol missions, and open the Glossary & Historical Sources when helpful.',
           'Before printing the certificate at the Hall dome Integration Gate, students complete 3 applied Respect Check questions (modesty, quiet demeanor, and photography etiquette).',
-          'Wrap up by printing the compact 1-page Hoshen-Hosen Ambassador certificate and hosting a reflection circle with the Dialogue Cards.',
+          'Wrap up by printing the compact 1-page Light of Nations Ambassador certificate and hosting a reflection circle with the Dialogue Cards.',
         ],
         narrationText:
           'Pairs with headphones work best. Before printing the one-page Ambassador certificate, students complete three practical Respect Check questions.',

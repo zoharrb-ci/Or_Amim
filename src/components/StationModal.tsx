@@ -2,11 +2,13 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Music2, ShieldAlert, Utensils } from 'lucide-react';
 import { getSubStationsForStation } from '../data/newContent';
 import { evaluateRespectCheck } from '../game/respectCheck';
+import { useReadingSupport } from '../hooks/ReadingSupportContext';
 import {
   LANGUAGE_DIRECTION,
   TOKEN_LABELS,
   UI_TRANSLATIONS,
 } from '../i18n/translations';
+import { HebrewJuniorReadingBar } from './HebrewJuniorReadingBar';
 import type {
   AgeTier,
   ChallengeOption,
@@ -117,6 +119,8 @@ export const StationModal: React.FC<StationModalProps> = ({
     };
   }, [station?.id, ageTier, onRecordDwell]);
 
+  const { formatHebrew } = useReadingSupport();
+  const fmt = (txt: string) => (language === 'he' ? formatHebrew(txt) : txt);
   const dir = LANGUAGE_DIRECTION[language];
 
   const challenge = useMemo(() => {
@@ -146,6 +150,7 @@ export const StationModal: React.FC<StationModalProps> = ({
 
   const isDruzeStation = station.id === 'nabi_shuayb_covenant';
   const canConfirm = Boolean(selectedOption?.isUnityAligned) || isCompleted;
+  const stationNarration = `${station.title.he}. ${station.narrative.he} ${challenge.prompt.he}`;
 
   const handleReflectionChange = (value: string) => {
     setReflection(value);
@@ -220,21 +225,30 @@ export const StationModal: React.FC<StationModalProps> = ({
               )}
             </div>
             <h2 className="font-display mt-1 text-2xl font-bold text-stone-900">
-              {station.title[language]}
+              {fmt(station.title[language])}
             </h2>
-            <p className="text-sm text-stone-600">{station.subtitle[language]}</p>
+            <p className="text-sm text-stone-600">{fmt(station.subtitle[language])}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="shrink-0 rounded-lg border border-stone-300 px-3 py-1.5 text-sm font-medium text-stone-800 hover:bg-stone-200/70 cursor-pointer"
           >
-            {MODAL_LABELS.close[language]}
+            {fmt(MODAL_LABELS.close[language])}
           </button>
         </div>
 
+        {/* Hebrew 7–11 Reading Support Bar (Niqqud + Read-Aloud + 3 Speeds Turtle↔Rabbit) */}
+        <HebrewJuniorReadingBar
+          variant="inline"
+          theme="light"
+          narrationId={`station_${station.id}_${ageTier}`}
+          narrationText={stationNarration}
+          className="mt-4"
+        />
+
         <p className="mt-4 leading-relaxed text-stone-800">
-          {station.narrative[language]}
+          {fmt(station.narrative[language])}
         </p>
 
         <blockquote
@@ -244,7 +258,7 @@ export const StationModal: React.FC<StationModalProps> = ({
             backgroundColor: `${station.accentColorHex}14`,
           }}
         >
-          „{station.unityQuote[language]}“
+          „{fmt(station.unityQuote[language])}“
         </blockquote>
 
         {/* Companion, Hospitality Table & Music Cue Cards */}
@@ -266,17 +280,17 @@ export const StationModal: React.FC<StationModalProps> = ({
                 </button>
               )}
             </div>
-            <p className="font-semibold text-stone-900">{station.companionRole[language]}</p>
-            <p className="text-stone-600">{station.companionAttire[language]}</p>
-            <p className="text-[11px] text-stone-500">{station.musicCueLabel[language]}</p>
+            <p className="font-semibold text-stone-900">{fmt(station.companionRole[language])}</p>
+            <p className="text-stone-600">{fmt(station.companionAttire[language])}</p>
+            <p className="text-[11px] text-stone-500">{fmt(station.musicCueLabel[language])}</p>
           </div>
 
           <div className="rounded-xl border border-stone-200 bg-white p-3 space-y-1.5">
             <p className="font-bold text-stone-800 flex items-center gap-1.5">
               <Utensils className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />
-              <span>{MODAL_LABELS.hospitalityLabel[language]}</span>
+              <span>{fmt(MODAL_LABELS.hospitalityLabel[language])}</span>
             </p>
-            <p className="text-stone-700 leading-relaxed">{station.hospitalityFood[language]}</p>
+            <p className="text-stone-700 leading-relaxed">{fmt(station.hospitalityFood[language])}</p>
           </div>
         </div>
 
@@ -421,20 +435,20 @@ export const StationModal: React.FC<StationModalProps> = ({
           <div>
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-base font-semibold text-stone-900">
-                {challenge.prompt[language]}
+                {fmt(challenge.prompt[language])}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowHint((prev) => !prev)}
                 className="shrink-0 rounded-md bg-stone-200 px-2.5 py-1 text-xs font-medium text-stone-800 hover:bg-stone-300 cursor-pointer"
               >
-                {MODAL_LABELS.hintToggle[language]}
+                {fmt(MODAL_LABELS.hintToggle[language])}
               </button>
             </div>
 
             {showHint && (
               <p className="mt-2 rounded-lg border border-stone-200 bg-stone-100 p-2.5 text-xs text-stone-700">
-                {challenge.hint[language]}
+                {fmt(challenge.hint[language])}
               </p>
             )}
 
@@ -452,7 +466,7 @@ export const StationModal: React.FC<StationModalProps> = ({
                         : 'border-stone-300 bg-white text-stone-900 hover:border-stone-500'
                     }`}
                   >
-                    {option.label[language]}
+                    {fmt(option.label[language])}
                   </button>
                 );
               })}
@@ -466,7 +480,7 @@ export const StationModal: React.FC<StationModalProps> = ({
                     : 'border-rose-300 bg-rose-50 text-rose-900'
                 }`}
               >
-                {selectedOption.feedback[language]}
+                {fmt(selectedOption.feedback[language])}
               </div>
             )}
           </div>
@@ -476,10 +490,10 @@ export const StationModal: React.FC<StationModalProps> = ({
               htmlFor={`reflection-${station.id}`}
               className="block text-sm font-semibold text-stone-900"
             >
-              {MODAL_LABELS.reflectionLabel[language]}
+              {fmt(MODAL_LABELS.reflectionLabel[language])}
             </label>
             <p className="mt-0.5 text-xs text-stone-600">
-              {challenge.reflectionQuestion[language]}
+              {fmt(challenge.reflectionQuestion[language])}
             </p>
             <textarea
               id={`reflection-${station.id}`}
@@ -515,8 +529,8 @@ export const StationModal: React.FC<StationModalProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 pt-4">
             <span className="text-xs font-medium text-stone-600">
               {isCompleted
-                ? MODAL_LABELS.completedBadge[language]
-                : UI_TRANSLATIONS.lockedGateHint[language]}
+                ? fmt(MODAL_LABELS.completedBadge[language])
+                : fmt(UI_TRANSLATIONS.lockedGateHint[language])}
             </span>
 
             <button
@@ -524,7 +538,7 @@ export const StationModal: React.FC<StationModalProps> = ({
               disabled={!canConfirm}
               className="rounded-xl bg-stone-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
             >
-              {MODAL_LABELS.completeButton[language]}
+              {fmt(MODAL_LABELS.completeButton[language])}
             </button>
           </div>
         </form>

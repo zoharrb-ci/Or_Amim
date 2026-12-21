@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Sparkles, Wind, X } from 'lucide-react';
+import { useReadingSupport } from '../hooks/ReadingSupportContext';
 import { LANGUAGE_DIRECTION, UI_TRANSLATIONS } from '../i18n/translations';
 import type { AgeTier, ChallengeOption, LanguageCode, VirtueId, VirtueStation } from '../types';
+import { HebrewJuniorReadingBar } from './HebrewJuniorReadingBar';
 
 interface VirtueStationModalProps {
   virtue: VirtueStation;
@@ -68,8 +70,11 @@ export function VirtueStationModal({
     setShowHint(false);
   }, [virtue.id, ageTier]);
 
+  const { formatHebrew } = useReadingSupport();
+  const fmt = (txt: string) => (language === 'he' ? formatHebrew(txt) : txt);
   const dir = LANGUAGE_DIRECTION[language];
   const challenge = virtue.challenges[ageTier];
+  const narrationText = `${virtue.title.he}. ${virtue.practicePrompt.he} ${challenge.prompt.he}`;
 
   const selectedOption: ChallengeOption | undefined = useMemo(
     () => challenge.options.find((opt) => opt.id === selectedOptionId),
@@ -137,9 +142,9 @@ export function VirtueStationModal({
               )}
             </div>
             <h2 className="font-display text-2xl font-bold text-stone-900">
-              {virtue.title[language]}
+              {fmt(virtue.title[language])}
             </h2>
-            <p className="text-sm text-stone-600">{virtue.subtitle[language]}</p>
+            <p className="text-sm text-stone-600">{fmt(virtue.subtitle[language])}</p>
           </div>
           <button
             type="button"
@@ -150,6 +155,14 @@ export function VirtueStationModal({
             <X className="w-4 h-4" />
           </button>
         </div>
+
+        {/* Hebrew 7–11 Reading Support Bar (Niqqud + Read-Aloud + 3 Speeds Turtle↔Rabbit) */}
+        <HebrewJuniorReadingBar
+          variant="inline"
+          theme="light"
+          narrationId={`virtue_${virtue.id}_${ageTier}`}
+          narrationText={narrationText}
+        />
 
         {/* Practice box */}
         <div
@@ -163,15 +176,15 @@ export function VirtueStationModal({
             {virtue.id === 'pause' && (
               <Wind className="w-4 h-4 text-sky-700 shrink-0" aria-hidden="true" />
             )}
-            <span>{VIRTUE_COPY.practiceTitle[language]}</span>
+            <span>{fmt(VIRTUE_COPY.practiceTitle[language])}</span>
           </p>
           <p className="text-sm leading-relaxed text-stone-800">
-            {virtue.practicePrompt[language]}
+            {fmt(virtue.practicePrompt[language])}
           </p>
           {virtue.breathingGuide && (
             <div className="pt-1 flex items-center gap-2 text-xs font-bold text-sky-900">
               <span className="inline-block w-2.5 h-2.5 rounded-full bg-sky-500 animate-pulse" />
-              <span>{virtue.breathingGuide[language]}</span>
+              <span>{fmt(virtue.breathingGuide[language])}</span>
             </div>
           )}
         </div>
@@ -180,20 +193,20 @@ export function VirtueStationModal({
         <div className="space-y-3">
           <div className="flex items-start justify-between gap-2">
             <h3 className="text-base font-semibold text-stone-900">
-              {challenge.prompt[language]}
+              {fmt(challenge.prompt[language])}
             </h3>
             <button
               type="button"
               onClick={() => setShowHint((prev) => !prev)}
               className="shrink-0 rounded-md bg-stone-200 px-2.5 py-1 text-xs font-medium text-stone-800 hover:bg-stone-300 cursor-pointer"
             >
-              {VIRTUE_COPY.hintToggle[language]}
+              {fmt(VIRTUE_COPY.hintToggle[language])}
             </button>
           </div>
 
           {showHint && (
             <p className="rounded-lg border border-stone-200 bg-stone-100 p-2.5 text-xs text-stone-700">
-              {challenge.hint[language]}
+              {fmt(challenge.hint[language])}
             </p>
           )}
 
@@ -211,7 +224,7 @@ export function VirtueStationModal({
                       : 'border-stone-300 bg-white text-stone-900 hover:border-stone-500'
                   }`}
                 >
-                  {option.label[language]}
+                  {fmt(option.label[language])}
                 </button>
               );
             })}
@@ -225,17 +238,17 @@ export function VirtueStationModal({
                   : 'border-rose-300 bg-rose-50 text-rose-900'
               }`}
             >
-              {selectedOption.feedback[language]}
+              {fmt(selectedOption.feedback[language])}
             </div>
           )}
         </div>
 
         <div className="rounded-xl border border-stone-200 bg-white p-3 space-y-1">
           <p className="text-[11px] font-bold text-stone-500">
-            {VIRTUE_COPY.reflectionTitle[language]}
+            {fmt(VIRTUE_COPY.reflectionTitle[language])}
           </p>
           <p className="text-xs sm:text-sm text-stone-700">
-            {challenge.reflectionQuestion[language]}
+            {fmt(challenge.reflectionQuestion[language])}
           </p>
         </div>
 
@@ -243,10 +256,10 @@ export function VirtueStationModal({
           {isCompleted ? (
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
               <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-              <span>{VIRTUE_COPY.completedBadge[language]}</span>
+              <span>{fmt(VIRTUE_COPY.completedBadge[language])}</span>
             </span>
           ) : (
-            <span className="text-xs text-stone-500">{virtue.ringLabel[language]}</span>
+            <span className="text-xs text-stone-500">{fmt(virtue.ringLabel[language])}</span>
           )}
 
           <button
@@ -256,7 +269,7 @@ export function VirtueStationModal({
             className="rounded-xl px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
             style={{ backgroundColor: canComplete ? virtue.colorHex : '#57534e' }}
           >
-            {VIRTUE_COPY.completeButton[language]}
+            {fmt(VIRTUE_COPY.completeButton[language])}
           </button>
         </div>
       </div>

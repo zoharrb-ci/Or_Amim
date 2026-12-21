@@ -617,7 +617,7 @@ export const SANCTUARY_SUB_STATIONS: SanctuarySubStation[] = [
         prompt: { he: 'מדוע הימנעות מטענות בלעדיות היא כלי לחוסן חברתי?', ar: 'لماذا يُعد تجنب ادعاءات الحصرية أداة للصمود الاجتماعي؟', en: 'Why does avoiding exclusivity claims build social resilience?' },
         hint: { he: 'הכרה בזיקה של האחר מפחיתה חרדה ומחזקת שותפות.', ar: 'الاعتراف بصلة الآخر يقلل التوتر ويعزز الشراكة.', en: 'Acknowledging another’s bond reduces fear and deepens partnership.' },
         options: [
-          { id: 'tm_ue1', label: { he: 'מאפשרת למסורות שונות לחיות בשכנות בלי לאיים זו על זהותה של זו', ar: 'تتيح للتقاليد العيش بجوار دون تهديد الهوية', en: 'It lets traditions coexist without threatening one another’s identity' }, isUnityAligned: true, feedback: { he: 'כל הכבוד — זוהי ליבת „חושן־חוסן”.', ar: 'أحسنتم — هذا جوهر «حوشن־حوسن».', en: 'Well done — that is the heart of Hoshen-Hosen.' } },
+          { id: 'tm_ue1', label: { he: 'מאפשרת למסורות שונות לחיות בשכנות בלי לאיים זו על זהותה של זו', ar: 'تتيح للتقاليد العيش بجوار دون تهديد الهوية', en: 'It lets traditions coexist without threatening one another’s identity' }, isUnityAligned: true, feedback: { he: 'כל הכבוד — זוהי ליבת „אור עמים”.', ar: 'أحسنتم — هذا جوهر «نور الأمم».', en: 'Well done — that is the heart of Light of Nations.' } },
           { id: 'tm_ue2', label: { he: 'היא מחלישה את הזהות האישית שלנו', ar: 'تُضعف هويتنا الشخصية', en: 'It weakens our own identity' }, isUnityAligned: false, feedback: { he: 'להפך: זהות בטוחה אינה חוששת מכבוד לאחר.', ar: 'على العكس: الهوية الواثقة لا تخشى احترام الآخر.', en: 'On the contrary: a secure identity welcomes honoring others.' } },
         ],
         reflectionQuestion: { he: 'איך מנסחים קשר עמוק למקום בלי לבטל את הזיכרון של השכן?', ar: 'كيف نصوغ ارتباطنا العميق بالمكان دون إلغاء ذاكرة الجار؟', en: 'How do we voice deep love for a place without erasing a neighbor’s memory?' },
@@ -938,9 +938,9 @@ export const SANCTUARY_SUB_STATIONS: SanctuarySubStation[] = [
       en: 'A respectful visit to Maqam Nabi Shu’ayb calls for modest long attire, head covering, removing shoes in sacred areas, quiet respect, no photography of the tomb, and honoring privacy.',
     },
     sourceNote: {
-      he: 'קו אדום אתי מחייב בכל המסע של „חושן־חוסן”.',
-      ar: 'خط أحمر أخلاقي ملزم طوال رحلة «حوشن־حوسن».',
-      en: 'Binding ethical guideline throughout Hoshen-Hosen.',
+      he: 'קו אדום אתי מחייב בכל המסע של „אור עמים”.',
+      ar: 'خط أحمر أخلاقي ملزم طوال رحلة «نور الأمم».',
+      en: 'Binding ethical guideline throughout Light of Nations.',
     },
     challenges: {
       junior: {
@@ -969,6 +969,16 @@ export const SANCTUARY_SUB_STATIONS: SanctuarySubStation[] = [
  * Chronological Timeline inside Hall of Communities (BCE -> CE)
  */
 export const TIMELINE_MILESTONES: TimelineMilestone[] = [
+  {
+    id: 'tl_judaism_beginning',
+    era: 'bce',
+    yearSort: -1800,
+    yearLabel: { he: 'כ־1800 לפנה״ס · מסורת האבות (וכ־1300 לפנה״ס — סיני)', ar: 'نحو 1800 ق.م · تراث الآباء (ونحو 1300 ق.م — سيناء)', en: '~1800 BCE · Patriarchs (& ~1300 BCE Sinai)' },
+    communityId: 'judaism',
+    title: { he: 'ראשית היהדות — אברהם, הברית ומעמד הר סיני', ar: 'بداية اليهودية — إبراهيم والميثاق وجبل سيناء', en: 'Beginning of Judaism — Abraham, Covenant & Sinai' },
+    description: { he: 'על פי המסורת, ראשית האמונה באל אחד בברית עם אברהם, יצחק ויעקב (כ־1800 לפנה״ס), ובהמשך יציאת מצרים וקבלת התורה בסיני (כ־1300 לפנה״ס).', ar: 'وفق التراث، بدأت العقيدة التوحيدية بالميثاق مع إبراهيم وإسحاق ويعقوب (نحو 1800 ق.م)، وتلاها الخروج وتلقي التوراة في سيناء (نحو 1300 ق.م).', en: 'Traditionally traced to the covenant with Abraham, Isaac, and Jacob (~1800 BCE), followed by the Exodus and the giving of the Torah at Mount Sinai (~1300 BCE).' },
+    isTraditional: true,
+  },
   {
     id: 'tl_adyghe_roots',
     era: 'bce',
@@ -1060,6 +1070,16 @@ export const TIMELINE_MILESTONES: TimelineMilestone[] = [
     communityId: 'druze',
     title: { he: 'שיקום מתחם נבי שועייב בגליל', ar: 'ترميم مجمع مقام النبي شعيب', en: 'Restoration of Maqam Nabi Shu’ayb' },
     description: { he: 'בניית הרחבות הציבוריות וחללי האירוח המשמשים עד היום לעלייה השנתית באפריל.', ar: 'توسيع الساحات العامة ومناطق الضيافة للزيارة السنوية في نيسان.', en: 'Expansion of the public courtyards and hospitality halls welcoming April pilgrimage.' },
+  },
+  {
+    id: 'tl_jerusalem_1967',
+    era: 'modern',
+    yearSort: 1967,
+    yearLabel: { he: 'יוני 1967 לספירה', ar: 'يونيو 1967 م', en: 'June 1967 CE' },
+    communityId: 'judaism',
+    title: { he: 'שחרור ירושלים ופתיחת המקומות הקדושים לכל העמים', ar: '1967: فتح الأماكن المقدسة لجميع الشعوب وقانون حمايتها', en: '1967: Liberation & Reunification of Jerusalem and Open Holy Sites' },
+    description: { he: 'ביוני 1967 שוחררה ואוחדה ירושלים העתיקה, וחוק השמירה על המקומות הקדושים (1967) הבטיח חופש גישה והגנה על אתרי הקודש לבני כל הדתות והעמים.', ar: 'في عام 1967 أُتيح الوصول إلى القدس القديمة، ونصّ قانون حماية الأماكن المقدسة (1967) على ضمان حرية الوصول إليها وحمايتها لجميع الديانات والشعوب.', en: 'In June 1967, Jerusalem’s Old City was reunified and liberated, and the Protection of Holy Places Law (1967) guaranteed free access and protection for sacred sites of all faiths and nations.' },
+    isTraditional: false,
   },
 ];
 

@@ -1,6 +1,7 @@
 export type LanguageCode = 'he' | 'ar' | 'en';
 export type TextDirection = 'rtl' | 'ltr';
 export type AgeTier = 'junior' | 'explorer';
+export type SpeechSpeed = 'slow' | 'normal' | 'fast';
 export type TraditionId = 'judaism' | 'islam' | 'christianity' | 'druze';
 export type CommunityId =
   | 'judaism'
@@ -245,6 +246,8 @@ export interface GameSessionState {
   closingListeningSentence: string;
   anonymousClassShare: boolean;
   reducedMotion: boolean;
+  niqqudEnabled: boolean;
+  speechSpeed: SpeechSpeed;
   telemetry: AnonymousTelemetryState;
 }
 
@@ -425,5 +428,6 @@ export type ActiveModal =
   | 'admin'
   | 'riddles'
   | 'guide'
+  | 'guide_companion'
   | 'character'
   | 'hall';

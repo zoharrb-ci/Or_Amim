@@ -135,7 +135,7 @@ describe('Three Faiths + Druze Covenant progression & RespectCheck rules', () =>
     ).toBe('gate');
   });
 
-  it('includes 4 stations (R=30m cardinal layout), 7 Hall communities, 30 compendium characters, 12 stones, 4 virtues, 12 sub-stations, 21 symbol missions, 10 timeline milestones, and 3 respect questions', () => {
+  it('includes 4 stations (R=30m cardinal layout), 7 Hall communities, 30 compendium characters, 12 stones, 4 virtues, 12 sub-stations, 21 symbol missions, 12 timeline milestones, and 3 respect questions', () => {
     expect(THREE_FAITHS_STATIONS).toHaveLength(4);
     expect(HALL_COMMUNITIES).toHaveLength(7);
     expect(COMPENDIUM_CHARACTERS).toHaveLength(30);
@@ -143,7 +143,9 @@ describe('Three Faiths + Druze Covenant progression & RespectCheck rules', () =>
     expect(VIRTUE_STATIONS).toHaveLength(4);
     expect(SANCTUARY_SUB_STATIONS).toHaveLength(12);
     expect(COMMUNITY_SYMBOL_MISSIONS).toHaveLength(21);
-    expect(TIMELINE_MILESTONES).toHaveLength(10);
+    expect(TIMELINE_MILESTONES).toHaveLength(12);
+    expect(TIMELINE_MILESTONES.some((m) => m.id === 'tl_judaism_beginning' && m.yearSort === -1800)).toBe(true);
+    expect(TIMELINE_MILESTONES.some((m) => m.id === 'tl_jerusalem_1967' && m.yearSort === 1967)).toBe(true);
     expect(RESPECT_CHECK_QUESTIONS).toHaveLength(3);
 
     const templeStation = THREE_FAITHS_STATIONS.find((s) => s.id === 'temple_mount');

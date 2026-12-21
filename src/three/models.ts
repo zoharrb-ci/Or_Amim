@@ -37,6 +37,7 @@ export interface HumanRig {
 
 export interface ProphetRig extends HumanRig {
   auraRing: THREE.Mesh;
+  language?: LanguageCode;
 }
 
 export interface TempleAssets {
@@ -1060,36 +1061,90 @@ export function createHighPriestNPC(
   return g;
 }
 
+export function getGuideBubbleLabel(language: LanguageCode): string {
+  if (language === 'ar') return 'المرشد الحكيم';
+  if (language === 'en') return 'Peace Guide';
+  return 'הַנָּבִיא הַמַּדְרִיךְ';
+}
+
 /**
- * Builds the 3D Prophet guide ("הַנָּבִיא"):
- * - Flowing white galabiya robe with light-blue (tekhelet) embroidered Star of David
- * - Long layered white beard and warm wise face
- * - Cream headscarf/turban with light-blue embroidered headband
- * - Olive-wood shepherd's staff with subtle golden finial
+ * Builds the 3D Guide NPC dynamically tailored to the active UI language:
+ * - 'he': Prophet Guide (white tekhelet robe, Star of David chest + Menorah back emblem, cream wrap, long white beard)
+ * - 'ar': Wise Jerusalem Scholar Guide (ivory-teal robe, emerald-gold sash & turban band, Crescent & Star front + back emblems)
+ * - 'en': Interfaith Peace Guide (stone-ivory tunic, burgundy-gold mantle, scholar cap, Cross/olive emblem front + back)
+ * Uses a proximity-only comic speech bubble so no static dark bar clutters the scene.
  */
 export function createProphetGuideNPC(
   textures: ProceduralTextureSet,
   castShadow: boolean,
+  language: LanguageCode = 'he',
 ): ProphetRig {
   const group = new THREE.Group();
   group.userData.isProphet = true;
 
+  const isAr = language === 'ar';
+  const isEn = language === 'en';
+
+  const palette = isAr
+    ? {
+        lowerColor: 0xf4f1e6,
+        upperColor: 0xfaf8f2,
+        accentColor: 0x1f8a82,
+        accentEmissive: 0x0f5f5a,
+        auraColor: 0x2dd4bf,
+        bubbleHex: '#2dd4bf',
+        badgeCommunity: 'islam' as CommunityId,
+        useProphetTex: false,
+        beardColor: 0xe6e3dc,
+        headWrapColor: 0xf8f6f0,
+        mantleColor: 0x175c58,
+      }
+    : isEn
+      ? {
+          lowerColor: 0xf0ebe1,
+          upperColor: 0xf7f3ec,
+          accentColor: 0xb45c72,
+          accentEmissive: 0x6e2d3e,
+          auraColor: 0xfbbf24,
+          bubbleHex: '#f59e0b',
+          badgeCommunity: 'christianity' as CommunityId,
+          useProphetTex: false,
+          beardColor: 0xcabaa5,
+          headWrapColor: 0x3b2c35,
+          mantleColor: 0x6e2d3e,
+        }
+      : {
+          lowerColor: 0xffffff,
+          upperColor: 0xf7f6f1,
+          accentColor: 0x38bdf8,
+          accentEmissive: 0x0284c7,
+          auraColor: 0x7dd3fc,
+          bubbleHex: '#38bdf8',
+          badgeCommunity: 'judaism' as CommunityId,
+          useProphetTex: true,
+          beardColor: 0xf8f8f5,
+          headWrapColor: 0xf7f6f1,
+          mantleColor: 0xf7f6f1,
+        };
+
   const skinMat = new THREE.MeshStandardMaterial({ color: 0xe6be93, roughness: 0.62 });
   const robeMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    map: textures.prophetRobe,
+    color: palette.lowerColor,
+    ...(palette.useProphetTex ? { map: textures.prophetRobe } : {}),
     roughness: 0.78,
     metalness: 0.02,
   });
-  const whiteLinenMat = new THREE.MeshStandardMaterial({ color: 0xf7f6f1, roughness: 0.74 });
-  const tekheletMat = new THREE.MeshStandardMaterial({
-    color: 0x38bdf8,
-    emissive: 0x0284c7,
+  const whiteLinenMat = new THREE.MeshStandardMaterial({ color: palette.upperColor, roughness: 0.74 });
+  const accentMat = new THREE.MeshStandardMaterial({
+    color: palette.accentColor,
+    emissive: palette.accentEmissive,
     emissiveIntensity: 0.25,
     roughness: 0.45,
-    metalness: 0.12,
+    metalness: 0.14,
   });
-  const beardMat = new THREE.MeshStandardMaterial({ color: 0xf8f8f5, roughness: 0.9 });
+  const mantleMat = new THREE.MeshStandardMaterial({ color: palette.mantleColor, roughness: 0.76 });
+  const beardMat = new THREE.MeshStandardMaterial({ color: palette.beardColor, roughness: 0.9 });
+  const headWrapMat = new THREE.MeshStandardMaterial({ color: palette.headWrapColor, roughness: 0.74 });
   const staffMat = new THREE.MeshStandardMaterial({
     color: 0x7c5332,
     map: textures.cedarWood,
@@ -1104,11 +1159,11 @@ export function createProphetGuideNPC(
 
   addContactShadow(group, textures, 0.95, 0.02, 0.42);
 
-  // Soft welcoming light-blue/gold ground halo so kids can always spot the Prophet
+  // Soft welcoming ground halo matching the active Guide's community palette
   const auraRing = new THREE.Mesh(
     new THREE.RingGeometry(0.95, 1.18, 36),
     new THREE.MeshBasicMaterial({
-      color: 0x7dd3fc,
+      color: palette.auraColor,
       side: THREE.DoubleSide,
       transparent: true,
       opacity: 0.72,
@@ -1119,7 +1174,7 @@ export function createProphetGuideNPC(
   auraRing.position.y = 0.05;
   group.add(auraRing);
 
-  // Articulated legs / sandals peeking gently under the galabiya
+  // Articulated legs / sandals peeking gently under the robe
   const makeLeg = (x: number): THREE.Group => {
     const pivot = new THREE.Group();
     pivot.position.set(x, 0.65, 0);
@@ -1132,7 +1187,7 @@ export function createProphetGuideNPC(
   const legR = makeLeg(0.18);
   group.add(legL, legR);
 
-  // Full flowing white galabiya (lower skirt + upper tunic body)
+  // Full flowing robe (lower skirt + upper tunic body)
   const lowerRobe = new THREE.Mesh(
     new THREE.CylinderGeometry(0.39, 0.62, 1.42, 24),
     robeMat,
@@ -1150,38 +1205,65 @@ export function createProphetGuideNPC(
   upperRobe.castShadow = castShadow;
   group.add(upperRobe);
 
-  // Light-blue embroidered chest Star of David (raised 3D emblem so it reads cleanly from every angle!)
-  const starGroup = new THREE.Group();
-  starGroup.position.set(0, 1.62, 0.39);
-  for (const rotZ of [0, Math.PI]) {
-    const triPts = [
-      new THREE.Vector3(0, 0.22, 0),
-      new THREE.Vector3(-0.19, -0.11, 0),
-      new THREE.Vector3(0.19, -0.11, 0),
-      new THREE.Vector3(0, 0.22, 0),
-    ];
-    const triCurve = new THREE.CatmullRomCurve3(triPts, false, 'catmullrom', 0.05);
-    const tri = new THREE.Mesh(new THREE.TubeGeometry(triCurve, 12, 0.024, 6, false), tekheletMat);
-    tri.rotation.z = rotZ;
-    starGroup.add(tri);
+  // Optional flowing outer mantle for Arabic scholar / English Peace Guide
+  if (isAr || isEn) {
+    const backCape = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.42, 0.56, 1.25, 16, 1, true, Math.PI * 0.62, Math.PI * 0.76),
+      mantleMat,
+    );
+    backCape.position.set(0, 1.42, -0.02);
+    backCape.material.side = THREE.DoubleSide;
+    group.add(backCape);
   }
-  const starCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.05), tekheletMat);
-  starGroup.add(starCore);
-  group.add(starGroup);
 
-  // Light-blue woven belt/sash
-  const sash = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.045, 8, 24), tekheletMat);
+  // Front & back embroidered community emblems on the garment
+  if (!isAr && !isEn) {
+    // Raised 3D tekhelet Star of David on front chest + Menorah badge on back
+    const starGroup = new THREE.Group();
+    starGroup.position.set(0, 1.62, 0.39);
+    for (const rotZ of [0, Math.PI]) {
+      const triPts = [
+        new THREE.Vector3(0, 0.22, 0),
+        new THREE.Vector3(-0.19, -0.11, 0),
+        new THREE.Vector3(0.19, -0.11, 0),
+        new THREE.Vector3(0, 0.22, 0),
+      ];
+      const triCurve = new THREE.CatmullRomCurve3(triPts, false, 'catmullrom', 0.05);
+      const tri = new THREE.Mesh(new THREE.TubeGeometry(triCurve, 12, 0.024, 6, false), accentMat);
+      tri.rotation.z = rotZ;
+      starGroup.add(tri);
+    }
+    const starCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.05), accentMat);
+    starGroup.add(starCore);
+    group.add(starGroup);
+
+    const backBadge = createClothingEmblemBadge('judaism', palette.bubbleHex, 0.3);
+    backBadge.position.set(0, 1.64, -0.4);
+    backBadge.rotation.y = Math.PI;
+    group.add(backBadge);
+  } else {
+    const frontBadge = createClothingEmblemBadge(palette.badgeCommunity, palette.bubbleHex, 0.34);
+    frontBadge.position.set(0, 1.66, 0.4);
+    group.add(frontBadge);
+
+    const backBadge = createClothingEmblemBadge(palette.badgeCommunity, palette.bubbleHex, 0.32);
+    backBadge.position.set(0, 1.66, -0.46);
+    backBadge.rotation.y = Math.PI;
+    group.add(backBadge);
+  }
+
+  // Woven belt/sash & hem band
+  const sash = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.045, 8, 24), accentMat);
   sash.rotation.x = Math.PI / 2;
   sash.position.y = 1.24;
   group.add(sash);
 
-  // Light-blue hem band
-  const hemBand = new THREE.Mesh(new THREE.TorusGeometry(0.59, 0.032, 8, 28), tekheletMat);
+  const hemBand = new THREE.Mesh(new THREE.TorusGeometry(0.59, 0.032, 8, 28), accentMat);
   hemBand.rotation.x = Math.PI / 2;
   hemBand.position.y = 0.17;
   group.add(hemBand);
 
-  // Articulated wide white sleeves & hands
+  // Articulated wide sleeves & hands + olive-wood staff with golden finial
   const makeArm = (x: number, withStaff: boolean): THREE.Group => {
     const pivot = new THREE.Group();
     pivot.position.set(x, 1.88, 0);
@@ -1190,7 +1272,7 @@ export function createProphetGuideNPC(
     sleeve.castShadow = castShadow;
     pivot.add(sleeve);
 
-    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.022, 6, 16), tekheletMat);
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.022, 6, 16), accentMat);
     cuff.rotation.x = Math.PI / 2;
     cuff.position.y = -0.66;
     pivot.add(cuff);
@@ -1230,7 +1312,7 @@ export function createProphetGuideNPC(
     group.add(eye);
   });
 
-  // Soft white eyebrows
+  // Soft eyebrows
   [-0.09, 0.09].forEach((ex) => {
     const brow = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.024, 0.03), beardMat);
     brow.position.set(ex, 2.43, 0.245);
@@ -1238,43 +1320,63 @@ export function createProphetGuideNPC(
     group.add(brow);
   });
 
-  // Long flowing layered white beard (3 sculpted parts down onto chest)
+  // Distinct beard style per guide persona
   const beardTop = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), beardMat);
-  beardTop.scale.set(1.08, 0.72, 0.85);
+  beardTop.scale.set(1.08, 0.68, 0.84);
   beardTop.position.set(0, 2.15, 0.16);
   group.add(beardTop);
 
-  const beardMid = new THREE.Mesh(new THREE.ConeGeometry(0.21, 0.62, 14), beardMat);
-  beardMid.rotation.x = Math.PI;
-  beardMid.position.set(0, 1.88, 0.23);
-  beardMid.castShadow = castShadow;
-  group.add(beardMid);
+  if (!isEn) {
+    const beardMid = new THREE.Mesh(
+      new THREE.ConeGeometry(isAr ? 0.19 : 0.21, isAr ? 0.44 : 0.62, 14),
+      beardMat,
+    );
+    beardMid.rotation.x = Math.PI;
+    beardMid.position.set(0, isAr ? 1.96 : 1.88, 0.22);
+    beardMid.castShadow = castShadow;
+    group.add(beardMid);
 
-  const beardTip = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.34, 10), beardMat);
-  beardTip.rotation.x = Math.PI;
-  beardTip.position.set(0, 1.56, 0.28);
-  group.add(beardTip);
+    if (!isAr) {
+      const beardTip = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.34, 10), beardMat);
+      beardTip.rotation.x = Math.PI;
+      beardTip.position.set(0, 1.56, 0.28);
+      group.add(beardTip);
+    }
+  }
 
-  // White flowing head-wrap / turban with light-blue embroidered headband
-  const turban = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 14), whiteLinenMat);
-  turban.scale.set(1.12, 0.72, 1.08);
-  turban.position.set(0, 2.57, -0.02);
+  // Distinct headwear per guide persona
+  const turban = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 14), headWrapMat);
+  turban.scale.set(isEn ? 1.04 : 1.12, isAr ? 0.78 : isEn ? 0.62 : 0.72, isEn ? 1.02 : 1.08);
+  turban.position.set(0, isEn ? 2.55 : 2.57, -0.02);
   group.add(turban);
 
-  const headBand = new THREE.Mesh(new THREE.TorusGeometry(0.295, 0.03, 8, 22), tekheletMat);
+  const headBand = new THREE.Mesh(
+    new THREE.TorusGeometry(0.295, isAr ? 0.036 : 0.03, 8, 22),
+    isEn ? goldMat : accentMat,
+  );
   headBand.rotation.x = Math.PI / 2;
   headBand.position.set(0, 2.49, 0);
   group.add(headBand);
 
-  const drapeBack = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.38, 0.88, 14), whiteLinenMat);
-  drapeBack.position.set(0, 2.14, -0.18);
-  group.add(drapeBack);
+  if (!isEn) {
+    const drapeBack = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.26, 0.38, isAr ? 0.96 : 0.88, 14),
+      headWrapMat,
+    );
+    drapeBack.position.set(0, 2.14, -0.18);
+    group.add(drapeBack);
+  }
 
-  const label = makeLabelSprite('הַנָּבִיא · הַמַּדְרִיךְ', '#38bdf8', 4.4);
-  label.position.set(0, 3.35, 0);
+  const label = makeComicBubbleSprite(
+    getGuideBubbleLabel(language),
+    palette.bubbleHex,
+    3.5,
+    language === 'en' ? 'ltr' : 'rtl',
+  );
+  label.position.set(0, 3.45, 0);
   group.add(label);
 
-  return { group, legL, legR, armL, armR, head, auraRing };
+  return { group, legL, legR, armL, armR, head, auraRing, labelSprite: label, language };
 }
 
 /**
@@ -1967,9 +2069,14 @@ export function createStationPavilion(
 
 export function createEnvironmentFoliage(
   castShadow: boolean,
-): { group: THREE.Group; disposables: Array<{ dispose: () => void }> } {
+): {
+  group: THREE.Group;
+  disposables: Array<{ dispose: () => void }>;
+  colliders: Array<{ x: number; z: number; r: number }>;
+} {
   const group = new THREE.Group();
   const disposables: Array<{ dispose: () => void }> = [];
+  const colliders: Array<{ x: number; z: number; r: number }> = [];
 
   // Instanced Mediterranean Cypress trees around outer hillside (48 trees)
   const cypressCount = 48;
@@ -2006,6 +2113,7 @@ export function createEnvironmentFoliage(
     crowns.setMatrixAt(i, dummy.matrix);
     color.setHex(greens[i % greens.length]);
     crowns.setColorAt(i, color);
+    colliders.push({ x, z, r: 0.65 * s + 0.45 });
   }
   trunks.computeBoundingSphere();
   crowns.computeBoundingSphere();
@@ -2024,19 +2132,22 @@ export function createEnvironmentFoliage(
     const sx = 0.7 + ((i * 13) % 10) * 0.14;
     const sy = 0.4 + ((i * 7) % 10) * 0.08;
     const sz = 0.65 + ((i * 23) % 10) * 0.12;
-    dummy.position.set(Math.cos(angle) * radius, sy * 0.45, Math.sin(angle) * radius);
+    const rx = Math.cos(angle) * radius;
+    const rz = Math.sin(angle) * radius;
+    dummy.position.set(rx, sy * 0.45, rz);
     dummy.scale.set(sx, sy, sz);
     dummy.rotation.set(i * 0.4, i * 1.3, i * 0.2);
     dummy.updateMatrix();
     rocks.setMatrixAt(i, dummy.matrix);
     color.setHex(rockTones[i % rockTones.length]);
     rocks.setColorAt(i, color);
+    colliders.push({ x: rx, z: rz, r: Math.max(sx, sz) * 0.92 + 0.42 });
   }
   rocks.computeBoundingSphere();
   group.add(rocks);
 
   disposables.push(trunkGeo, trunkMat, cypressGeo, cypressMat, rockGeo, rockMat);
-  return { group, disposables };
+  return { group, disposables, colliders };
 }
 
 export function createAtmosphericParticles(textures: ProceduralTextureSet): {

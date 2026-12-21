@@ -4,6 +4,7 @@ import type {
   AnonymousTelemetryState,
   GameSessionState,
   LanguageCode,
+  SpeechSpeed,
   StationConfig,
   StationId,
   UnityTokenId,
@@ -85,6 +86,8 @@ export function createInitialThreeFaithsState(
     closingListeningSentence: '',
     anonymousClassShare: false,
     reducedMotion: false,
+    niqqudEnabled: false,
+    speechSpeed: 'normal',
     telemetry: createInitialTelemetry(language, ageTier),
   };
 }
@@ -191,6 +194,10 @@ export function migrateSessionState(
       typeof raw.closingListeningSentence === 'string' ? raw.closingListeningSentence : '',
     anonymousClassShare: Boolean(raw.anonymousClassShare),
     reducedMotion: Boolean(raw.reducedMotion),
+    niqqudEnabled: Boolean(raw.niqqudEnabled),
+    speechSpeed: (raw.speechSpeed === 'slow' || raw.speechSpeed === 'fast'
+      ? raw.speechSpeed
+      : 'normal') as SpeechSpeed,
     telemetry: {
       languageCounts: {
         ...baseTelemetry.languageCounts,

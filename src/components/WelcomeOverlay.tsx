@@ -10,6 +10,8 @@ import {
   WELCOME_CARDS_I18N,
 } from '../i18n/translations';
 import type { AgeTier, Gender, LanguageCode } from '../types';
+import { useReadingSupport } from '../hooks/ReadingSupportContext';
+import { HebrewJuniorReadingBar } from './HebrewJuniorReadingBar';
 
 interface WelcomeOverlayProps {
   language: LanguageCode;
@@ -44,10 +46,12 @@ export function WelcomeOverlay({
   onStart,
 }: WelcomeOverlayProps) {
   const [cardIdx, setCardIdx] = useState(0);
+  const { formatHebrew } = useReadingSupport();
   const dir = LANGUAGE_DIRECTION[language];
   const card = WELCOME_CARDS_I18N[cardIdx];
   const isFirst = cardIdx === 0;
   const isLast = cardIdx === WELCOME_CARDS_I18N.length - 1;
+  const fmt = (txt: string) => (language === 'he' ? formatHebrew(txt) : txt);
 
   const goTo = (nextIdx: number) => {
     prophetVoice.stop();
@@ -164,17 +168,25 @@ export function WelcomeOverlay({
           </div>
         </div>
 
+        {/* Hebrew 7–11 Reading Support Offer (Niqqud + Read-Aloud + 3 Speeds Turtle↔Rabbit) */}
+        <HebrewJuniorReadingBar
+          variant="offer"
+          theme="dark"
+          narrationId={`welcome_card_${card.id}`}
+          narrationText={`${card.title.he}. ${card.body.he}`}
+        />
+
         {/* Stepped Intro Card */}
         <article className="rounded-2xl bg-slate-900/72 border hairline-divider p-5 space-y-4 min-h-[172px] flex flex-col justify-between">
           <div className="space-y-2">
             <span className="text-xs font-semibold text-amber-300">
-              {card.kicker[language]}
+              {fmt(card.kicker[language])}
             </span>
             <h2 className="font-display text-xl sm:text-2xl font-bold text-[#f8f3e8] leading-snug">
-              {card.title[language]}
+              {fmt(card.title[language])}
             </h2>
             <p className="text-sm sm:text-base text-stone-100 leading-relaxed">
-              {card.body[language]}
+              {fmt(card.body[language])}
             </p>
           </div>
 

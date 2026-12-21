@@ -7,11 +7,14 @@ import { BottomDock } from './components/BottomDock';
 import { CharacterDialogModal } from './components/CharacterDialogModal';
 import { DialogueCardsModal } from './components/DialogueCardsModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { GuideCompanionModal } from './components/GuideCompanionModal';
 import { GuideModal } from './components/GuideModal';
 import { HallOfCommunitiesModal } from './components/HallOfCommunitiesModal';
+import { HebrewJuniorReadingBar } from './components/HebrewJuniorReadingBar';
 import { IntegrationGateModal } from './components/IntegrationGateModal';
 import { JournalModal } from './components/JournalModal';
 import { LightboxModal } from './components/LightboxModal';
+import { OrAmimTitleOverlay } from './components/OrAmimTitleOverlay';
 import { PrintableJournal } from './components/PrintableJournal';
 import { ProphetComicBubble } from './components/ProphetComicBubble';
 import { RiddlesMapModal } from './components/RiddlesMapModal';
@@ -25,7 +28,9 @@ import type { GuideTab } from './data/guides';
 import { VIRTUE_STATIONS } from './data/newContent';
 import { getNextThreeFaithsTarget } from './game/progression';
 import { pickNextProphetTip, type GalleryTab } from './game/prophetTips';
+import { ReadingSupportProvider } from './hooks/ReadingSupportContext';
 import { useThreeFaithsSession } from './hooks/useThreeFaithsSession';
+import { applyNiqqudMode } from './i18n/hebrewNiqqud';
 import { TOKEN_LABELS, UI_TRANSLATIONS } from './i18n/translations';
 import { TempleWorldEngine, type NearbyTarget } from './three/TempleWorldEngine';
 import type {
@@ -131,12 +136,24 @@ function InnerApp() {
     setClosingCircle,
     setAnonymousClassShare,
     setReducedMotion,
+    setNiqqudEnabled,
+    setSpeechSpeed,
     resetTelemetry,
     resetSession,
   } = useThreeFaithsSession();
 
   const [started, setStarted] = useState(false);
   const [hasEnteredWorld, setHasEnteredWorld] = useState(false);
+  const [introPhase, setIntroPhase] = useState<'flyover' | 'title' | 'welcome'>(() => {
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return 'title';
+    }
+    return 'flyover';
+  });
+  const [tourProgress, setTourProgress] = useState(0);
   const [gender, setGender] = useState<Gender>(initialPrefs.current.gender);
   const [cameraMode, setCameraMode] = useState<CameraMode>(0);
   const [lightingMode, setLightingMode] = useState<LightingMode>(initialPrefs.current.lightingMode);
@@ -150,6 +167,7 @@ function InnerApp() {
   const [activeStationId, setActiveStationId] = useState<StationId | null>(null);
   const [activeVirtueId, setActiveVirtueId] = useState<VirtueId | null>(null);
   const [hallInitialCommunityId, setHallInitialCommunityId] = useState<CommunityId | null>(null);
+  const [hallInitialMainView, setHallInitialMainView] = useState<'circle' | 'timeline' | 'symbols'>('circle');
   const [activeCharacterId, setActiveCharacterId] = useState<string>(BIBLICAL_CHARACTERS[0].id);
   const [activeCompendiumCharId, setActiveCompendiumCharId] = useState<string | null>(null);
   const [characterCatalogMode, setCharacterCatalogMode] = useState<'biblical' | 'compendium'>('compendium');
@@ -159,7 +177,15 @@ function InnerApp() {
   const [contextLost, setContextLost] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [comicTipIndex, setComicTipIndex] = useState<number | null>(null);
+  const [readingOfferDismissed, setReadingOfferDismissed] = useState(false);
   const comicCycleRef = useRef(0);
+
+  // Re-offer reading support whenever switching back into Hebrew 7–11
+  useEffect(() => {
+    if (language === 'he' && ageTier === 'junior') {
+      setReadingOfferDismissed(false);
+    }
+  }, [language, ageTier]);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -192,6 +218,7 @@ function InnerApp() {
     nearby,
     activeModal,
     started,
+    introPhase,
   });
   stateRef.current = {
     language,
@@ -201,6 +228,7 @@ function InnerApp() {
     nearby,
     activeModal,
     started,
+    introPhase,
   };
 
   const tryOpenGate = useCallback(() => {
@@ -238,6 +266,7 @@ function InnerApp() {
             setActiveModal('station');
           } else if (target.type === 'hall') {
             setHallInitialCommunityId(target.communityId ?? null);
+            setHallInitialMainView(target.initialMainView ?? 'circle');
             setComicTipIndex(null);
             setActiveModal('hall');
           } else if (target.type === 'virtue') {
@@ -249,6 +278,9 @@ function InnerApp() {
             setCharacterCatalogMode('compendium');
             setComicTipIndex(null);
             setActiveModal('character');
+          } else if (target.type === 'prophet') {
+            setComicTipIndex(null);
+            setActiveModal('guide_companion');
           } else if (target.type === 'gate') {
             tryOpenGate();
           } else if (target.type === 'character') {
@@ -276,6 +308,11 @@ function InnerApp() {
         },
         onContextLost: (lost) => setContextLost(lost),
         onToast: (msg) => showToast(msg),
+        onIntroTourProgress: (p) => setTourProgress(p),
+        onIntroTourComplete: () => {
+          setTourProgress(1);
+          setIntroPhase((prev) => (prev === 'flyover' ? 'title' : prev));
+        },
       });
 
       engine.setGender(initialPrefs.current.gender);
@@ -315,6 +352,21 @@ function InnerApp() {
   useEffect(() => {
     engineRef.current?.setReducedMotion(session.reducedMotion);
   }, [session.reducedMotion]);
+
+  // Safety timer so the Or Amim title reveal always appears even if rAF is throttled
+  useEffect(() => {
+    if (started || introPhase !== 'flyover') return;
+    if (session.reducedMotion) {
+      engineRef.current?.skipIntroTour();
+      setIntroPhase('title');
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      engineRef.current?.skipIntroTour();
+      setIntroPhase((prev) => (prev === 'flyover' ? 'title' : prev));
+    }, 11500);
+    return () => window.clearTimeout(timer);
+  }, [started, introPhase, session.reducedMotion]);
 
   // Keep structured session phase synchronized with active UI state
   useEffect(() => {
@@ -397,7 +449,23 @@ function InnerApp() {
     setComicTipIndex(null);
     setStarted(false);
     setHasEnteredWorld(true);
+    setIntroPhase('welcome');
     engineRef.current?.setStarted(false);
+  }, []);
+
+  const handleSkipIntroTour = useCallback(() => {
+    engineRef.current?.skipIntroTour();
+    setTourProgress(1);
+    setIntroPhase('title');
+  }, []);
+
+  const handleReplayIntroTour = useCallback(() => {
+    prophetVoice.stop();
+    setActiveModal(null);
+    setStarted(false);
+    setTourProgress(0);
+    setIntroPhase('flyover');
+    engineRef.current?.startIntroTour();
   }, []);
 
   const handleReturnToEntrance = useCallback(() => {
@@ -482,6 +550,7 @@ function InnerApp() {
       setActiveModal('station');
     } else if (n.type === 'hall') {
       setHallInitialCommunityId(n.communityId ?? null);
+      setHallInitialMainView(n.initialMainView ?? 'circle');
       setComicTipIndex(null);
       setActiveModal('hall');
     } else if (n.type === 'virtue') {
@@ -493,6 +562,9 @@ function InnerApp() {
       setCharacterCatalogMode('compendium');
       setComicTipIndex(null);
       setActiveModal('character');
+    } else if (n.type === 'prophet') {
+      setComicTipIndex(null);
+      setActiveModal('guide_companion');
     } else if (n.type === 'gate') {
       tryOpenGate();
     } else if (n.type === 'character') {
@@ -650,20 +722,34 @@ function InnerApp() {
           !(e.target instanceof HTMLAnchorElement)
         ) {
           e.preventDefault();
-          handleStart();
+          if (stateRef.current.introPhase === 'flyover') {
+            handleSkipIntroTour();
+          } else {
+            handleStart();
+          }
         }
         return;
       }
       if (e.code === 'KeyC') handleCycleCamera();
       else if (e.code === 'KeyR') handleResetCamera();
       else if (e.code === 'KeyH') setDockCollapsed((c) => !c);
-      else if (e.code === 'KeyE' && !stateRef.current.activeModal) {
+      else if (e.code === 'KeyG') {
+        audioRef.current?.unlock();
+        if (stateRef.current.activeModal === 'guide_companion') {
+          prophetVoice.stop();
+          setActiveModal(null);
+        } else if (!stateRef.current.activeModal) {
+          audioRef.current?.playChime(523.25, 0.25, 0.1);
+          setComicTipIndex(null);
+          setActiveModal('guide_companion');
+        }
+      } else if (e.code === 'KeyE' && !stateRef.current.activeModal) {
         triggerNearby();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeModal, handleCycleCamera, handleResetCamera, handleStart, triggerNearby, zoomedSource]);
+  }, [activeModal, handleCycleCamera, handleResetCamera, handleSkipIntroTour, handleStart, triggerNearby, zoomedSource]);
 
   const activeStation =
     activeStationId !== null
@@ -676,8 +762,20 @@ function InnerApp() {
       : null;
 
   const nextGuidedTarget = getNextThreeFaithsTarget(session.completedStations, language);
+  const isHeJunior = language === 'he' && ageTier === 'junior';
+  const guidedStripText = isHeJunior
+    ? applyNiqqudMode(nextGuidedTarget.prophetLine, session.niqqudEnabled)
+    : nextGuidedTarget.prophetLine;
 
   return (
+    <ReadingSupportProvider
+      language={language}
+      ageTier={ageTier}
+      niqqudEnabled={session.niqqudEnabled}
+      speechSpeed={session.speechSpeed}
+      setNiqqudEnabled={setNiqqudEnabled}
+      setSpeechSpeed={setSpeechSpeed}
+    >
     <div className="relative w-full h-full overflow-hidden bg-[#0d1421]" dir={direction}>
       {/* Isolated WebGL canvas mount container */}
       <div
@@ -716,8 +814,54 @@ function InnerApp() {
         </div>
       )}
 
-      {/* Welcome Overlay */}
-      {!started && (
+      {/* Opening Diagonal Bird's-Eye Flyover HUD */}
+      {!started && introPhase === 'flyover' && (
+        <div
+          dir={language === 'en' ? 'ltr' : 'rtl'}
+          className="no-print fixed bottom-6 inset-x-0 z-30 flex flex-col items-center gap-2.5 px-4 pointer-events-none"
+        >
+          <div className="w-full max-w-sm h-1 rounded-full bg-white/18 overflow-hidden shadow">
+            <div
+              className="h-full bg-gradient-to-r from-amber-300 via-amber-400 to-teal-300 transition-[width] duration-150 ease-linear"
+              style={{ width: `${Math.round(tourProgress * 100)}%` }}
+            />
+          </div>
+          <div className="pointer-events-auto flex items-center gap-3">
+            <span className="text-xs sm:text-sm font-semibold text-[#f8f3e8]/92 drop-shadow-[0_1px_6px_rgba(0,0,0,0.8)]">
+              {language === 'ar'
+                ? 'جولة جوية بانورامية · نور الأمم'
+                : language === 'en'
+                  ? 'Aerial Overview · Light of Nations'
+                  : 'סיור מגובה ציפור · אור עמים'}
+            </span>
+            <button
+              type="button"
+              onClick={handleSkipIntroTour}
+              className="px-3.5 py-1.5 rounded-xl bg-[#0c1526]/82 hover:bg-[#162440] border border-amber-300/45 text-amber-100 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shadow-lg"
+            >
+              {language === 'ar'
+                ? 'تخطي الجولة'
+                : language === 'en'
+                  ? 'Skip Tour'
+                  : 'דלג על הסיור'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Post-Flyover Title Reveal: 3 Faith Emblems + אור עמים (HE/AR/EN) + Language Selector */}
+      {!started && introPhase === 'title' && (
+        <OrAmimTitleOverlay
+          language={language}
+          onLanguageChange={setLanguage}
+          onEnter={handleStart}
+          onOpenOptions={() => setIntroPhase('welcome')}
+          onReplayTour={handleReplayIntroTour}
+        />
+      )}
+
+      {/* Welcome Overlay (Story, Age Tier, Avatar & Quick Links) */}
+      {!started && introPhase === 'welcome' && (
         <WelcomeOverlay
           language={language}
           ageTier={ageTier}
@@ -729,6 +873,7 @@ function InnerApp() {
           onOpenGuide={handleOpenGuide}
           onOpenHall={() => {
             setHallInitialCommunityId(null);
+            setHallInitialMainView('circle');
             setActiveModal('hall');
           }}
           onOpenCharacters={() => {
@@ -757,6 +902,22 @@ function InnerApp() {
             onReturnToStart={handleReturnToFramingStory}
           />
 
+          {/* Hebrew 7–11 Reading Support Offer Banner (Niqqud + Read-Aloud + 3 Speeds Turtle↔Rabbit) */}
+          {isHeJunior && !activeModal && !readingOfferDismissed && (
+            <div className="no-print fixed top-[64px] lg:top-[68px] inset-x-0 z-10 flex justify-center px-3 pointer-events-none">
+              <div className="pointer-events-auto max-w-3xl w-full">
+                <HebrewJuniorReadingBar
+                  variant="offer"
+                  theme="dark"
+                  narrationId="hud_next_guide_line"
+                  narrationText={nextGuidedTarget.prophetLine}
+                  onDismiss={() => setReadingOfferDismissed(true)}
+                  className="bg-[#0c1628]/92 border-amber-300/40"
+                />
+              </div>
+            </div>
+          )}
+
           {/* Trilingual Guidance Strip anchored above bottom dock */}
           {!activeModal && (
             <div className="no-print fixed bottom-[86px] sm:bottom-[92px] inset-x-0 z-10 flex justify-center px-3 pointer-events-none">
@@ -769,7 +930,7 @@ function InnerApp() {
                     ✦
                   </span>
                   <p className="text-xs sm:text-[13px] text-stone-100 truncate leading-snug">
-                    {nextGuidedTarget.prophetLine}
+                    {guidedStripText}
                   </p>
                 </div>
                 <button
@@ -825,6 +986,7 @@ function InnerApp() {
             onToggleReducedMotion={() => setReducedMotion(!session.reducedMotion)}
             onOpenHall={() => {
               setHallInitialCommunityId(null);
+              setHallInitialMainView('circle');
               setComicTipIndex(null);
               setActiveModal('hall');
             }}
@@ -920,6 +1082,7 @@ function InnerApp() {
           ageTier={ageTier}
           selectedTourIds={session.selectedTourIds}
           initialCommunityId={hallInitialCommunityId}
+          initialMainView={hallInitialMainView}
           completedSymbolMissions={session.completedSymbolMissions}
           onCompleteSymbolMission={completeSymbolMission}
           onToggleTour={toggleTourSelection}
@@ -974,6 +1137,7 @@ function InnerApp() {
           }}
           onOpenHallOfCommunities={() => {
             setHallInitialCommunityId(null);
+            setHallInitialMainView('circle');
             setActiveModal('hall');
           }}
           onOpenCharacters={() => {
@@ -1007,6 +1171,38 @@ function InnerApp() {
           onReturnToEntrance={handleReturnToEntrance}
           onResetProgress={handleResetProgress}
           onOpenAdmin={() => setActiveModal('admin')}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {activeModal === 'guide_companion' && (
+        <GuideCompanionModal
+          language={language}
+          completedStations={session.completedStations}
+          completedVirtues={session.completedVirtues}
+          canOpenIntegrationGate={canOpenIntegrationGate}
+          onNavigateToStation={(stationId) => {
+            engineRef.current?.teleportToThreeFaithsStation(stationId);
+            setActiveModal(null);
+          }}
+          onNavigateToVirtue={(virtueId) => {
+            engineRef.current?.teleportToVirtue(virtueId);
+            setActiveModal(null);
+          }}
+          onOpenHall={() => {
+            setHallInitialCommunityId(null);
+            setHallInitialMainView('circle');
+            setActiveModal('hall');
+          }}
+          onOpenGate={() => {
+            setActiveModal(null);
+            tryOpenGate();
+          }}
+          onOpenMap={() => setActiveModal('riddles')}
+          onFollowGuide={() => {
+            setActiveModal(null);
+            engineRef.current?.followProphet();
+          }}
           onClose={() => setActiveModal(null)}
         />
       )}
@@ -1048,6 +1244,7 @@ function InnerApp() {
         hidden={activeModal === 'gate'}
       />
     </div>
+    </ReadingSupportProvider>
   );
 }
 

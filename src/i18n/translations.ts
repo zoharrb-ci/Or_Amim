@@ -22,14 +22,14 @@ export const LANGUAGE_LABELS: Record<LanguageCode, string> = {
 
 export const UI_TRANSLATIONS = {
   appTitle: {
-    he: 'חושן־חוסן: אריג האור וארבעת המוקדים',
-    ar: 'حوشن־حوسن: نسيج النور والمحطات الأربع',
-    en: 'Hoshen-Hosen: Fabric of Light & Four Sanctuaries',
+    he: 'אור עמים: אריג האור וארבעת המוקדים',
+    ar: 'نور الأمم: نسيج النور والمحطات الأربع',
+    en: 'Light of Nations: Fabric of Light & Four Sanctuaries',
   },
   appShortTitle: {
-    he: 'חושן־חוסן',
-    ar: 'حوشن־حوسن',
-    en: 'Hoshen-Hosen',
+    he: 'אור עמים',
+    ar: 'نور الأمم',
+    en: 'Light of Nations',
   },
   appSubtitle: {
     he: 'אורח במרחב של בריתות — מסע תלת־לשוני ורב־גילאי של כבוד הדדי, הקשבה ושלום',

@@ -1,0 +1,212 @@
+import { Compass, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { LANGUAGE_DIRECTION, LANGUAGE_LABELS } from '../i18n/translations';
+import type { LanguageCode } from '../types';
+
+interface OrAmimTitleOverlayProps {
+  language: LanguageCode;
+  onLanguageChange: (lang: LanguageCode) => void;
+  onEnter: () => void;
+  onOpenOptions: () => void;
+  onReplayTour: () => void;
+}
+
+const COPY = {
+  enter: {
+    he: 'כניסה למשחק',
+    ar: 'دخول اللعبة',
+    en: 'Enter Game',
+  },
+  options: {
+    he: 'סיפור והגדרות',
+    ar: 'القصة والإعدادات',
+    en: 'Story & Options',
+  },
+  replayTour: {
+    he: 'צפייה חוזרת בסיור',
+    ar: 'إعادة الجولة الجوية',
+    en: 'Replay Aerial Tour',
+  },
+  chooseLang: {
+    he: 'בחרו שפת ממשק',
+    ar: 'اختر لغة الواجهة',
+    en: 'Select Interface Language',
+  },
+  emblemNames: {
+    judaism: { he: 'יהדות — מגן דוד', ar: 'اليهودية — نجمة داود', en: 'Judaism — Star of David' },
+    islam: { he: 'אסלאם — סהר וכוכב', ar: 'الإسلام — الهلال والنجمة', en: 'Islam — Crescent & Star' },
+    christianity: { he: 'נצרות — צלב', ar: 'المسيحية — الصليب', en: 'Christianity — Cross' },
+  },
+};
+
+function StarOfDavidEmblem({ className = '' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+      <polygon
+        points="32,10 51,43 13,43"
+        stroke="currentColor"
+        strokeWidth="3.6"
+        strokeLinejoin="round"
+      />
+      <polygon
+        points="32,54 51,21 13,21"
+        stroke="currentColor"
+        strokeWidth="3.6"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function CrescentEmblem({ className = '' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+      <path
+        d="M39.5 16.5A18 18 0 1 0 39.5 47.5A14 14 0 1 1 39.5 16.5Z"
+        fill="currentColor"
+      />
+      <polygon
+        points="44,23 46.2,29 52.5,29 47.4,32.8 49.4,39 44,35.2 38.6,39 40.6,32.8 35.5,29 41.8,29"
+        fill="#e6fffb"
+      />
+    </svg>
+  );
+}
+
+function CrossEmblem({ className = '' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+      <rect x="28.5" y="10" width="7" height="44" rx="2" fill="currentColor" />
+      <rect x="16" y="21.5" width="32" height="7" rx="2" fill="currentColor" />
+      <circle cx="32" cy="25" r="2.4" fill="#ffe7ed" />
+    </svg>
+  );
+}
+
+export function OrAmimTitleOverlay({
+  language,
+  onLanguageChange,
+  onEnter,
+  onOpenOptions,
+  onReplayTour,
+}: OrAmimTitleOverlayProps) {
+  const dir = LANGUAGE_DIRECTION[language];
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="אור עמים · نور الأمم · Light of Nations"
+      dir={dir}
+      className="no-print fixed inset-0 z-40 flex items-center justify-center p-4 sm:p-6 bg-gradient-to-b from-[#070c16]/40 via-[#070c16]/32 to-[#070c16]/72 animate-[fadeIn_650ms_ease-out]"
+    >
+      <div className="max-w-xl w-full rounded-3xl bg-[#0c1526]/78 border border-amber-200/30 shadow-[0_24px_80px_rgba(0,0,0,0.62)] px-6 py-8 sm:px-10 sm:py-10 text-center space-y-6">
+        {/* Three Faith Emblems */}
+        <div
+          className="flex items-center justify-center gap-4 sm:gap-6"
+          aria-label="סמלי שלוש הדתות"
+        >
+          <div
+            className="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center bg-[#1e1b11]/85 border-2 border-[#D4A843]/80 text-[#f3cf73] shadow-[0_0_24px_rgba(212,168,67,0.32)]"
+            title={COPY.emblemNames.judaism[language]}
+          >
+            <StarOfDavidEmblem className="w-10 h-10 sm:w-12 sm:h-12" />
+          </div>
+          <div
+            className="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center bg-[#0f2428]/85 border-2 border-[#2E8B8B]/85 text-[#58c4c4] shadow-[0_0_24px_rgba(46,139,139,0.34)]"
+            title={COPY.emblemNames.islam[language]}
+          >
+            <CrescentEmblem className="w-10 h-10 sm:w-12 sm:h-12" />
+          </div>
+          <div
+            className="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center bg-[#28151d]/85 border-2 border-[#b46478]/85 text-[#f0b4c4] shadow-[0_0_24px_rgba(140,74,90,0.35)]"
+            title={COPY.emblemNames.christianity[language]}
+          >
+            <CrossEmblem className="w-10 h-10 sm:w-12 sm:h-12" />
+          </div>
+        </div>
+
+        {/* Trilingual Title: אור עמים */}
+        <div className="space-y-1.5 border-y border-white/12 py-5">
+          <h1
+            dir="rtl"
+            className="font-display text-4xl sm:text-5xl font-bold tracking-wide text-[#f9f1de] drop-shadow-[0_2px_12px_rgba(212,168,67,0.35)]"
+          >
+            אור עמים
+          </h1>
+          <p
+            dir="rtl"
+            className="font-arabic text-2xl sm:text-3xl font-semibold text-[#9ae2dd] leading-snug"
+          >
+            نور الأمم
+          </p>
+          <p
+            dir="ltr"
+            className="font-display text-lg sm:text-2xl font-medium tracking-[0.14em] uppercase text-[#e7dccb]/95"
+          >
+            Light of Nations
+          </p>
+        </div>
+
+        {/* Game UI Language Selector */}
+        <div className="space-y-2.5">
+          <p className="text-xs font-semibold text-stone-300/95 tracking-wide">
+            {COPY.chooseLang[language]}
+          </p>
+          <div
+            className="grid grid-cols-3 gap-2 max-w-sm mx-auto"
+            role="group"
+            aria-label={COPY.chooseLang[language]}
+          >
+            {(['he', 'ar', 'en'] as LanguageCode[]).map((code) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => onLanguageChange(code)}
+                aria-pressed={language === code}
+                className={`px-3 py-2.5 rounded-2xl text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
+                  language === code
+                    ? 'bg-amber-400 text-slate-950 shadow-[0_0_20px_rgba(251,191,36,0.38)] border border-amber-200'
+                    : 'bg-slate-900/80 text-stone-200 hover:bg-slate-800 border border-white/15'
+                }`}
+              >
+                {LANGUAGE_LABELS[code]}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Primary Action & Subtle Secondary Controls */}
+        <div className="flex flex-col items-center gap-3 pt-1">
+          <button
+            type="button"
+            data-start="true"
+            onClick={onEnter}
+            className="inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-base shadow-lg transition-colors cursor-pointer whitespace-nowrap min-w-[220px]"
+          >
+            <Compass className="w-5 h-5 shrink-0" aria-hidden="true" />
+            <span>{COPY.enter[language]}</span>
+          </button>
+
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={onOpenOptions}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/8 hover:bg-white/15 border border-white/15 text-stone-200 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 text-sky-300 shrink-0" aria-hidden="true" />
+              <span>{COPY.options[language]}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onReplayTour}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/8 hover:bg-white/15 border border-white/15 text-stone-200 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-amber-300 shrink-0" aria-hidden="true" />
+              <span>{COPY.replayTour[language]}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -8,6 +8,7 @@ import {
   createInitialThreeFaithsState,
   migrateSessionState,
 } from '../game/progression';
+import { prophetVoice } from '../audio/prophetVoice';
 import {
   LANGUAGE_DIRECTION,
   THREE_FAITHS_STATIONS,
@@ -17,6 +18,7 @@ import type {
   GameSessionState,
   LanguageCode,
   SessionPhase,
+  SpeechSpeed,
   StationId,
   VirtueId,
 } from '../types';
@@ -48,6 +50,10 @@ export function useThreeFaithsSession() {
     document.documentElement.dir = dir;
     document.documentElement.lang = session.language;
   }, [session.language]);
+
+  useEffect(() => {
+    prophetVoice.setSpeechSpeed(session.speechSpeed);
+  }, [session.speechSpeed]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -188,6 +194,19 @@ export function useThreeFaithsSession() {
     setSession((prev) => ({ ...prev, reducedMotion }));
   }, []);
 
+  const setNiqqudEnabled = useCallback((niqqudEnabled: boolean) => {
+    setSession((prev) =>
+      prev.niqqudEnabled === niqqudEnabled ? prev : { ...prev, niqqudEnabled },
+    );
+  }, []);
+
+  const setSpeechSpeed = useCallback((speechSpeed: SpeechSpeed) => {
+    prophetVoice.setSpeechSpeed(speechSpeed);
+    setSession((prev) =>
+      prev.speechSpeed === speechSpeed ? prev : { ...prev, speechSpeed },
+    );
+  }, []);
+
   const addJournalEntry = useCallback((stationId: StationId, text: string) => {
     const trimmed = text.trim();
     if (!trimmed) return;
@@ -226,6 +245,8 @@ export function useThreeFaithsSession() {
       return {
         ...fresh,
         reducedMotion: prev.reducedMotion,
+        niqqudEnabled: prev.niqqudEnabled,
+        speechSpeed: prev.speechSpeed,
       };
     });
   }, []);
@@ -264,6 +285,8 @@ export function useThreeFaithsSession() {
     setClosingCircle,
     setAnonymousClassShare,
     setReducedMotion,
+    setNiqqudEnabled,
+    setSpeechSpeed,
     addJournalEntry,
     deleteJournalEntry,
     resetTelemetry,

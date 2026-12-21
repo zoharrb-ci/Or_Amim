@@ -129,9 +129,9 @@ const CERTIFICATE_COPY = {
     en: 'All 3 respect questions passed — certificate ready to print!',
   },
   ambassadorBadge: {
-    he: 'שגריר/ת חושן־חוסן',
-    ar: 'سفير/ة حوشن־حوسن',
-    en: 'Hoshen-Hosen Ambassador',
+    he: 'שגריר/ת אור עמים',
+    ar: 'سفير/ة نور الأمم',
+    en: 'Light of Nations Ambassador',
   },
   feedbackJunior: {
     he: 'איזה יופי! הקשבת, למדת סמלים של שכנים וחיברת את הטבעות לאור אחד משותף.',
