@@ -183,6 +183,8 @@ export class TempleWorldEngine {
   private paused = false;
   private gateUnlocked = false;
   private reducedMotion = false;
+  private hoveredEntityKey: string | null = null;
+  private lastHoverCheckMs = 0;
 
   // Opening diagonal bird's-eye aerial flyover tour
   private introTourActive = true;
@@ -1776,31 +1778,37 @@ export class TempleWorldEngine {
     this.hallPavilion.domeRings.forEach((ring, idx) => {
       ring.rotation.z = t * (idx % 2 === 0 ? 0.18 : -0.18) * motionScale;
     });
-    const updateBubbleProximity = (sprite: THREE.Sprite | undefined, dist: number, showDist: number) => {
+    const updateBubbleVisibility = (sprite: THREE.Sprite | undefined, shouldShow: boolean) => {
       if (!sprite) return;
       const mat = sprite.material as THREE.SpriteMaterial;
-      const targetOpacity = this.started && dist < showDist ? 1 : 0;
-      const nextOpacity = THREE.MathUtils.damp(mat.opacity, targetOpacity, 9, dt);
+      const targetOpacity = this.started && shouldShow ? 1 : 0;
+      const nextOpacity = THREE.MathUtils.damp(mat.opacity, targetOpacity, 10, dt);
       mat.opacity = nextOpacity;
       sprite.visible = nextOpacity > 0.025;
       if (sprite.visible) {
-        const baseW = (sprite.userData.baseScaleW as number) ?? 3.4;
-        const baseH = (sprite.userData.baseScaleH as number) ?? 0.95;
-        const pop = 0.86 + 0.14 * Math.min(1, nextOpacity * 1.15);
+        const baseW = (sprite.userData.baseScaleW as number) ?? 2.05;
+        const baseH = (sprite.userData.baseScaleH as number) ?? 0.5;
+        const pop = 0.88 + 0.12 * Math.min(1, nextOpacity * 1.15);
         sprite.scale.set(baseW * pop, baseH * pop, 1);
       }
     };
 
-    // Proximity-only comic speech bubble for the central Fabric of Light table
+    // Hover or close-proximity bubble for the central Fabric of Light table
     const distToHallCenter = Math.hypot(this.playerPos.x, this.playerPos.z);
-    updateBubbleProximity(this.hallPavilion.tableLabelSprite, distToHallCenter, 6.8);
+    updateBubbleVisibility(
+      this.hallPavilion.tableLabelSprite,
+      distToHallCenter < 4.6 || this.hoveredEntityKey === 'halltable',
+    );
 
-    // Proximity-only comic speech bubble for the standing Horizontal Parchment Scroll Timeline Station
+    // Hover or close-proximity bubble for the standing Horizontal Parchment Scroll Timeline Station
     const scrollPos = this.hallPavilion.timelineScrollGroup.position;
     const distToScroll = this.started
       ? Math.hypot(this.playerPos.x - scrollPos.x, this.playerPos.z - scrollPos.z)
       : 999;
-    updateBubbleProximity(this.hallPavilion.timelineScrollBubble, distToScroll, 5.4);
+    updateBubbleVisibility(
+      this.hallPavilion.timelineScrollBubble,
+      distToScroll < 4.0 || this.hoveredEntityKey === 'scroll',
+    );
 
     this.hallPavilion.hallRepNodes.forEach((rep, idx) => {
       rep.armL.rotation.x = -0.22 + Math.sin(t * 1.8 + idx) * 0.06 * motionScale;
@@ -1808,25 +1816,34 @@ export class TempleWorldEngine {
       const repDist = this.started
         ? Math.hypot(this.playerPos.x - rep.group.position.x, this.playerPos.z - rep.group.position.z)
         : 999;
-      updateBubbleProximity(rep.labelSprite, repDist, 4.9);
+      updateBubbleVisibility(
+        rep.labelSprite,
+        repDist < 3.4 || this.hoveredEntityKey === `hallrep:${rep.communityId}`,
+      );
     });
 
-    // Animate 4 Virtue Station crystals at R = 16m + proximity comic bubble
+    // Animate 4 Virtue Station crystals at R = 16m + hover/close-proximity bubble
     this.virtueVisuals.forEach((v, idx) => {
       v.crystal.rotation.y = t * 0.72 * motionScale + idx * 0.8;
       v.crystal.position.y = 2.45 + Math.sin(t * 1.9 + idx) * 0.12 * motionScale;
       const [vx, , vz] = v.station.coordinates3D;
       const vDist = this.started ? Math.hypot(this.playerPos.x - vx, this.playerPos.z - vz) : 999;
-      updateBubbleProximity(v.labelSprite, vDist, 7.6);
+      updateBubbleVisibility(
+        v.labelSprite,
+        vDist < 4.8 || this.hoveredEntityKey === `virtue:${v.station.id}`,
+      );
     });
 
-    // Gentle idle wave + proximity comic bubble for the 9 Sanctuary Compendium NPCs
+    // Gentle idle wave + hover/close-proximity bubble for the 9 Sanctuary Compendium NPCs
     this.sanctuaryNpcs.forEach((npc, idx) => {
       const distToPlayer = this.started
         ? Math.hypot(this.playerPos.x - npc.group.position.x, this.playerPos.z - npc.group.position.z)
         : 999;
-      updateBubbleProximity(npc.labelSprite, distToPlayer, 5.4);
-      if (distToPlayer < 4.8) {
+      updateBubbleVisibility(
+        npc.labelSprite,
+        distToPlayer < 3.6 || this.hoveredEntityKey === `comp:${npc.placement.characterId}`,
+      );
+      if (distToPlayer < 4.2) {
         const faceYaw = Math.atan2(
           this.playerPos.x - npc.group.position.x,
           this.playerPos.z - npc.group.position.z,
@@ -1839,12 +1856,15 @@ export class TempleWorldEngine {
       }
     });
 
-    // Proximity-only comic bubbles for the 10 biblical figures near Temple Mount
+    // Hover or close-proximity bubbles for the 10 biblical figures near Temple Mount
     this.peers.forEach((p) => {
       const pDist = this.started
         ? Math.hypot(this.playerPos.x - p.rig.group.position.x, this.playerPos.z - p.rig.group.position.z)
         : 999;
-      updateBubbleProximity(p.rig.labelSprite, pDist, 5.6);
+      updateBubbleVisibility(
+        p.rig.labelSprite,
+        pDist < 3.6 || this.hoveredEntityKey === `peer:${p.character.id}`,
+      );
     });
 
     if (this.gateUnlocked && this.integrationRingsGroup) {
@@ -1954,7 +1974,10 @@ export class TempleWorldEngine {
       const guideDist = this.started
         ? Math.hypot(this.playerPos.x - this.prophetPos.x, this.playerPos.z - this.prophetPos.z)
         : 999;
-      updateBubbleProximity(this.prophetRig.labelSprite, guideDist, 6.2);
+      updateBubbleVisibility(
+        this.prophetRig.labelSprite,
+        guideDist < 4.0 || this.hoveredEntityKey === 'prophet',
+      );
     }
 
     if (!this.reducedMotion) {
@@ -2549,11 +2572,140 @@ export class TempleWorldEngine {
     }
   };
 
+  private updateHoverTarget(clientX: number, clientY: number): void {
+    const now = performance.now();
+    if (now - this.lastHoverCheckMs < 48) return;
+    this.lastHoverCheckMs = now;
+
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    if (
+      clientX < rect.left ||
+      clientX > rect.right ||
+      clientY < rect.top ||
+      clientY > rect.bottom
+    ) {
+      this.hoveredEntityKey = null;
+      this.renderer.domElement.style.cursor = 'grab';
+      return;
+    }
+
+    this.pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    this.pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.pointerNDC, this.camera);
+
+    let nextHover: string | null = null;
+
+    if (this.prophetRig) {
+      const pHits = this.raycaster.intersectObject(this.prophetRig.group, true);
+      if (pHits.some((h) => !(h.object instanceof THREE.Sprite))) {
+        nextHover = 'prophet';
+      }
+    }
+
+    if (!nextHover) {
+      const peerHits = this.raycaster.intersectObjects(
+        this.peers.map((p) => p.rig.group),
+        true,
+      );
+      const hit = peerHits.find((h) => !(h.object instanceof THREE.Sprite));
+      if (hit) {
+        let obj: THREE.Object3D | null = hit.object;
+        while (obj && obj.userData.characterId === undefined) obj = obj.parent;
+        if (obj && typeof obj.userData.characterId === 'string') {
+          nextHover = `peer:${obj.userData.characterId}`;
+        }
+      }
+    }
+
+    if (!nextHover) {
+      const compHits = this.raycaster.intersectObjects(
+        this.sanctuaryNpcs.map((n) => n.group),
+        true,
+      );
+      const hit = compHits.find((h) => !(h.object instanceof THREE.Sprite));
+      if (hit) {
+        let obj: THREE.Object3D | null = hit.object;
+        while (obj && obj.userData.compendiumCharacterId === undefined) obj = obj.parent;
+        if (obj && typeof obj.userData.compendiumCharacterId === 'string') {
+          nextHover = `comp:${obj.userData.compendiumCharacterId}`;
+        }
+      }
+    }
+
+    if (!nextHover) {
+      const repHits = this.raycaster.intersectObjects(
+        this.hallPavilion.hallRepNodes.map((n) => n.group),
+        true,
+      );
+      const hit = repHits.find((h) => !(h.object instanceof THREE.Sprite));
+      if (hit) {
+        let obj: THREE.Object3D | null = hit.object;
+        while (obj && obj.userData.hallCommunityId === undefined) obj = obj.parent;
+        if (obj && typeof obj.userData.hallCommunityId === 'string') {
+          nextHover = `hallrep:${obj.userData.hallCommunityId}`;
+        }
+      }
+    }
+
+    if (!nextHover) {
+      const scrollHits = this.raycaster.intersectObject(this.hallPavilion.timelineScrollGroup, true);
+      if (scrollHits.some((h) => !(h.object instanceof THREE.Sprite))) {
+        nextHover = 'scroll';
+      }
+    }
+
+    if (!nextHover) {
+      const virtueHits = this.raycaster.intersectObjects(
+        this.virtueVisuals.map((v) => v.group),
+        true,
+      );
+      const hit = virtueHits.find((h) => !(h.object instanceof THREE.Sprite));
+      if (hit) {
+        let obj: THREE.Object3D | null = hit.object;
+        while (obj && obj.userData.virtueId === undefined) obj = obj.parent;
+        if (obj && typeof obj.userData.virtueId === 'string') {
+          nextHover = `virtue:${obj.userData.virtueId}`;
+        }
+      }
+    }
+
+    if (!nextHover) {
+      const hallHits = this.raycaster.intersectObject(this.hallPavilion.group, true);
+      const tableHit = hallHits.find((h) => {
+        if (h.object instanceof THREE.Sprite) return false;
+        let obj: THREE.Object3D | null = h.object;
+        while (obj) {
+          if (obj.userData.isUnityGate) return true;
+          obj = obj.parent;
+        }
+        return false;
+      });
+      if (tableHit) nextHover = 'halltable';
+    }
+
+    this.hoveredEntityKey = nextHover;
+    this.renderer.domElement.style.cursor = nextHover ? 'pointer' : 'grab';
+  }
+
+  private handlePointerLeave = (): void => {
+    this.hoveredEntityKey = null;
+    if (!this.isDragging) {
+      this.renderer.domElement.style.cursor = 'grab';
+    }
+  };
+
   private handlePointerMove = (e: PointerEvent): void => {
     const rect = this.renderer.domElement.getBoundingClientRect();
     this.mouseNormX = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1));
 
-    if (!this.isDragging || e.pointerId !== this.activePointerId) return;
+    if (!this.isDragging || e.pointerId !== this.activePointerId) {
+      if (this.started && !this.paused && !this.inArcade) {
+        this.updateHoverTarget(e.clientX, e.clientY);
+      } else {
+        this.hoveredEntityKey = null;
+      }
+      return;
+    }
     const dx = e.clientX - this.prevPointerPos.x;
     const dy = e.clientY - this.prevPointerPos.y;
     this.prevPointerPos = { x: e.clientX, y: e.clientY };
@@ -2701,6 +2853,7 @@ export class TempleWorldEngine {
     document.addEventListener('visibilitychange', this.clearKeys);
     window.addEventListener('resize', this.handleResize);
     dom.addEventListener('pointerdown', this.handlePointerDown);
+    dom.addEventListener('pointerleave', this.handlePointerLeave);
     window.addEventListener('pointermove', this.handlePointerMove);
     window.addEventListener('pointerup', this.handlePointerUp);
     window.addEventListener('pointercancel', this.handlePointerUp);
@@ -2724,6 +2877,7 @@ export class TempleWorldEngine {
     document.removeEventListener('visibilitychange', this.clearKeys);
     window.removeEventListener('resize', this.handleResize);
     dom.removeEventListener('pointerdown', this.handlePointerDown);
+    dom.removeEventListener('pointerleave', this.handlePointerLeave);
     window.removeEventListener('pointermove', this.handlePointerMove);
     window.removeEventListener('pointerup', this.handlePointerUp);
     window.removeEventListener('pointercancel', this.handlePointerUp);

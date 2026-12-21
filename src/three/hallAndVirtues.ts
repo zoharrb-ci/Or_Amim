@@ -809,14 +809,14 @@ export function createHallOfCommunitiesPavilion(
 
   timelineScrollGroup.add(cradleGroup);
 
-  // Proximity-only comic bubble above the scroll station
+  // Hover/proximity-only compact comic bubble above the scroll station
   const timelineScrollBubble = makeComicBubbleSprite(
     getTimelineBubbleLabel('he'),
     '#b4832b',
-    3.9,
+    2.25,
     'rtl',
   );
-  timelineScrollBubble.position.set(0, 2.38, 0);
+  timelineScrollBubble.position.set(0, 2.15, 0);
   timelineScrollBubble.userData.isTimelineScroll = true;
   timelineScrollGroup.add(timelineScrollBubble);
 
@@ -938,14 +938,14 @@ export function createHallOfCommunitiesPavilion(
     npc.group.rotation.y = Math.atan2(-rep.x, -rep.z);
     npc.group.userData.hallCommunityId = rep.communityId;
 
-    // Proximity-only comic speech bubble (hidden until player nears)
+    // Hover/proximity-only compact comic speech bubble
     const labelSprite = makeComicBubbleSprite(
       community ? community.name.he : rep.communityId,
       community ? community.accentColorHex : '#d4a843',
-      3.55,
+      2.05,
       'rtl',
     );
-    labelSprite.position.set(0, 2.86, 0);
+    labelSprite.position.set(0, 2.66, 0);
     labelSprite.userData.hallCommunityId = rep.communityId;
     npc.group.add(labelSprite);
 
@@ -959,9 +959,9 @@ export function createHallOfCommunitiesPavilion(
     };
   });
 
-  // Proximity-only comic bubble above central table
-  const tableLabelSprite = makeComicBubbleSprite('שער 4 הטבעות · אריג האור', '#f59e0b', 5.2, 'rtl');
-  tableLabelSprite.position.set(0, 3.65, 0);
+  // Hover/proximity-only compact comic bubble above central table
+  const tableLabelSprite = makeComicBubbleSprite('שער 4 הטבעות · אריג האור', '#f59e0b', 2.95, 'rtl');
+  tableLabelSprite.position.set(0, 3.35, 0);
   tableLabelSprite.userData.isUnityGate = true;
   group.add(tableLabelSprite);
 
@@ -1055,8 +1055,8 @@ export function createVirtueStationMonument(
   crystal.add(halo);
   group.add(crystal);
 
-  const labelSprite = makeComicBubbleSprite(station.title.he, station.colorHex, 4.9, 'rtl');
-  labelSprite.position.set(0, 4.15, 0);
+  const labelSprite = makeComicBubbleSprite(station.title.he, station.colorHex, 2.75, 'rtl');
+  labelSprite.position.set(0, 3.75, 0);
   labelSprite.userData.virtueId = station.id;
   group.add(labelSprite);
 
@@ -1088,9 +1088,9 @@ export function createSanctuaryCompendiumNPC(
   npc.group.rotation.y = baseYaw;
   npc.group.userData.compendiumCharacterId = placement.characterId;
 
-  // Proximity-only comic speech bubble (hidden until player nears)
-  const labelSprite = makeComicBubbleSprite(displayName, accentHex, 3.65, 'rtl');
-  labelSprite.position.set(0, 2.86, 0);
+  // Hover/proximity-only compact comic speech bubble
+  const labelSprite = makeComicBubbleSprite(displayName, accentHex, 2.05, 'rtl');
+  labelSprite.position.set(0, 2.66, 0);
   labelSprite.userData.compendiumCharacterId = placement.characterId;
   npc.group.add(labelSprite);
 

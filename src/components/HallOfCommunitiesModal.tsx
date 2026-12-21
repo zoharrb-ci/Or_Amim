@@ -52,6 +52,7 @@ interface HallOfCommunitiesModalProps {
   onToggleTour: (tourId: string) => void;
   onPlayMusicCue: (communityId: CommunityId) => void;
   onOpenCompendiumForCommunity: (communityId: CommunityId) => void;
+  onOpenEmbodied?: () => void;
   onClose: () => void;
 }
 
@@ -302,6 +303,7 @@ export function HallOfCommunitiesModal({
   onToggleTour,
   onPlayMusicCue,
   onOpenCompendiumForCommunity,
+  onOpenEmbodied,
   onClose,
 }: HallOfCommunitiesModalProps) {
   const direction = LANGUAGE_DIRECTION[language];
@@ -547,9 +549,17 @@ export function HallOfCommunitiesModal({
                   </button>
                 </div>
 
-                {/* Sub-tabs */}
-                <div className="mt-3 grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-white/[0.05] border hairline-divider">
-                  {(['dialogue', 'community', 'tour'] as HallSubTab[]).map((tabKey) => (
+                {/* Sub-tabs (2 in junior, 3 in explorer) */}
+                <div
+                  className={`mt-3 grid gap-1.5 p-1 rounded-xl bg-white/[0.05] border hairline-divider ${
+                    ageTier === 'junior' ? 'grid-cols-2' : 'grid-cols-3'
+                  }`}
+                >
+                  {(
+                    ageTier === 'junior'
+                      ? (['dialogue', 'community'] as HallSubTab[])
+                      : (['dialogue', 'community', 'tour'] as HallSubTab[])
+                  ).map((tabKey) => (
                     <button
                       key={tabKey}
                       type="button"
@@ -579,24 +589,26 @@ export function HallOfCommunitiesModal({
                     </blockquote>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="rounded-xl bg-white/[0.04] border hairline-divider p-3.5 space-y-1">
-                      <p className="text-[11px] font-bold text-amber-300">
-                        {HALL_COPY.attireLabel[language]}
-                      </p>
-                      <p className="text-xs text-stone-200 leading-relaxed">
-                        {activeCommunity.attireAndTraits[language]}
-                      </p>
+                  {ageTier !== 'junior' && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="rounded-xl bg-white/[0.04] border hairline-divider p-3.5 space-y-1">
+                        <p className="text-[11px] font-bold text-amber-300">
+                          {HALL_COPY.attireLabel[language]}
+                        </p>
+                        <p className="text-xs text-stone-200 leading-relaxed">
+                          {activeCommunity.attireAndTraits[language]}
+                        </p>
+                      </div>
+                      <div className="rounded-xl bg-white/[0.04] border hairline-divider p-3.5 space-y-1">
+                        <p className="text-[11px] font-bold text-sky-300">
+                          {HALL_COPY.musicCueLabel[language]}
+                        </p>
+                        <p className="text-xs text-stone-200 leading-relaxed">
+                          {activeCommunity.musicCue[language]}
+                        </p>
+                      </div>
                     </div>
-                    <div className="rounded-xl bg-white/[0.04] border hairline-divider p-3.5 space-y-1">
-                      <p className="text-[11px] font-bold text-sky-300">
-                        {HALL_COPY.musicCueLabel[language]}
-                      </p>
-                      <p className="text-xs text-stone-200 leading-relaxed">
-                        {activeCommunity.musicCue[language]}
-                      </p>
-                    </div>
-                  </div>
+                  )}
 
                   <div className="rounded-xl bg-white/[0.04] border hairline-divider p-3.5 space-y-1.5">
                     <p className="text-[11px] font-bold text-emerald-300">
@@ -648,9 +660,11 @@ export function HallOfCommunitiesModal({
           {mainView === 'timeline' && (
             <TimelineParchmentScroll
               language={language}
+              ageTier={ageTier}
               milestones={filteredTimeline}
               eraFilter={eraFilter}
               onEraFilterChange={setEraFilter}
+              onExploreSomaticConcept={onOpenEmbodied ? () => onOpenEmbodied() : undefined}
               labels={{
                 note: HALL_COPY.timelineNote[language],
                 eras: {

@@ -163,13 +163,12 @@ function drawComicBubbleCanvas(
   const h = canvas.height;
   ctx.clearRect(0, 0, w, h);
 
-  const padX = 18;
-  const topY = 12;
-  const botY = h - 38;
-  const r = 30;
+  const padX = 24;
+  const topY = 14;
+  const botY = h - 30;
+  const r = 26;
   const tailCx = w / 2;
 
-  // Soft ink drop offset for playful comic clarity
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(padX + r, topY);
@@ -177,60 +176,60 @@ function drawComicBubbleCanvas(
   ctx.quadraticCurveTo(w - padX, topY, w - padX, topY + r);
   ctx.lineTo(w - padX, botY - r);
   ctx.quadraticCurveTo(w - padX, botY, w - padX - r, botY);
-  ctx.lineTo(tailCx + 22, botY);
+  ctx.lineTo(tailCx + 15, botY);
   ctx.lineTo(tailCx, h - 8);
-  ctx.lineTo(tailCx - 22, botY);
+  ctx.lineTo(tailCx - 15, botY);
   ctx.lineTo(padX + r, botY);
   ctx.quadraticCurveTo(padX, botY, padX, botY - r);
   ctx.lineTo(padX, topY + r);
   ctx.quadraticCurveTo(padX, topY, padX + r, topY);
   ctx.closePath();
 
-  // Outer comic drop shadow
+  // Soft ink drop shadow
   ctx.save();
-  ctx.translate(4, 5);
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+  ctx.translate(3, 4);
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
   ctx.fill();
   ctx.restore();
 
-  // Crisp ivory bubble fill + bold ink stroke
+  // Crisp ivory bubble fill + slim ink stroke
   ctx.fillStyle = '#fffdf8';
   ctx.fill();
   ctx.strokeStyle = '#1e293b';
-  ctx.lineWidth = 6;
+  ctx.lineWidth = 4.5;
   ctx.stroke();
 
-  // Inner community color rim along bubble header
+  // Inner community accent bar along top edge
   ctx.strokeStyle = accentHex;
-  ctx.lineWidth = 3.5;
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(padX + r + 4, topY + 7);
-  ctx.lineTo(w - padX - r - 4, topY + 7);
+  ctx.moveTo(padX + r + 4, topY + 6);
+  ctx.lineTo(w - padX - r - 4, topY + 6);
   ctx.stroke();
 
   ctx.restore();
 
-  // Crisp dark text centered inside the bubble body
+  // Compact crisp text centered inside the bubble body
   ctx.fillStyle = '#0f172a';
-  ctx.font = 'bold 31px "Heebo", Arial, sans-serif';
+  ctx.font = 'bold 26px "Heebo", Arial, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.direction = direction;
-  ctx.fillText(text, w / 2, (topY + botY) / 2 + 2, w - 76);
+  ctx.fillText(text, w / 2, (topY + botY) / 2 + 1, w - 84);
 }
 
 /**
- * Comic-style speech bubble sprite hidden by default until player approaches the character.
+ * Compact comic-style speech bubble sprite hidden by default until hovered or approached closely.
  */
 export function makeComicBubbleSprite(
   text: string,
   accentHex = '#d4a843',
-  scaleW = 3.35,
+  scaleW = 2.05,
   direction: TextDirection = 'rtl',
 ): THREE.Sprite {
   const canvas = document.createElement('canvas');
-  canvas.width = 560;
-  canvas.height = 156;
+  canvas.width = 512;
+  canvas.height = 124;
   drawComicBubbleCanvas(canvas, text, accentHex, direction);
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -247,8 +246,8 @@ export function makeComicBubbleSprite(
   sp.userData.borderHex = accentHex;
   sp.userData.isComicBubble = true;
   sp.userData.baseScaleW = scaleW;
-  sp.userData.baseScaleH = scaleW * (156 / 560);
-  sp.scale.set(scaleW, scaleW * (156 / 560), 1);
+  sp.userData.baseScaleH = scaleW * (124 / 512);
+  sp.scale.set(scaleW, scaleW * (124 / 512), 1);
   sp.visible = false;
   return sp;
 }
@@ -1370,10 +1369,10 @@ export function createProphetGuideNPC(
   const label = makeComicBubbleSprite(
     getGuideBubbleLabel(language),
     palette.bubbleHex,
-    3.5,
+    2.1,
     language === 'en' ? 'ltr' : 'rtl',
   );
-  label.position.set(0, 3.45, 0);
+  label.position.set(0, 3.22, 0);
   group.add(label);
 
   return { group, legL, legR, armL, armR, head, auraRing, labelSprite: label, language };
@@ -1711,9 +1710,9 @@ export function createBiblicalCharacterNPC(
   backEmblem.rotation.y = Math.PI;
   group.add(backEmblem);
 
-  // Proximity-only comic speech bubble (hidden until the player approaches)
-  const label = makeComicBubbleSprite(char.name, char.accentHex, 3.35, 'rtl');
-  label.position.set(0, 3.22, 0);
+  // Hover/proximity-only compact comic speech bubble
+  const label = makeComicBubbleSprite(char.name, char.accentHex, 1.95, 'rtl');
+  label.position.set(0, 2.98, 0);
   group.add(label);
 
   return { group, legL, legR, armL, armR, head, labelSprite: label };
@@ -2687,7 +2686,7 @@ export function createThreeFaithsLandmark(
   const labelSprite = makeComicBubbleSprite(
     `${station.order}. ${station.title.he}`,
     station.accentColorHex,
-    6.4,
+    3.6,
     'rtl',
   );
   labelSprite.position.set(0, labelHeight, 0);

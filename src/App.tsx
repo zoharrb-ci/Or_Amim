@@ -4,8 +4,6 @@ import { prophetVoice } from './audio/prophetVoice';
 import { SpatialAudioEngine } from './audio/spatialAudio';
 import { AdminDashboardModal } from './components/AdminDashboardModal';
 import { BottomDock } from './components/BottomDock';
-import { CharacterDialogModal } from './components/CharacterDialogModal';
-import { DialogueCardsModal } from './components/DialogueCardsModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { GuideCompanionModal } from './components/GuideCompanionModal';
 import { GuideModal } from './components/GuideModal';
@@ -17,17 +15,23 @@ import { LightboxModal } from './components/LightboxModal';
 import { OrAmimTitleOverlay } from './components/OrAmimTitleOverlay';
 import { PrintableJournal } from './components/PrintableJournal';
 import { ProphetComicBubble } from './components/ProphetComicBubble';
-import { RiddlesMapModal } from './components/RiddlesMapModal';
-import { SourcesGalleryModal } from './components/SourcesGalleryModal';
 import { StationModal } from './components/StationModal';
 import { TopBar } from './components/TopBar';
+import { UnifiedExplorerModal } from './components/UnifiedExplorerModal';
 import { VirtueStationModal } from './components/VirtueStationModal';
 import { WelcomeOverlay } from './components/WelcomeOverlay';
-import { BIBLICAL_CHARACTERS, getBiblicalCharacterById } from './data/biblicalCharacters';
+import { getBiblicalCharacterById } from './data/biblicalCharacters';
+import {
+  toCommunityFilter,
+  type CommunityFilterValue,
+  type ExplorerTab,
+  type PlaceId,
+  type UniversalIdeaId,
+} from './data/contentMatrix';
 import type { GuideTab } from './data/guides';
 import { VIRTUE_STATIONS } from './data/newContent';
 import { getNextThreeFaithsTarget } from './game/progression';
-import { pickNextProphetTip, type GalleryTab } from './game/prophetTips';
+import { pickNextProphetTip } from './game/prophetTips';
 import { ReadingSupportProvider } from './hooks/ReadingSupportContext';
 import { useThreeFaithsSession } from './hooks/useThreeFaithsSession';
 import { applyNiqqudMode } from './i18n/hebrewNiqqud';
@@ -162,16 +166,17 @@ function InnerApp() {
   const [dockCollapsed, setDockCollapsed] = useState(false);
 
   const [activeModal, setActiveModal] = useState<ActiveModal>(null);
-  const [galleryTab, setGalleryTab] = useState<GalleryTab>('glossary');
+  const [explorerTab, setExplorerTab] = useState<ExplorerTab>('sources');
+  const [explorerCommunityFilter, setExplorerCommunityFilter] =
+    useState<CommunityFilterValue>('all');
+  const [explorerIdeaFilter, setExplorerIdeaFilter] = useState<'all' | UniversalIdeaId>('all');
+  const [explorerPlaceFilter, setExplorerPlaceFilter] = useState<'all' | PlaceId>('all');
+  const [explorerCharacterId, setExplorerCharacterId] = useState<string | null>(null);
   const [guideTab, setGuideTab] = useState<GuideTab>('student');
   const [activeStationId, setActiveStationId] = useState<StationId | null>(null);
   const [activeVirtueId, setActiveVirtueId] = useState<VirtueId | null>(null);
   const [hallInitialCommunityId, setHallInitialCommunityId] = useState<CommunityId | null>(null);
   const [hallInitialMainView, setHallInitialMainView] = useState<'circle' | 'timeline' | 'symbols'>('circle');
-  const [activeCharacterId, setActiveCharacterId] = useState<string>(BIBLICAL_CHARACTERS[0].id);
-  const [activeCompendiumCharId, setActiveCompendiumCharId] = useState<string | null>(null);
-  const [characterCatalogMode, setCharacterCatalogMode] = useState<'biblical' | 'compendium'>('compendium');
-  const [characterCommunityFilter, setCharacterCommunityFilter] = useState<CommunityId | 'all'>('all');
   const [zoomedSource, setZoomedSource] = useState<HistoricalSource | null>(null);
   const [nearby, setNearby] = useState<NearbyTarget>(null);
   const [contextLost, setContextLost] = useState(false);
@@ -242,6 +247,28 @@ function InnerApp() {
     setActiveModal('gate');
   }, [showToast]);
 
+  const openExplorer = useCallback(
+    (
+      tab: ExplorerTab,
+      opts?: {
+        community?: CommunityFilterValue;
+        characterId?: string | null;
+        idea?: 'all' | UniversalIdeaId;
+        place?: 'all' | PlaceId;
+      },
+    ) => {
+      prophetVoice.stop();
+      setComicTipIndex(null);
+      setExplorerTab(tab);
+      if (opts?.community !== undefined) setExplorerCommunityFilter(opts.community);
+      if (opts?.idea !== undefined) setExplorerIdeaFilter(opts.idea);
+      if (opts?.place !== undefined) setExplorerPlaceFilter(opts.place);
+      if (opts?.characterId !== undefined) setExplorerCharacterId(opts.characterId);
+      setActiveModal('explorer');
+    },
+    [],
+  );
+
   // Initialize Three.js engine & Spatial Audio once
   useEffect(() => {
     const container = mountRef.current;
@@ -274,21 +301,24 @@ function InnerApp() {
             setComicTipIndex(null);
             setActiveModal('virtue');
           } else if (target.type === 'compendium_character') {
-            setActiveCompendiumCharId(target.characterId);
-            setCharacterCatalogMode('compendium');
-            setComicTipIndex(null);
-            setActiveModal('character');
+            openExplorer('characters', {
+              characterId: target.characterId,
+              community: 'all',
+              idea: 'all',
+              place: 'all',
+            });
           } else if (target.type === 'prophet') {
             setComicTipIndex(null);
             setActiveModal('guide_companion');
           } else if (target.type === 'gate') {
             tryOpenGate();
           } else if (target.type === 'character') {
-            setActiveCharacterId(target.characterId);
-            setActiveCompendiumCharId(null);
-            setCharacterCatalogMode('biblical');
-            setComicTipIndex(null);
-            setActiveModal('character');
+            openExplorer('characters', {
+              characterId: `bib_${target.characterId}`,
+              community: 'all',
+              idea: 'all',
+              place: 'all',
+            });
           } else if (target.type === 'station') {
             const st = stations[target.id];
             if (st) {
@@ -336,7 +366,7 @@ function InnerApp() {
       audio.dispose();
       audioRef.current = null;
     };
-  }, [showToast, stations, tryOpenGate]);
+  }, [openExplorer, showToast, stations, tryOpenGate]);
 
   // Sync Three Faiths progression & language labels into the 3D scene
   useEffect(() => {
@@ -488,7 +518,11 @@ function InnerApp() {
     setActiveStationId(null);
     setActiveVirtueId(null);
     setHallInitialCommunityId(null);
-    setActiveCompendiumCharId(null);
+    setExplorerCharacterId(null);
+    setExplorerCommunityFilter('all');
+    setExplorerIdeaFilter('all');
+    setExplorerPlaceFilter('all');
+    setExplorerTab('sources');
     setComicTipIndex(null);
     setHasEnteredWorld(false);
     setStarted(false);
@@ -558,21 +592,24 @@ function InnerApp() {
       setComicTipIndex(null);
       setActiveModal('virtue');
     } else if (n.type === 'compendium_character') {
-      setActiveCompendiumCharId(n.characterId);
-      setCharacterCatalogMode('compendium');
-      setComicTipIndex(null);
-      setActiveModal('character');
+      openExplorer('characters', {
+        characterId: n.characterId,
+        community: 'all',
+        idea: 'all',
+        place: 'all',
+      });
     } else if (n.type === 'prophet') {
       setComicTipIndex(null);
       setActiveModal('guide_companion');
     } else if (n.type === 'gate') {
       tryOpenGate();
     } else if (n.type === 'character') {
-      setActiveCharacterId(n.characterId);
-      setActiveCompendiumCharId(null);
-      setCharacterCatalogMode('biblical');
-      setComicTipIndex(null);
-      setActiveModal('character');
+      openExplorer('characters', {
+        characterId: `bib_${n.characterId}`,
+        community: 'all',
+        idea: 'all',
+        place: 'all',
+      });
     } else if (n.type === 'station') {
       const st = stations[n.id];
       if (st) {
@@ -580,7 +617,7 @@ function InnerApp() {
         setActiveModal('station');
       }
     }
-  }, [stations, tryOpenGate]);
+  }, [openExplorer, stations, tryOpenGate]);
 
   const handlePlayMusicCue = useCallback((communityId: CommunityId) => {
     audioRef.current?.unlock();
@@ -663,7 +700,7 @@ function InnerApp() {
       audioRef.current?.unlock();
       audioRef.current?.playChime(523.25, 0.25, 0.1);
       engineRef.current?.teleportToCharacter(characterId);
-      setActiveCharacterId(characterId);
+      setExplorerCharacterId(`bib_${characterId}`);
       setActiveModal(null);
       const ch = getBiblicalCharacterById(characterId);
       if (ch) {
@@ -877,10 +914,12 @@ function InnerApp() {
             setActiveModal('hall');
           }}
           onOpenCharacters={() => {
-            setActiveCompendiumCharId(null);
-            setCharacterCatalogMode('compendium');
-            setCharacterCommunityFilter('all');
-            setActiveModal('character');
+            openExplorer('characters', {
+              community: 'all',
+              characterId: null,
+              idea: 'all',
+              place: 'all',
+            });
           }}
           onStart={handleStart}
         />
@@ -970,6 +1009,7 @@ function InnerApp() {
           {/* Collapsible Bottom Control Dock */}
           <BottomDock
             language={language}
+            ageTier={ageTier}
             collapsed={dockCollapsed}
             onToggleCollapsed={() => setDockCollapsed((c) => !c)}
             cameraMode={cameraMode}
@@ -994,35 +1034,19 @@ function InnerApp() {
               setComicTipIndex(null);
               setActiveModal('admin');
             }}
-            onOpenRiddles={() => setActiveModal('riddles')}
-            onOpenCharacters={() => {
-              setActiveCharacterId((prev) => prev || BIBLICAL_CHARACTERS[0].id);
-              setActiveCompendiumCharId(null);
-              setCharacterCatalogMode('compendium');
-              setCharacterCommunityFilter('all');
-              setComicTipIndex(null);
-              setActiveModal('character');
-            }}
-            onOpenDialogue={() => setActiveModal('dialogue')}
-            onOpenGallery={() => {
-              setGalleryTab('glossary');
-              setComicTipIndex(null);
-              setActiveModal('gallery');
-            }}
+            onOpenRiddles={() => openExplorer('map')}
+            onOpenCharacters={() => openExplorer('characters', { characterId: null })}
+            onOpenDialogue={() => openExplorer('dialogue')}
+            onOpenGallery={() => openExplorer('sources')}
             onOpenJournal={() => setActiveModal('journal')}
             onTouchMove={(fwd, turn) => engineRef.current?.setTouchInput(fwd, turn)}
           />
 
-          {/* Prophet Comic Bubble (Hebrew mode) */}
-          {comicTipIndex !== null && !activeModal && !zoomedSource && language === 'he' && (
+          {/* Prophet Comic Bubble (Explorer Hebrew mode — hidden for 7-11 to reduce clutter) */}
+          {comicTipIndex !== null && !activeModal && !zoomedSource && language === 'he' && ageTier !== 'junior' && (
             <ProphetComicBubble
               tip={pickNextProphetTip(comicTipIndex).tip}
-              onOpenGallery={(tab) => {
-                prophetVoice.stop();
-                setGalleryTab(tab);
-                setComicTipIndex(null);
-                setActiveModal('gallery');
-              }}
+              onOpenGallery={() => openExplorer('sources')}
               onDismiss={() => {
                 prophetVoice.stop();
                 setComicTipIndex(null);
@@ -1088,10 +1112,19 @@ function InnerApp() {
           onToggleTour={toggleTourSelection}
           onPlayMusicCue={handlePlayMusicCue}
           onOpenCompendiumForCommunity={(communityId) => {
-            setActiveCompendiumCharId(null);
-            setCharacterCatalogMode('compendium');
-            setCharacterCommunityFilter(communityId);
-            setActiveModal('character');
+            openExplorer('characters', {
+              community: toCommunityFilter(communityId),
+              characterId: null,
+              idea: 'all',
+              place: 'all',
+            });
+          }}
+          onOpenEmbodied={() => {
+            openExplorer('embodied', {
+              community: 'all',
+              idea: 'all',
+              place: 'all',
+            });
           }}
           onClose={() => setActiveModal(null)}
         />
@@ -1108,45 +1141,39 @@ function InnerApp() {
         />
       )}
 
-      {activeModal === 'dialogue' && (
-        <DialogueCardsModal
-          onZoomSource={(s) => setZoomedSource(s)}
-          onClose={() => setActiveModal(null)}
-        />
-      )}
-
-      {activeModal === 'gallery' && (
-        <SourcesGalleryModal
-          initialTab={galleryTab}
-          onZoomSource={(s) => setZoomedSource(s)}
-          onClose={() => setActiveModal(null)}
-        />
-      )}
-
-      {activeModal === 'riddles' && (
-        <RiddlesMapModal
+      {activeModal === 'explorer' && (
+        <UnifiedExplorerModal
           language={language}
+          ageTier={ageTier}
+          activeTab={explorerTab}
+          onTabChange={setExplorerTab}
+          communityFilter={explorerCommunityFilter}
+          onCommunityFilterChange={setExplorerCommunityFilter}
+          ideaFilter={explorerIdeaFilter}
+          onIdeaFilterChange={setExplorerIdeaFilter}
+          placeFilter={explorerPlaceFilter}
+          onPlaceFilterChange={setExplorerPlaceFilter}
+          initialCharacterId={explorerCharacterId}
           completedStations={session.completedStations}
           completedVirtues={session.completedVirtues}
+          completedSubStations={session.completedSubStations}
+          completedSymbolMissions={session.completedSymbolMissions}
           collectedTokens={session.collectedTokens}
           integrationGateUnlocked={canOpenIntegrationGate}
+          onZoomSource={(s) => setZoomedSource(s)}
+          onTeleportToCharacter={handleTeleportToCharacter}
           onTeleportStation={handleTeleportStation}
           onOpenVirtue={(virtueId) => {
             setActiveVirtueId(virtueId);
             setActiveModal('virtue');
           }}
-          onOpenHallOfCommunities={() => {
-            setHallInitialCommunityId(null);
-            setHallInitialMainView('circle');
+          onOpenHallCommunity={(communityId, mainView) => {
+            setHallInitialCommunityId(communityId ?? null);
+            setHallInitialMainView(mainView ?? 'circle');
             setActiveModal('hall');
           }}
-          onOpenCharacters={() => {
-            setActiveCompendiumCharId(null);
-            setCharacterCatalogMode('compendium');
-            setCharacterCommunityFilter('all');
-            setActiveModal('character');
-          }}
-          onReturnToFramingStory={handleReturnToFramingStory}
+          onOpenJournal={() => setActiveModal('journal')}
+          onPlayMusicCue={handlePlayMusicCue}
           onClose={() => setActiveModal(null)}
         />
       )}
@@ -1198,26 +1225,11 @@ function InnerApp() {
             setActiveModal(null);
             tryOpenGate();
           }}
-          onOpenMap={() => setActiveModal('riddles')}
+          onOpenMap={() => openExplorer('map')}
           onFollowGuide={() => {
             setActiveModal(null);
             engineRef.current?.followProphet();
           }}
-          onClose={() => setActiveModal(null)}
-        />
-      )}
-
-      {activeModal === 'character' && (
-        <CharacterDialogModal
-          characterId={activeCharacterId}
-          language={language}
-          ageTier={ageTier}
-          initialCatalogMode={characterCatalogMode}
-          initialCommunityFilter={characterCommunityFilter}
-          initialCompendiumCharacterId={activeCompendiumCharId}
-          onSelectCharacter={(id) => setActiveCharacterId(id)}
-          onTeleportToCharacter={handleTeleportToCharacter}
-          onPlayMusicCue={handlePlayMusicCue}
           onClose={() => setActiveModal(null)}
         />
       )}

@@ -259,7 +259,7 @@ export function WelcomeOverlay({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {onOpenHall && (
+            {ageTier !== 'junior' && onOpenHall && (
               <button
                 type="button"
                 onClick={() => {
@@ -278,7 +278,7 @@ export function WelcomeOverlay({
                 </span>
               </button>
             )}
-            {onOpenCharacters && (
+            {ageTier !== 'junior' && onOpenCharacters && (
               <button
                 type="button"
                 onClick={() => {

@@ -36,6 +36,11 @@ const COPY = {
     islam: { he: 'אסלאם — סהר וכוכב', ar: 'الإسلام — الهلال والنجمة', en: 'Islam — Crescent & Star' },
     christianity: { he: 'נצרות — צלב', ar: 'المسيحية — الصليب', en: 'Christianity — Cross' },
   },
+  tagline: {
+    he: 'הכרת המסורת בחיבור ערכי, מאחד ודיאלוגי · למידה מעוגנת גוף',
+    ar: 'تعرّف إلى التراث بقيم جامعة وحوارية · وتعلّم متجذّر بالجسد',
+    en: 'Heritage through unifying, dialogic values · Embodied learning',
+  },
 };
 
 function StarOfDavidEmblem({ className = '' }: { className?: string }) {
@@ -144,6 +149,9 @@ export function OrAmimTitleOverlay({
             className="font-display text-lg sm:text-2xl font-medium tracking-[0.14em] uppercase text-[#e7dccb]/95"
           >
             Light of Nations
+          </p>
+          <p className="pt-2 text-xs sm:text-sm text-amber-100/90 leading-relaxed max-w-md mx-auto">
+            {COPY.tagline[language]}
           </p>
         </div>
 

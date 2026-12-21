@@ -36,29 +36,29 @@ const GUIDE_PERSONA: Record<
 > = {
   he: {
     name: 'הַנָּבִיא הַמַּדְרִיךְ',
-    role: 'מְלַוֶּה מֹרֶשֶׁת וְאַחְדוּת',
+    role: 'מְלַוֶּה מָסוֹרֶת, דִּיאָלוֹג וְלְמִידָה בַּגּוּף',
     accentHex: '#38bdf8',
     badgeBg: 'bg-sky-500/20 border-sky-400/50 text-sky-200',
     greeting:
-      'שָׁלוֹם לָכֶם! אֲנִי כָּאן כְּדֵי לְהַדְרִיךְ אֶתְכֶם בֵּין אַרְבַּעַת הַמּוֹקְדִים, הֵיכַל הָעֵדוֹת וְתַחֲנוֹת הַסְּגֻלּוֹת.',
+      'שָׁלוֹם לָכֶם! נֵצֵא יַחַד בְּקֶצֶב שֶׁלָּכֶם: נַכִּיר אֶת הַמָּסוֹרוֹת בְּחִבּוּר עֶרְכִּי וּמְאַחֵד, וְנַרְגִּישׁ אוֹתָן דֶּרֶךְ הַאֲטָה, נְשִׁימָה וְקַרְקֻעַ. אֵין פְּסִילוֹת — כָּל צַעַד נִסְפָּר!',
     symbolLabel: '✡',
   },
   ar: {
     name: 'المرشد الحكيم',
-    role: 'مرافق التراث والوحدة',
+    role: 'مرافق التراث والحوار والتعلّم الجسدي',
     accentHex: '#2dd4bf',
     badgeBg: 'bg-teal-500/20 border-teal-400/50 text-teal-200',
     greeting:
-      'أهلاً وسهلاً بكم! أنا هنا لإرشادكم بين المحطات الأربع وقاعة الطوائف ومحطات الفضائل.',
+      'أهلاً بكم! نسير معاً بوتيرتكم الهادئة: نتعرّف على التقاليد عبر القيم الجامعة والحوار، ونجسّدها بالتمهل والتنفس والتجذّر. كل خطوة تُحتسب كتقدّم!',
     symbolLabel: '☪',
   },
   en: {
     name: 'Peace Guide',
-    role: 'Interfaith Heritage Companion',
+    role: 'Heritage, Dialogue & Embodied Companion',
     accentHex: '#f59e0b',
     badgeBg: 'bg-amber-500/20 border-amber-400/50 text-amber-200',
     greeting:
-      'Welcome! I am here to guide you across the four sanctuaries, the Hall of Communities, and the Virtue Stations.',
+      'Welcome! We walk at your own pace: discovering traditions through unifying, dialogic values while grounding them through calm breathing and body awareness. Every step counts!',
     symbolLabel: '✦',
   },
 };
@@ -66,8 +66,8 @@ const GUIDE_PERSONA: Record<
 const UI_COPY = {
   close: { he: 'סגירה', ar: 'إغلاق', en: 'Close' },
   listen: { he: 'שמע הדרכה', ar: 'استمع للإرشاد', en: 'Listen' },
-  nextSanctuaryKicker: { he: 'התחנה המומלצת הבאה', ar: 'المحطة التالية المقترحة', en: 'Next Recommended Stop' },
-  nextVirtueKicker: { he: 'תחנת סגולה פתוחה', ar: 'محطة فضيلة متاحة', en: 'Next Virtue Station' },
+  nextSanctuaryKicker: { he: 'התחנה המומלצת הבאה (לבחירה)', ar: 'المحطة المقترحة التالية (اختيارية)', en: 'Next Suggested Stop (Opt-In)' },
+  nextVirtueKicker: { he: 'תחנת סגולה ולמידה בגוף', ar: 'محطة فضيلة وتعلّم جسدي', en: 'Virtue & Embodied Stop' },
   gateReadyKicker: { he: 'כל המוקדים הושלמו!', ar: 'اكتملت جميع المحطات!', en: 'All Sanctuaries Complete!' },
   gateReadyText: {
     he: 'שער הסיום בתוך כיפת היכל העדות מוכן! היכנסו לענות על 3 שאלות הכבוד ולהנפיק את תעודת שגריר/ת אור עמים.',
@@ -78,14 +78,14 @@ const UI_COPY = {
   goToVirtue: { he: 'נווט לסגולה', ar: 'انتقل للفضيلة', en: 'Go to Virtue' },
   goToGate: { he: 'פתח שער סיום', ar: 'افتح بوابة الختام', en: 'Open Final Gate' },
   walkWithGuide: { he: 'הנחה אותי לשם', ar: 'أرشدني إلى هناك', en: 'Walk With Guide' },
-  mapKicker: { he: 'הכוונה למפה', ar: 'إرشاد إلى الخريطة', en: 'Map Guidance' },
+  mapKicker: { he: 'הכוונה למרכז המאוחד, למפה ולגלילת הזמן', ar: 'إرشاد إلى المركز الموحّد والخريطة والزمن', en: 'Hub, Map & Scroll Guidance' },
   mapDesc: {
-    he: 'במפה תוכלו לראות במבט על את היכל העדות במרכז, 4 המוקדים מסביב (צפון/מערב/מזרח/דרום) ו־4 תחנות הסגולות ביניהם, ולקפוץ ישירות לכל נקודה.',
-    ar: 'تُظهر الخريطة قاعة الطوائف في المركز والمحطات الأربع حولها (شمال/غرب/شرق/جنوب) ومحطات الفضائل الأربع، مع إمكانية الانتقال المباشر.',
-    en: 'Use the map for an overhead view of the central Hall of Communities, the 4 sanctuaries (North/West/East/South), and the 4 Virtue Stations — jump directly anywhere.',
+    he: 'במרכז המאוחד מחכים לכם: מקורות ומילון, דמויות, כרטיסי שיח, מפה, ולשונית „למידה בגוף” עם 8 מושגי גוף מדורגים. בהיכל העדות תמצאו את גלילת הזמן של 10 הקהילות.',
+    ar: 'في المركز الموحّد تجدون: المصادر والقاموس، الشخصيات، بطاقات الحوار، الخريطة، وتبويب «التعلّم الجسدي» مع 8 مفاهيم متدرّجة. وداخل القاعة لفافة الزمن لـ10 مجتمعات.',
+    en: 'Open the unified hub for Sources, Figures, Dialogue Cards, Map, and the Embodied Learning tab (8 graduated somatic concepts). Inside the Hall awaits the 10-community Scroll of Time.',
   },
-  openMap: { he: 'פתח מפה', ar: 'افتح الخريطة', en: 'Open Map' },
-  openHall: { he: 'היכל העדות', ar: 'قاعة الطوائف', en: 'Hall of Communities' },
+  openMap: { he: 'פתח מפה ומרכז', ar: 'افتح الخريطة', en: 'Open Map & Hub' },
+  openHall: { he: 'היכל העדות וציר הזמן', ar: 'القاعة ولفافة الزمن', en: 'Hall & Scroll of Time' },
   shortcutHint: {
     he: 'קיצורים: מקש G בכל מקום · מקש E כשקרובים למדריך · או לחיצת עכבר עליו',
     ar: 'اختصارات: زر G من أي مكان · زر E عند الاقتراب · أو النقر مباشرة على المرشد',

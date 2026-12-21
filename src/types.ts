@@ -430,4 +430,5 @@ export type ActiveModal =
   | 'guide'
   | 'guide_companion'
   | 'character'
-  | 'hall';
+  | 'hall'
+  | 'explorer';

@@ -22,11 +22,12 @@ import {
   LIGHTING_LABELS_I18N,
   UI_TRANSLATIONS,
 } from '../i18n/translations';
-import type { CameraMode, LanguageCode, LightingMode } from '../types';
+import type { AgeTier, CameraMode, LanguageCode, LightingMode } from '../types';
 import { ShofarIcon } from './ShofarIcon';
 
 interface BottomDockProps {
   language: LanguageCode;
+  ageTier?: AgeTier;
   collapsed: boolean;
   onToggleCollapsed: () => void;
   cameraMode: CameraMode;
@@ -69,6 +70,7 @@ function ShofarMuteGlyph({ muted }: { muted: boolean }) {
 
 export function BottomDock({
   language,
+  ageTier = 'explorer',
   collapsed,
   onToggleCollapsed,
   cameraMode,
@@ -92,6 +94,7 @@ export function BottomDock({
   onOpenJournal,
   onTouchMove,
 }: BottomDockProps) {
+  const isJunior = ageTier === 'junior';
   return (
     <div className="no-print fixed inset-x-0 bottom-0 z-20 flex flex-col items-center px-3 pb-3 sm:pb-4 pointer-events-none">
       {/* Compact mobile steering D-pad — fixed LTR directional buttons */}
@@ -175,65 +178,82 @@ export function BottomDock({
         }`}
       >
         <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto subtle-scroll">
-          <button
-            type="button"
-            onClick={onCycleCamera}
-            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium text-stone-200 hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            title="(C)"
-          >
-            <Camera className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
-            <span>{CAMERA_LABELS_I18N[cameraMode][language]}</span>
-          </button>
+          {!isJunior && (
+            <>
+              <button
+                type="button"
+                onClick={onCycleCamera}
+                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium text-stone-200 hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                title="(C)"
+              >
+                <Camera className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
+                <span>{CAMERA_LABELS_I18N[cameraMode][language]}</span>
+              </button>
 
-          <button
-            type="button"
-            onClick={onResetCamera}
-            className="flex items-center gap-1 px-2 py-2 rounded-xl text-xs font-medium text-stone-300 hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            title={`${UI_TRANSLATIONS.resetCamera[language]} (R)`}
-            aria-label={UI_TRANSLATIONS.resetCamera[language]}
-          >
-            <RotateCcw className="w-3.5 h-3.5 text-amber-200" aria-hidden="true" />
-          </button>
+              <button
+                type="button"
+                onClick={onResetCamera}
+                className="flex items-center gap-1 px-2 py-2 rounded-xl text-xs font-medium text-stone-300 hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                title={`${UI_TRANSLATIONS.resetCamera[language]} (R)`}
+                aria-label={UI_TRANSLATIONS.resetCamera[language]}
+              >
+                <RotateCcw className="w-3.5 h-3.5 text-amber-200" aria-hidden="true" />
+              </button>
 
-          <button
-            type="button"
-            onClick={onCycleLighting}
-            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium text-stone-200 hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Sun className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
-            <span>{LIGHTING_LABELS_I18N[lightingMode][language]}</span>
-          </button>
+              <button
+                type="button"
+                onClick={onCycleLighting}
+                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium text-stone-200 hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Sun className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
+                <span>{LIGHTING_LABELS_I18N[lightingMode][language]}</span>
+              </button>
+            </>
+          )}
 
           {/* Audio Control */}
-          <div className="hidden lg:flex items-center gap-1.5 px-2 border-r border-l hairline-divider shrink-0">
+          {isJunior ? (
             <button
               type="button"
               onClick={onToggleMute}
               aria-label={muted ? 'Unmute' : 'Mute'}
-              className="p-1.5 rounded-lg text-stone-200 hover:bg-white/10 transition-colors cursor-pointer"
+              className="flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-medium text-stone-200 hover:bg-white/10 shrink-0 cursor-pointer"
             >
               <ShofarMuteGlyph muted={muted} />
             </button>
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.05}
-              value={muted ? 0 : volume}
-              onChange={(e) => onVolumeChange(parseFloat(e.target.value))}
-              aria-label="Volume"
-              className="w-16 accent-amber-400 cursor-pointer"
-            />
-          </div>
+          ) : (
+            <>
+              <div className="hidden lg:flex items-center gap-1.5 px-2 border-r border-l hairline-divider shrink-0">
+                <button
+                  type="button"
+                  onClick={onToggleMute}
+                  aria-label={muted ? 'Unmute' : 'Mute'}
+                  className="p-1.5 rounded-lg text-stone-200 hover:bg-white/10 transition-colors cursor-pointer"
+                >
+                  <ShofarMuteGlyph muted={muted} />
+                </button>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={muted ? 0 : volume}
+                  onChange={(e) => onVolumeChange(parseFloat(e.target.value))}
+                  aria-label="Volume"
+                  className="w-16 accent-amber-400 cursor-pointer"
+                />
+              </div>
 
-          <button
-            type="button"
-            onClick={onToggleMute}
-            aria-label={muted ? 'Unmute' : 'Mute'}
-            className="lg:hidden flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-medium text-stone-200 hover:bg-white/10 shrink-0 cursor-pointer"
-          >
-            <ShofarMuteGlyph muted={muted} />
-          </button>
+              <button
+                type="button"
+                onClick={onToggleMute}
+                aria-label={muted ? 'Unmute' : 'Mute'}
+                className="lg:hidden flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-medium text-stone-200 hover:bg-white/10 shrink-0 cursor-pointer"
+              >
+                <ShofarMuteGlyph muted={muted} />
+              </button>
+            </>
+          )}
 
           <div className="h-5 w-px bg-white/15 shrink-0 mx-0.5" aria-hidden="true" />
 
@@ -266,23 +286,27 @@ export function BottomDock({
             <span>{UI_TRANSLATIONS.charactersButton[language]}</span>
           </button>
 
-          <button
-            type="button"
-            onClick={onOpenDialogue}
-            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium text-stone-200 hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <MessageSquare className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />
-            <span>{UI_TRANSLATIONS.dialogueButton[language]}</span>
-          </button>
+          {!isJunior && (
+            <>
+              <button
+                type="button"
+                onClick={onOpenDialogue}
+                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium text-stone-200 hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <MessageSquare className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />
+                <span>{UI_TRANSLATIONS.dialogueButton[language]}</span>
+              </button>
 
-          <button
-            type="button"
-            onClick={onOpenGallery}
-            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium text-stone-200 hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <ImageIcon className="w-3.5 h-3.5 text-amber-200" aria-hidden="true" />
-            <span>{UI_TRANSLATIONS.galleryButton[language]}</span>
-          </button>
+              <button
+                type="button"
+                onClick={onOpenGallery}
+                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium text-stone-200 hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <ImageIcon className="w-3.5 h-3.5 text-amber-200" aria-hidden="true" />
+                <span>{UI_TRANSLATIONS.galleryButton[language]}</span>
+              </button>
+            </>
+          )}
 
           <button
             type="button"
@@ -295,7 +319,7 @@ export function BottomDock({
             </span>
           </button>
 
-          {onToggleReducedMotion && (
+          {!isJunior && onToggleReducedMotion && (
             <button
               type="button"
               onClick={onToggleReducedMotion}
@@ -314,7 +338,7 @@ export function BottomDock({
             </button>
           )}
 
-          {onOpenAdmin && (
+          {!isJunior && onOpenAdmin && (
             <button
               type="button"
               onClick={onOpenAdmin}

@@ -94,21 +94,19 @@ export function TopBar({
             </span>
           </div>
 
-          {/* Center HUD: 3 Unity Keys + Gate button + Language + Age Tier (Desktop) */}
+          {/* Center HUD: 4 Unity Keys + Gate button + Language + Age Tier (Desktop) */}
           <div className="hidden lg:flex hud-surface pointer-events-auto rounded-2xl px-3 py-1.5 items-center gap-2.5 text-xs text-stone-200 whitespace-nowrap shrink-0">
             <div className="flex items-center gap-2">
-              <span className="text-stone-300 font-medium">
-                {UI_TRANSLATIONS.keysCollected[language]}:
-              </span>
+              {ageTier !== 'junior' && (
+                <span className="text-stone-300 font-medium">
+                  {UI_TRANSLATIONS.keysCollected[language]}:
+                </span>
+              )}
               {renderTokenNodes()}
               <span className="tabular-nums font-bold text-stone-100">
                 {collectedTokens.length}/4
               </span>
             </div>
-
-            <span className="text-stone-600" aria-hidden="true">
-              |
-            </span>
 
             <button
               type="button"
@@ -123,13 +121,14 @@ export function TopBar({
                   ? UI_TRANSLATIONS.openIntegrationGate[language]
                   : UI_TRANSLATIONS.lockedGateHint[language]
               }
+              aria-label={UI_TRANSLATIONS.openGateShort[language]}
             >
               {integrationGateUnlocked ? (
                 <Award className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               ) : (
                 <Lock className="w-3.5 h-3.5 shrink-0 text-amber-300" aria-hidden="true" />
               )}
-              <span>{UI_TRANSLATIONS.openGateShort[language]}</span>
+              {ageTier !== 'junior' && <span>{UI_TRANSLATIONS.openGateShort[language]}</span>}
             </button>
 
             <span className="text-stone-600" aria-hidden="true">
