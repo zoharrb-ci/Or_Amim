@@ -1,0 +1,8 @@
+אתה מהנדס Full-Stack ו-EdTech Senior המעדכן את הפרויקט חושן-חוסן (React + TypeScript + Vite + Three.js).
+
+שלב את הקבצים המצורפים (src/types.ts, src/i18n/translations.ts, src/hooks/useThreeFaithsSession.ts, src/game/progression.test.ts, src/components/StationModal.tsx, src/components/IntegrationGateModal.tsx) לתוך בסיס הקוד הקיים של חושן-חוסן כך שיתקיימו הדרישות הבאות:
+1. שלוש תחנות תלת-דתיות עם מסר אחדות משותף: בית המקדש (הר הבית) — אבן האחדות; כיפת הסלע — כיפת האור; כנסיית הקבר — נר התקווה.
+2. שלוש שפות מלאות (עברית he/rtl, ערבית ar/rtl, אנגלית en/ltr), תוך שמירה על מיקום קבוע של מפת הניווט (RiddlesMapModal.tsx).
+3. חוויה רב-גילאית (junior 7-11 ו-explorer 12+) בכל תחנה, כולל רמזים, משוב מותאם ושמירת רפלקציה ביומן.
+4. שער אינטגרציה ותעודה: פתיחת IntegrationGateModal רק לאחר השלמת 3 התחנות ואיסוף 3 המפתחות, כולל הדפסה/PDF.
+5. חבר את useThreeFaithsSession ב-src/App.tsx, ודא תאימות טיפוסים מלאה עם TempleWorldEngine.ts, TopBar.tsx, WelcomeOverlay.tsx ו-PrintableJournal.tsx, והפעל את הבדיקות ב-src/game/progression.test.ts מבלי להמציא מקורות היסטוריים או ארכיאולוגיים.

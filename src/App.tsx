@@ -1,0 +1,1059 @@
+import { Compass, Footprints } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { prophetVoice } from './audio/prophetVoice';
+import { SpatialAudioEngine } from './audio/spatialAudio';
+import { AdminDashboardModal } from './components/AdminDashboardModal';
+import { BottomDock } from './components/BottomDock';
+import { CharacterDialogModal } from './components/CharacterDialogModal';
+import { DialogueCardsModal } from './components/DialogueCardsModal';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { GuideModal } from './components/GuideModal';
+import { HallOfCommunitiesModal } from './components/HallOfCommunitiesModal';
+import { IntegrationGateModal } from './components/IntegrationGateModal';
+import { JournalModal } from './components/JournalModal';
+import { LightboxModal } from './components/LightboxModal';
+import { PrintableJournal } from './components/PrintableJournal';
+import { ProphetComicBubble } from './components/ProphetComicBubble';
+import { RiddlesMapModal } from './components/RiddlesMapModal';
+import { SourcesGalleryModal } from './components/SourcesGalleryModal';
+import { StationModal } from './components/StationModal';
+import { TopBar } from './components/TopBar';
+import { VirtueStationModal } from './components/VirtueStationModal';
+import { WelcomeOverlay } from './components/WelcomeOverlay';
+import { BIBLICAL_CHARACTERS, getBiblicalCharacterById } from './data/biblicalCharacters';
+import type { GuideTab } from './data/guides';
+import { VIRTUE_STATIONS } from './data/newContent';
+import { getNextThreeFaithsTarget } from './game/progression';
+import { pickNextProphetTip, type GalleryTab } from './game/prophetTips';
+import { useThreeFaithsSession } from './hooks/useThreeFaithsSession';
+import { TOKEN_LABELS, UI_TRANSLATIONS } from './i18n/translations';
+import { TempleWorldEngine, type NearbyTarget } from './three/TempleWorldEngine';
+import type {
+  ActiveModal,
+  CameraMode,
+  CommunityId,
+  Gender,
+  HistoricalSource,
+  LanguageCode,
+  LightingMode,
+  StationId,
+  ThreeFaithsStation,
+  VirtueId,
+} from './types';
+
+const PREFS_STORAGE_KEY = 'hoshen_hosen_ui_prefs_v1';
+
+interface UiPrefs {
+  gender: Gender;
+  lightingMode: LightingMode;
+}
+
+function loadUiPrefs(): UiPrefs {
+  try {
+    const raw = localStorage.getItem(PREFS_STORAGE_KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
+      return {
+        gender: data.gender === 'male' ? 'male' : 'female',
+        lightingMode: (Number.isInteger(data.lightingMode) ? data.lightingMode % 4 : 0) as LightingMode,
+      };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return { gender: 'female', lightingMode: 0 };
+}
+
+const TOAST_COPY = {
+  keyCollected: {
+    he: (token: string) => `כל הכבוד! נאסף המפתח: ${token}`,
+    ar: (token: string) => `أحسنتم! تم جمع المفتاح: ${token}`,
+    en: (token: string) => `Well done! Collected key: ${token}`,
+  },
+  allKeysReady: {
+    he: 'שער האחדות המשותף נפתח! ניתן להיכנס למעגל הסגירה ולהנפיק תעודה (או להמשיך לתחנה ה־4).',
+    ar: 'فُتحت بوابة الوحدة المشتركة! يمكنكم دخول دائرة الختام وإصدار الشهادة (أو متابعة المحطة الرابعة).',
+    en: 'The Shared Unity Gate is now open! Enter the Closing Circle for your certificate (or visit the 4th station).',
+  },
+  resetDone: {
+    he: 'המסע אופס — אפשר להתחיל מחדש!',
+    ar: 'تمت إعادة ضبط الرحلة — يمكنكم البدء من جديد!',
+    en: 'Journey reset — ready to start anew!',
+  },
+  cameraReset: {
+    he: 'זווית הראייה אופסה',
+    ar: 'تمت إعادة زاوية الرؤية',
+    en: 'Camera angle reset',
+  },
+  journalEmpty: {
+    he: 'היומן עדיין ריק',
+    ar: 'اليومية لا تزال فارغة',
+    en: 'The journal is still empty',
+  },
+  journalCopied: {
+    he: 'תוכן היומן הועתק ללוח',
+    ar: 'تم نسخ محتوى اليومية',
+    en: 'Journal copied to clipboard',
+  },
+  entryDeleted: {
+    he: 'הרשומה נמחקה',
+    ar: 'تم حذف التأمل',
+    en: 'Reflection deleted',
+  },
+};
+
+function InnerApp() {
+  const initialPrefs = useRef<UiPrefs>(loadUiPrefs());
+  const mountRef = useRef<HTMLDivElement | null>(null);
+  const engineRef = useRef<TempleWorldEngine | null>(null);
+  const audioRef = useRef<SpatialAudioEngine | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const {
+    session,
+    language,
+    direction,
+    ageTier,
+    stations,
+    integrationGateUnlocked,
+    setLanguage,
+    setAgeTier,
+    setPhase,
+    completeStation,
+    completeVirtue,
+    completeSubStation,
+    completeSymbolMission,
+    setRespectQuizPassed,
+    deleteJournalEntry,
+    recordStationDwell,
+    recordRespectEvent,
+    toggleTourSelection,
+    setClosingCircle,
+    setAnonymousClassShare,
+    setReducedMotion,
+    resetTelemetry,
+    resetSession,
+  } = useThreeFaithsSession();
+
+  const [started, setStarted] = useState(false);
+  const [hasEnteredWorld, setHasEnteredWorld] = useState(false);
+  const [gender, setGender] = useState<Gender>(initialPrefs.current.gender);
+  const [cameraMode, setCameraMode] = useState<CameraMode>(0);
+  const [lightingMode, setLightingMode] = useState<LightingMode>(initialPrefs.current.lightingMode);
+  const [muted, setMuted] = useState(false);
+  const [volume, setVolume] = useState(0.65);
+  const [dockCollapsed, setDockCollapsed] = useState(false);
+
+  const [activeModal, setActiveModal] = useState<ActiveModal>(null);
+  const [galleryTab, setGalleryTab] = useState<GalleryTab>('glossary');
+  const [guideTab, setGuideTab] = useState<GuideTab>('student');
+  const [activeStationId, setActiveStationId] = useState<StationId | null>(null);
+  const [activeVirtueId, setActiveVirtueId] = useState<VirtueId | null>(null);
+  const [hallInitialCommunityId, setHallInitialCommunityId] = useState<CommunityId | null>(null);
+  const [activeCharacterId, setActiveCharacterId] = useState<string>(BIBLICAL_CHARACTERS[0].id);
+  const [activeCompendiumCharId, setActiveCompendiumCharId] = useState<string | null>(null);
+  const [characterCatalogMode, setCharacterCatalogMode] = useState<'biblical' | 'compendium'>('compendium');
+  const [characterCommunityFilter, setCharacterCommunityFilter] = useState<CommunityId | 'all'>('all');
+  const [zoomedSource, setZoomedSource] = useState<HistoricalSource | null>(null);
+  const [nearby, setNearby] = useState<NearbyTarget>(null);
+  const [contextLost, setContextLost] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const [comicTipIndex, setComicTipIndex] = useState<number | null>(null);
+  const comicCycleRef = useRef(0);
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 3400);
+  }, []);
+
+  // Persist avatar & lighting preferences
+  useEffect(() => {
+    try {
+      const snap: UiPrefs = { gender, lightingMode };
+      localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(snap));
+    } catch {
+      // ignore storage errors
+    }
+  }, [gender, lightingMode]);
+
+  const canOpenIntegrationGate =
+    integrationGateUnlocked &&
+    session.completedStations.length >= 3 &&
+    session.collectedTokens.length >= 3 &&
+    session.respectCheckPassed;
+
+  // Keep latest state accessible in stable refs for engine callbacks
+  const stateRef = useRef({
+    language,
+    canOpenIntegrationGate,
+    completedStations: session.completedStations,
+    completedVirtues: session.completedVirtues,
+    nearby,
+    activeModal,
+    started,
+  });
+  stateRef.current = {
+    language,
+    canOpenIntegrationGate,
+    completedStations: session.completedStations,
+    completedVirtues: session.completedVirtues,
+    nearby,
+    activeModal,
+    started,
+  };
+
+  const tryOpenGate = useCallback(() => {
+    const lang: LanguageCode = stateRef.current.language;
+    if (!stateRef.current.canOpenIntegrationGate) {
+      audioRef.current?.playError();
+      showToast(UI_TRANSLATIONS.lockedGateHint[lang]);
+      return;
+    }
+    audioRef.current?.playChime(587.33, 0.35, 0.12);
+    setActiveModal('gate');
+  }, [showToast]);
+
+  // Initialize Three.js engine & Spatial Audio once
+  useEffect(() => {
+    const container = mountRef.current;
+    if (!container) return;
+
+    const audio = new SpatialAudioEngine();
+    audioRef.current = audio;
+
+    const unsubVoice = prophetVoice.subscribe((vs) => {
+      audio.setDuckForVoice(vs.activeId !== null || vs.loadingId !== null);
+    });
+
+    let engine: TempleWorldEngine | null = null;
+    try {
+      engine = new TempleWorldEngine(container, audio, {
+        onNearbyChange: (target) => setNearby(target),
+        onInteract: (target) => {
+          audioRef.current?.unlock();
+          audioRef.current?.playChime(523.25, 0.25, 0.1);
+          if (target.type === 'three_faiths_station') {
+            setActiveStationId(target.stationId);
+            setActiveModal('station');
+          } else if (target.type === 'hall') {
+            setHallInitialCommunityId(target.communityId ?? null);
+            setComicTipIndex(null);
+            setActiveModal('hall');
+          } else if (target.type === 'virtue') {
+            setActiveVirtueId(target.virtueId);
+            setComicTipIndex(null);
+            setActiveModal('virtue');
+          } else if (target.type === 'compendium_character') {
+            setActiveCompendiumCharId(target.characterId);
+            setCharacterCatalogMode('compendium');
+            setComicTipIndex(null);
+            setActiveModal('character');
+          } else if (target.type === 'gate') {
+            tryOpenGate();
+          } else if (target.type === 'character') {
+            setActiveCharacterId(target.characterId);
+            setActiveCompendiumCharId(null);
+            setCharacterCatalogMode('biblical');
+            setComicTipIndex(null);
+            setActiveModal('character');
+          } else if (target.type === 'station') {
+            const st = stations[target.id];
+            if (st) {
+              setActiveStationId(st.id);
+              setActiveModal('station');
+            }
+          }
+        },
+        onArcadeUpdate: () => {
+          // Legacy arcade callback preserved for engine compatibility
+        },
+        onArcadeComplete: () => {
+          // Legacy arcade callback preserved for engine compatibility
+        },
+        onArcadeFail: () => {
+          // Legacy arcade callback preserved for engine compatibility
+        },
+        onContextLost: (lost) => setContextLost(lost),
+        onToast: (msg) => showToast(msg),
+      });
+
+      engine.setGender(initialPrefs.current.gender);
+      engine.applyLighting(initialPrefs.current.lightingMode);
+      engine.setThreeFaithsState(
+        stateRef.current.completedStations,
+        stateRef.current.canOpenIntegrationGate,
+        stateRef.current.language,
+        stateRef.current.completedVirtues,
+      );
+      engineRef.current = engine;
+    } catch (err) {
+      console.error('Failed to initialize 3D engine:', err);
+      setContextLost(true);
+    }
+
+    return () => {
+      unsubVoice();
+      engine?.dispose();
+      engineRef.current = null;
+      audio.dispose();
+      audioRef.current = null;
+    };
+  }, [showToast, stations, tryOpenGate]);
+
+  // Sync Three Faiths progression & language labels into the 3D scene
+  useEffect(() => {
+    engineRef.current?.setThreeFaithsState(
+      session.completedStations,
+      canOpenIntegrationGate,
+      language,
+      session.completedVirtues,
+    );
+  }, [session.completedStations, session.completedVirtues, canOpenIntegrationGate, language]);
+
+  // Sync reducedMotion preference into the 3D engine
+  useEffect(() => {
+    engineRef.current?.setReducedMotion(session.reducedMotion);
+  }, [session.reducedMotion]);
+
+  // Keep structured session phase synchronized with active UI state
+  useEffect(() => {
+    if (!started) {
+      setPhase('WELCOME');
+    } else if (activeModal === 'gate' && canOpenIntegrationGate) {
+      setPhase('CERTIFICATE_EXPORT');
+    } else if (activeModal === 'station') {
+      setPhase('STATION_DIALOG');
+    } else if (canOpenIntegrationGate) {
+      setPhase('INTEGRATION_GATE_READY');
+    } else {
+      setPhase('EXPLORING_WORLD');
+    }
+  }, [started, activeModal, canOpenIntegrationGate, setPhase]);
+
+  // Pause movement while modals or zoomed images are open
+  useEffect(() => {
+    engineRef.current?.setPaused(activeModal !== null || zoomedSource !== null);
+  }, [activeModal, zoomedSource]);
+
+  // Mirror play state on <body> for accessibility & verification
+  useEffect(() => {
+    document.body.dataset.state = started ? 'playing' : 'title';
+  }, [started]);
+
+  // Support ?autostart=1 query param for direct entry into the 3D world
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.search.includes('autostart=1')) {
+      setStarted(true);
+      engineRef.current?.setStarted(true);
+    }
+  }, []);
+
+  // Stop voice narration whenever closing modals
+  useEffect(() => {
+    if (activeModal === null) {
+      prophetVoice.stop();
+    }
+  }, [activeModal]);
+
+  // Periodic Prophet tip bubble (only in Hebrew mode to match source content)
+  useEffect(() => {
+    if (!started || activeModal !== null || zoomedSource !== null || language !== 'he') {
+      return;
+    }
+    if (comicTipIndex !== null) return;
+
+    const delayMs = comicCycleRef.current === 0 ? 12000 : 60000;
+    const timer = window.setTimeout(() => {
+      const { index } = pickNextProphetTip(comicCycleRef.current);
+      comicCycleRef.current += 1;
+      setComicTipIndex(index);
+    }, delayMs);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [started, activeModal, zoomedSource, comicTipIndex, language]);
+
+  const handleStart = useCallback(() => {
+    prophetVoice.stop();
+    audioRef.current?.unlock();
+    audioRef.current?.playChime(440, 0.45, 0.14);
+    setStarted(true);
+    setHasEnteredWorld(true);
+    engineRef.current?.setStarted(true);
+  }, []);
+
+  const handleOpenGuide = useCallback((tab: GuideTab = 'student') => {
+    prophetVoice.stop();
+    setGuideTab(tab);
+    setComicTipIndex(null);
+    setActiveModal('guide');
+  }, []);
+
+  const handleReturnToFramingStory = useCallback(() => {
+    prophetVoice.stop();
+    setActiveModal(null);
+    setComicTipIndex(null);
+    setStarted(false);
+    setHasEnteredWorld(true);
+    engineRef.current?.setStarted(false);
+  }, []);
+
+  const handleReturnToEntrance = useCallback(() => {
+    prophetVoice.stop();
+    audioRef.current?.unlock();
+    audioRef.current?.playChime(523.25, 0.28, 0.11);
+    setComicTipIndex(null);
+    setStarted(true);
+    setHasEnteredWorld(true);
+    setActiveModal(null);
+    engineRef.current?.setStarted(true);
+    engineRef.current?.teleportToThreeFaithsStation('plaza');
+    engineRef.current?.resetCameraAngle();
+  }, []);
+
+  const handleResetProgress = useCallback(() => {
+    prophetVoice.stop();
+    resetSession();
+    setActiveModal(null);
+    setActiveStationId(null);
+    setActiveVirtueId(null);
+    setHallInitialCommunityId(null);
+    setActiveCompendiumCharId(null);
+    setComicTipIndex(null);
+    setHasEnteredWorld(false);
+    setStarted(false);
+    engineRef.current?.setThreeFaithsState([], false, language, []);
+    engineRef.current?.resetToStart();
+    engineRef.current?.setStarted(false);
+    showToast(TOAST_COPY.resetDone[language]);
+  }, [language, resetSession, showToast]);
+
+  const handleGenderChange = (g: Gender) => {
+    setGender(g);
+    engineRef.current?.setGender(g);
+  };
+
+  const handleCycleCamera = useCallback(() => {
+    setCameraMode((prev) => {
+      const next = ((prev + 1) % 3) as CameraMode;
+      engineRef.current?.setCameraMode(next);
+      return next;
+    });
+  }, []);
+
+  const handleCycleLighting = useCallback(() => {
+    setLightingMode((prev) => {
+      const next = ((prev + 1) % 4) as LightingMode;
+      engineRef.current?.applyLighting(next);
+      return next;
+    });
+  }, []);
+
+  const handleToggleMute = () => {
+    audioRef.current?.unlock();
+    setMuted((m) => {
+      const next = !m;
+      audioRef.current?.setMuted(next);
+      prophetVoice.setMuted(next);
+      return next;
+    });
+  };
+
+  const handleVolumeChange = (v: number) => {
+    audioRef.current?.unlock();
+    setVolume(v);
+    if (v > 0 && muted) {
+      setMuted(false);
+      audioRef.current?.setMuted(false);
+      prophetVoice.setMuted(false);
+    }
+    audioRef.current?.setVolume(v);
+    prophetVoice.setVolume(v);
+  };
+
+  const triggerNearby = useCallback(() => {
+    const n = stateRef.current.nearby;
+    if (!n) return;
+    audioRef.current?.unlock();
+    if (n.type === 'three_faiths_station') {
+      setActiveStationId(n.stationId);
+      setActiveModal('station');
+    } else if (n.type === 'hall') {
+      setHallInitialCommunityId(n.communityId ?? null);
+      setComicTipIndex(null);
+      setActiveModal('hall');
+    } else if (n.type === 'virtue') {
+      setActiveVirtueId(n.virtueId);
+      setComicTipIndex(null);
+      setActiveModal('virtue');
+    } else if (n.type === 'compendium_character') {
+      setActiveCompendiumCharId(n.characterId);
+      setCharacterCatalogMode('compendium');
+      setComicTipIndex(null);
+      setActiveModal('character');
+    } else if (n.type === 'gate') {
+      tryOpenGate();
+    } else if (n.type === 'character') {
+      setActiveCharacterId(n.characterId);
+      setActiveCompendiumCharId(null);
+      setCharacterCatalogMode('biblical');
+      setComicTipIndex(null);
+      setActiveModal('character');
+    } else if (n.type === 'station') {
+      const st = stations[n.id];
+      if (st) {
+        setActiveStationId(st.id);
+        setActiveModal('station');
+      }
+    }
+  }, [stations, tryOpenGate]);
+
+  const handlePlayMusicCue = useCallback((communityId: CommunityId) => {
+    audioRef.current?.unlock();
+    audioRef.current?.playCommunityCue(communityId);
+  }, []);
+
+  const handleCompleteThreeFaithsStation = useCallback(
+    (stationId: StationId, reflectionText?: string) => {
+      audioRef.current?.unlock();
+      const wasAlreadyCompleted = session.completedStations.includes(stationId);
+      const nextCount = wasAlreadyCompleted
+        ? session.completedStations.length
+        : session.completedStations.length + 1;
+
+      completeStation(stationId, reflectionText);
+
+      const st = stations.find((s) => s.id === stationId);
+      if (!wasAlreadyCompleted && nextCount === 3) {
+        audioRef.current?.playShofarBlast('tekiah');
+        showToast(TOAST_COPY.allKeysReady[language]);
+      } else {
+        audioRef.current?.playSuccess();
+        if (st) {
+          showToast(
+            TOAST_COPY.keyCollected[language](TOKEN_LABELS[st.unityToken][language]),
+          );
+        }
+      }
+    },
+    [completeStation, language, session.completedStations, showToast, stations],
+  );
+
+  const handleCompleteVirtue = useCallback(
+    (virtueId: VirtueId) => {
+      audioRef.current?.unlock();
+      audioRef.current?.playSuccess();
+      completeVirtue(virtueId);
+      const virtue = VIRTUE_STATIONS.find((v) => v.id === virtueId);
+      if (virtue) {
+        showToast(
+          `${virtue.ringLabel[language]} — ${
+            language === 'ar'
+              ? 'أُضيئت الحلقة في القبة!'
+              : language === 'en'
+                ? 'Dome ring illuminated!'
+                : 'הטבעת דולקת בכיפת ההיכל!'
+          }`,
+        );
+      }
+    },
+    [completeVirtue, language, showToast],
+  );
+
+  const handleResetCamera = useCallback(() => {
+    engineRef.current?.resetCameraAngle();
+    showToast(TOAST_COPY.cameraReset[language]);
+  }, [language, showToast]);
+
+  const handleTeleportStation = useCallback(
+    (target: ThreeFaithsStation['id'] | 'gate' | 'plaza') => {
+      engineRef.current?.teleportToThreeFaithsStation(target);
+      setActiveModal(null);
+      audioRef.current?.unlock();
+      audioRef.current?.playChime(523.25, 0.25, 0.1);
+      if (target === 'plaza') {
+        setActiveStationId(null);
+      } else if (target === 'gate') {
+        tryOpenGate();
+      } else {
+        setActiveStationId(target);
+        setActiveModal('station');
+      }
+    },
+    [tryOpenGate],
+  );
+
+  const handleTeleportToCharacter = useCallback(
+    (characterId: string) => {
+      prophetVoice.stop();
+      audioRef.current?.unlock();
+      audioRef.current?.playChime(523.25, 0.25, 0.1);
+      engineRef.current?.teleportToCharacter(characterId);
+      setActiveCharacterId(characterId);
+      setActiveModal(null);
+      const ch = getBiblicalCharacterById(characterId);
+      if (ch) {
+        showToast(ch.name);
+      }
+    },
+    [showToast],
+  );
+
+  const handleCopyJournal = () => {
+    if (session.journalEntries.length === 0) {
+      showToast(TOAST_COPY.journalEmpty[language]);
+      return;
+    }
+    const text = session.journalEntries
+      .map((e) => {
+        const st = stations.find((s) => s.id === e.stationId);
+        return `${st ? st.title[language] : e.stationId} [${e.language.toUpperCase()} · ${
+          e.ageTier
+        }]\n${e.text}`;
+      })
+      .join('\n\n');
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard
+        .writeText(text)
+        .then(() => showToast(TOAST_COPY.journalCopied[language]))
+        .catch(() => showToast(TOAST_COPY.journalEmpty[language]));
+    }
+  };
+
+  const handleDeleteJournalEntry = (timestamp: number) => {
+    deleteJournalEntry(timestamp);
+    showToast(TOAST_COPY.entryDeleted[language]);
+  };
+
+  const handlePrintPDF = () => {
+    window.print();
+  };
+
+  // Global keyboard shortcuts
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+        return;
+      }
+      if (e.code === 'Escape') {
+        if (zoomedSource) setZoomedSource(null);
+        else if (activeModal) setActiveModal(null);
+        return;
+      }
+      if (!stateRef.current.started) {
+        if (
+          !stateRef.current.activeModal &&
+          (e.code === 'Enter' || e.code === 'Space') &&
+          !(e.target instanceof HTMLButtonElement) &&
+          !(e.target instanceof HTMLAnchorElement)
+        ) {
+          e.preventDefault();
+          handleStart();
+        }
+        return;
+      }
+      if (e.code === 'KeyC') handleCycleCamera();
+      else if (e.code === 'KeyR') handleResetCamera();
+      else if (e.code === 'KeyH') setDockCollapsed((c) => !c);
+      else if (e.code === 'KeyE' && !stateRef.current.activeModal) {
+        triggerNearby();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeModal, handleCycleCamera, handleResetCamera, handleStart, triggerNearby, zoomedSource]);
+
+  const activeStation =
+    activeStationId !== null
+      ? stations.find((s) => s.id === activeStationId) ?? null
+      : null;
+
+  const activeVirtue =
+    activeVirtueId !== null
+      ? VIRTUE_STATIONS.find((v) => v.id === activeVirtueId) ?? null
+      : null;
+
+  const nextGuidedTarget = getNextThreeFaithsTarget(session.completedStations, language);
+
+  return (
+    <div className="relative w-full h-full overflow-hidden bg-[#0d1421]" dir={direction}>
+      {/* Isolated WebGL canvas mount container */}
+      <div
+        ref={mountRef}
+        className="no-print fixed inset-0 w-full h-full z-0"
+        aria-label={UI_TRANSLATIONS.appTitle[language]}
+      />
+
+      {/* WebGL Context Lost Banner */}
+      {contextLost && (
+        <div className="no-print fixed inset-0 z-50 bg-[#0d1421]/92 flex items-center justify-center p-6">
+          <div className="hud-surface-strong rounded-2xl p-6 max-w-sm text-center space-y-4">
+            <h2 className="font-display text-xl font-bold text-amber-300">
+              {UI_TRANSLATIONS.appShortTitle[language]}
+            </h2>
+            <p className="text-xs text-stone-300 leading-relaxed">
+              WebGL context is currently unavailable. You can reload or continue exploring all stations via the Navigation Map.
+            </p>
+            <div className="flex items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs cursor-pointer"
+              >
+                Reload
+              </button>
+              <button
+                type="button"
+                onClick={() => setContextLost(false)}
+                className="px-4 py-2 rounded-xl border hairline-divider hover:bg-white/10 text-stone-200 font-semibold text-xs cursor-pointer"
+              >
+                Continue
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Welcome Overlay */}
+      {!started && (
+        <WelcomeOverlay
+          language={language}
+          ageTier={ageTier}
+          gender={gender}
+          isReturning={hasEnteredWorld}
+          onLanguageChange={setLanguage}
+          onAgeTierChange={setAgeTier}
+          onGenderChange={handleGenderChange}
+          onOpenGuide={handleOpenGuide}
+          onOpenHall={() => {
+            setHallInitialCommunityId(null);
+            setActiveModal('hall');
+          }}
+          onOpenCharacters={() => {
+            setActiveCompendiumCharId(null);
+            setCharacterCatalogMode('compendium');
+            setCharacterCommunityFilter('all');
+            setActiveModal('character');
+          }}
+          onStart={handleStart}
+        />
+      )}
+
+      {/* Active Game Chrome */}
+      {started && (
+        <>
+          <TopBar
+            language={language}
+            ageTier={ageTier}
+            completedStations={session.completedStations}
+            collectedTokens={session.collectedTokens}
+            integrationGateUnlocked={canOpenIntegrationGate}
+            onLanguageChange={setLanguage}
+            onAgeTierChange={setAgeTier}
+            onOpenGate={tryOpenGate}
+            onOpenGuide={() => handleOpenGuide('student')}
+            onReturnToStart={handleReturnToFramingStory}
+          />
+
+          {/* Trilingual Guidance Strip anchored above bottom dock */}
+          {!activeModal && (
+            <div className="no-print fixed bottom-[86px] sm:bottom-[92px] inset-x-0 z-10 flex justify-center px-3 pointer-events-none">
+              <div className="hud-surface pointer-events-auto max-w-2xl w-full rounded-2xl px-3.5 py-2 border border-sky-300/30 flex items-center justify-between gap-2.5 shadow-xl">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-500/20 border border-amber-300/40 text-amber-200 shrink-0 text-xs font-bold"
+                    aria-hidden="true"
+                  >
+                    ✦
+                  </span>
+                  <p className="text-xs sm:text-[13px] text-stone-100 truncate leading-snug">
+                    {nextGuidedTarget.prophetLine}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => engineRef.current?.followProphet()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer shrink-0"
+                >
+                  <Footprints className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">
+                    {UI_TRANSLATIONS.followGuide[language]}
+                  </span>
+                  <span className="sm:hidden">
+                    {UI_TRANSLATIONS.followShort[language]}
+                  </span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Contextual Interact Prompt */}
+          {nearby && !activeModal && (
+            <div className="no-print fixed bottom-[148px] sm:bottom-[152px] inset-x-0 z-20 flex justify-center px-4 pointer-events-none">
+              <button
+                type="button"
+                onClick={triggerNearby}
+                className="pointer-events-auto flex items-center gap-2.5 px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm shadow-2xl transition-colors cursor-pointer"
+              >
+                <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{nearby.label}</span>
+                <span className="text-xs font-semibold bg-slate-950/15 px-2 py-0.5 rounded-md">
+                  E
+                </span>
+              </button>
+            </div>
+          )}
+
+          {/* Collapsible Bottom Control Dock */}
+          <BottomDock
+            language={language}
+            collapsed={dockCollapsed}
+            onToggleCollapsed={() => setDockCollapsed((c) => !c)}
+            cameraMode={cameraMode}
+            onCycleCamera={handleCycleCamera}
+            onResetCamera={handleResetCamera}
+            lightingMode={lightingMode}
+            onCycleLighting={handleCycleLighting}
+            muted={muted}
+            onToggleMute={handleToggleMute}
+            volume={volume}
+            onVolumeChange={handleVolumeChange}
+            journalCount={session.journalEntries.length}
+            reducedMotion={session.reducedMotion}
+            onToggleReducedMotion={() => setReducedMotion(!session.reducedMotion)}
+            onOpenHall={() => {
+              setHallInitialCommunityId(null);
+              setComicTipIndex(null);
+              setActiveModal('hall');
+            }}
+            onOpenAdmin={() => {
+              setComicTipIndex(null);
+              setActiveModal('admin');
+            }}
+            onOpenRiddles={() => setActiveModal('riddles')}
+            onOpenCharacters={() => {
+              setActiveCharacterId((prev) => prev || BIBLICAL_CHARACTERS[0].id);
+              setActiveCompendiumCharId(null);
+              setCharacterCatalogMode('compendium');
+              setCharacterCommunityFilter('all');
+              setComicTipIndex(null);
+              setActiveModal('character');
+            }}
+            onOpenDialogue={() => setActiveModal('dialogue')}
+            onOpenGallery={() => {
+              setGalleryTab('glossary');
+              setComicTipIndex(null);
+              setActiveModal('gallery');
+            }}
+            onOpenJournal={() => setActiveModal('journal')}
+            onTouchMove={(fwd, turn) => engineRef.current?.setTouchInput(fwd, turn)}
+          />
+
+          {/* Prophet Comic Bubble (Hebrew mode) */}
+          {comicTipIndex !== null && !activeModal && !zoomedSource && language === 'he' && (
+            <ProphetComicBubble
+              tip={pickNextProphetTip(comicTipIndex).tip}
+              onOpenGallery={(tab) => {
+                prophetVoice.stop();
+                setGalleryTab(tab);
+                setComicTipIndex(null);
+                setActiveModal('gallery');
+              }}
+              onDismiss={() => {
+                prophetVoice.stop();
+                setComicTipIndex(null);
+              }}
+            />
+          )}
+        </>
+      )}
+
+      {/* Sacred Station Modal */}
+      {activeModal === 'station' && activeStation && (
+        <StationModal
+          station={activeStation}
+          language={language}
+          ageTier={ageTier}
+          isCompleted={session.completedStations.includes(activeStation.id)}
+          completedSubStations={session.completedSubStations}
+          onCompleteSubStation={completeSubStation}
+          onAgeTierChange={setAgeTier}
+          onPlayMusicCue={handlePlayMusicCue}
+          onRecordDwell={recordStationDwell}
+          onRespectEvent={recordRespectEvent}
+          onClose={() => setActiveModal(null)}
+          onCompleteStation={handleCompleteThreeFaithsStation}
+        />
+      )}
+
+      {/* Virtue Station Modal (lights concentric rings inside the domed Hall) */}
+      {activeModal === 'virtue' && activeVirtue && (
+        <VirtueStationModal
+          virtue={activeVirtue}
+          language={language}
+          ageTier={ageTier}
+          isCompleted={session.completedVirtues.includes(activeVirtue.id)}
+          onAgeTierChange={setAgeTier}
+          onComplete={handleCompleteVirtue}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {/* Shared Unity Gate & Trilingual Certificate Modal (opens when >=3 stations completed & RespectCheck passed) */}
+      <IntegrationGateModal
+        isOpen={activeModal === 'gate' && canOpenIntegrationGate}
+        session={session}
+        stations={stations}
+        onMarkRespectQuizPassed={setRespectQuizPassed}
+        onUpdateClosingCircle={setClosingCircle}
+        onToggleAnonymousShare={setAnonymousClassShare}
+        onClose={() => setActiveModal(null)}
+        onResetSession={handleResetProgress}
+      />
+
+      {/* Hall of Communities — Circle of Living Dialogue */}
+      {activeModal === 'hall' && (
+        <HallOfCommunitiesModal
+          language={language}
+          ageTier={ageTier}
+          selectedTourIds={session.selectedTourIds}
+          initialCommunityId={hallInitialCommunityId}
+          completedSymbolMissions={session.completedSymbolMissions}
+          onCompleteSymbolMission={completeSymbolMission}
+          onToggleTour={toggleTourSelection}
+          onPlayMusicCue={handlePlayMusicCue}
+          onOpenCompendiumForCommunity={(communityId) => {
+            setActiveCompendiumCharId(null);
+            setCharacterCatalogMode('compendium');
+            setCharacterCommunityFilter(communityId);
+            setActiveModal('character');
+          }}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {/* Anonymous Pedagogical Insights Dashboard (No PII) */}
+      {activeModal === 'admin' && (
+        <AdminDashboardModal
+          language={language}
+          telemetry={session.telemetry}
+          selectedTourIds={session.selectedTourIds}
+          onResetTelemetry={resetTelemetry}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {activeModal === 'dialogue' && (
+        <DialogueCardsModal
+          onZoomSource={(s) => setZoomedSource(s)}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {activeModal === 'gallery' && (
+        <SourcesGalleryModal
+          initialTab={galleryTab}
+          onZoomSource={(s) => setZoomedSource(s)}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {activeModal === 'riddles' && (
+        <RiddlesMapModal
+          language={language}
+          completedStations={session.completedStations}
+          completedVirtues={session.completedVirtues}
+          collectedTokens={session.collectedTokens}
+          integrationGateUnlocked={canOpenIntegrationGate}
+          onTeleportStation={handleTeleportStation}
+          onOpenVirtue={(virtueId) => {
+            setActiveVirtueId(virtueId);
+            setActiveModal('virtue');
+          }}
+          onOpenHallOfCommunities={() => {
+            setHallInitialCommunityId(null);
+            setActiveModal('hall');
+          }}
+          onOpenCharacters={() => {
+            setActiveCompendiumCharId(null);
+            setCharacterCatalogMode('compendium');
+            setCharacterCommunityFilter('all');
+            setActiveModal('character');
+          }}
+          onReturnToFramingStory={handleReturnToFramingStory}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {activeModal === 'journal' && (
+        <JournalModal
+          language={language}
+          entries={session.journalEntries}
+          onDeleteEntry={handleDeleteJournalEntry}
+          onCopyAll={handleCopyJournal}
+          onPrintPDF={handlePrintPDF}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {activeModal === 'guide' && (
+        <GuideModal
+          initialTab={guideTab}
+          inWorld={started || hasEnteredWorld}
+          onReturnToFramingStory={handleReturnToFramingStory}
+          onReturnToEntrance={handleReturnToEntrance}
+          onResetProgress={handleResetProgress}
+          onOpenAdmin={() => setActiveModal('admin')}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {activeModal === 'character' && (
+        <CharacterDialogModal
+          characterId={activeCharacterId}
+          language={language}
+          ageTier={ageTier}
+          initialCatalogMode={characterCatalogMode}
+          initialCommunityFilter={characterCommunityFilter}
+          initialCompendiumCharacterId={activeCompendiumCharId}
+          onSelectCharacter={(id) => setActiveCharacterId(id)}
+          onTeleportToCharacter={handleTeleportToCharacter}
+          onPlayMusicCue={handlePlayMusicCue}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {zoomedSource && (
+        <LightboxModal source={zoomedSource} onClose={() => setZoomedSource(null)} />
+      )}
+
+      {/* Toast Notification */}
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="no-print fixed top-20 left-1/2 -translate-x-1/2 z-50 hud-surface-strong px-5 py-2.5 rounded-xl text-sm font-semibold text-amber-200 shadow-2xl whitespace-nowrap max-w-[92vw] truncate"
+        >
+          {toast}
+        </div>
+      )}
+
+      {/* Hidden-on-screen / Visible-on-print Shared Reflection Journal (hidden while certificate modal prints) */}
+      <PrintableJournal
+        session={session}
+        stations={stations}
+        hidden={activeModal === 'gate'}
+      />
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <InnerApp />
+    </ErrorBoundary>
+  );
+}

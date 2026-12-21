@@ -1,0 +1,8 @@
+{
+  "name": "Remix חושן-חוסן",
+  "description": "חדר בריחה תלת־ממדי אינטראקטיבי על מרכזיות בית המקדש ואבני החושן בלמידה מעוגנת גוף, עם תאורה קולנועית, שמע מרחבי וסנכרון ענן.  מיקוד  לג-ו. מניעת אלימות  , אחדות ו קבלת השונה",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

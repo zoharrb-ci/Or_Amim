@@ -1,0 +1,1231 @@
+=== FILE: src/types.ts ===
+export type LanguageCode = 'he' | 'ar' | 'en';
+export type TextDirection = 'rtl' | 'ltr';
+export type AgeTier = 'junior' | 'explorer';
+export type TraditionId = 'judaism' | 'islam' | 'christianity';
+export type UnityTokenId = 'stone_of_unity' | 'dome_of_light' | 'candle_of_hope';
+
+export interface LocalizedText {
+  he: string;
+  ar: string;
+  en: string;
+}
+
+export interface ChallengeOption {
+  id: string;
+  label: LocalizedText;
+  isUnityAligned: boolean;
+  feedback: LocalizedText;
+}
+
+export interface TierChallenge {
+  prompt: LocalizedText;
+  hint: LocalizedText;
+  options: ChallengeOption[];
+  reflectionQuestion: LocalizedText;
+}
+
+export interface ThreeFaithsStation {
+  id: 'temple_mount' | 'dome_of_the_rock' | 'church_of_the_holy_sepulchre';
+  order: 1 | 2 | 3;
+  tradition: TraditionId;
+  unityToken: UnityTokenId;
+  coordinates3D: [number, number, number];
+  accentColorHex: string;
+  title: LocalizedText;
+  subtitle: LocalizedText;
+  narrative: LocalizedText;
+  unityQuote: LocalizedText;
+  sourceNote: LocalizedText;
+  challenges: Record<AgeTier, TierChallenge>;
+}
+
+export interface GameSessionState {
+  language: LanguageCode;
+  ageTier: AgeTier;
+  completedStations: ThreeFaithsStation['id'][];
+  collectedTokens: UnityTokenId[];
+  journalEntries: {
+    stationId: ThreeFaithsStation['id'];
+    ageTier: AgeTier;
+    language: LanguageCode;
+    text: string;
+    timestamp: number;
+  }[];
+  integrationGateUnlocked: boolean;
+}
+
+=== FILE: src/i18n/translations.ts ===
+import { LanguageCode, TextDirection, ThreeFaithsStation, LocalizedText } from '../types';
+
+export const LANGUAGE_DIRECTION: Record<LanguageCode, TextDirection> = {
+  he: 'rtl',
+  ar: 'rtl',
+  en: 'ltr',
+};
+
+export const UI_TRANSLATIONS = {
+  appTitle: {
+    he: 'חושן־חוסן: שלוש תחנות של אחדות',
+    ar: 'حوشن־حوسن: ثلاث محطات للوحدة',
+    en: 'Hoshen-Hosen: Three Stations of Unity',
+  },
+  ageTierLabel: {
+    he: 'שכבת גיל',
+    ar: 'الفئة العمرية',
+    en: 'Age Tier',
+  },
+  juniorMode: {
+    he: 'צעירים (7–11)',
+    ar: 'صغار (7–11)',
+    en: 'Junior (7–11)',
+  },
+  explorerMode: {
+    he: 'נוער ומבוגרים (12+)',
+    ar: 'شباب وبالغون (12+)',
+    en: 'Explorer (12+)',
+  },
+  openIntegrationGate: {
+    he: 'פתיחת שער האחדות המשותף',
+    ar: 'فتح بوابة الوحدة المشتركة',
+    en: 'Open Shared Unity Gate',
+  },
+  lockedGateHint: {
+    he: 'השלימו את שלוש התחנות כדי לאחד את המפתחות',
+    ar: 'أكملوا المحطات الثلاث لتوحيد المفاتيح',
+    en: 'Complete all three stations to unite the keys',
+  },
+  journalSave: {
+    he: 'שמירה ביומן המשותף',
+    ar: 'حفظ في دفتر التأمل المشترك',
+    en: 'Save to Shared Journal',
+  },
+} satisfies Record<string, LocalizedText>;
+
+export const THREE_FAITHS_STATIONS: ThreeFaithsStation[] = [
+  {
+    id: 'temple_mount',
+    order: 1,
+    tradition: 'judaism',
+    unityToken: 'stone_of_unity',
+    coordinates3D: [-18, 0, -10],
+    accentColorHex: '#D4A843',
+    title: {
+      he: 'בית המקדש (הר הבית)',
+      ar: 'الهيكل / جبل الهيكل',
+      en: 'The Temple (Mount Moriah)',
+    },
+    subtitle: {
+      he: 'אבני החושן וערבות הדדית',
+      ar: 'أحجار الصدر والتكافل',
+      en: 'Breastplate Stones & Mutual Responsibility',
+    },
+    narrative: {
+      he: 'במסורת היהודית נתפס המקום כמרכז של זיכרון, כוונה ושאיפה לשלום — מקום שבו אבנים שונות מצטרפות יחד לחושן אחד.',
+      ar: 'في التراث اليهودي يُنظر إلى المكان كمركز للذاكرة والنية والسعي للسلام، حيث تتكامل أحجار مختلفة في لوحة واحدة.',
+      en: 'In Jewish tradition, the site embodies memory, intention, and peace — diverse stones joined into one breastplate.',
+    },
+    unityQuote: {
+      he: 'אבן אחת אינה בונה מקדש; החיבור ביניהן יוצר משכן.',
+      ar: 'حجر واحد لا يبني بيتاً؛ التلاقي بينها يصنع سكينة.',
+      en: 'A single stone does not build a sanctuary; their connection creates a home.',
+    },
+    sourceNote: {
+      he: 'מבוסס על מקורות מסורתיים והקשר חינוכי־השוואתי (ללא טענה ארכיאולוגית למבנה קיים).',
+      ar: 'مستند إلى مصادر تقليدية وسياق تربوي مقارن.',
+      en: 'Grounded in traditional sources and comparative educational context.',
+    },
+    challenges: {
+      junior: {
+        prompt: {
+          he: 'איזו אבן מחזקת הכי טוב את המרחב המשותף?',
+          ar: 'أي حجر يعزز الفضاء المشترك بأفضل صورة؟',
+          en: 'Which stone best strengthens the shared space?',
+        },
+        hint: {
+          he: 'חפשו ערך שמזמין את כולם פנימה.',
+          ar: 'ابحثوا عن قيمة تدعو الجميع للدخول.',
+          en: 'Look for a value that welcomes everyone in.',
+        },
+        options: [
+          {
+            id: 'listening',
+            label: { he: 'הקשבה', ar: 'الإصغاء', en: 'Listening' },
+            isUnityAligned: true,
+            feedback: {
+              he: 'נכון — הקשבה פותחת דלת.',
+              ar: 'صحيح — الإصغاء يفتح الباب.',
+              en: 'Right — listening opens the door.',
+            },
+          },
+          {
+            id: 'exclusion',
+            label: { he: 'הדרה', ar: 'الإقصاء', en: 'Exclusion' },
+            isUnityAligned: false,
+            feedback: {
+              he: 'נסו שוב — איזה ערך מחבר בין אנשים?',
+              ar: 'حاولوا مجدداً — ما القيمة التي تصل الناس؟',
+              en: 'Try again — which value connects people?',
+            },
+          },
+        ],
+        reflectionQuestion: {
+          he: 'איזו מילה טובה תרצו להוסיף ללוח המשותף?',
+          ar: 'ما الكلمة الطيبة التي تودون إضافتها للوحة المشتركة؟',
+          en: 'What kind word would you add to the shared board?',
+        },
+      },
+      explorer: {
+        prompt: {
+          he: 'כיצד ניתן להפוך זיכרון היסטורי עמוק למשאב של חוסן קהילתי?',
+          ar: 'كيف نحول الذاكرة التاريخية العميقة إلى مورد للصمود المجتمعي؟',
+          en: 'How can deep historical memory become a resource for community resilience?',
+        },
+        hint: {
+          he: 'הבחינו בין זיכרון שמנציח פחד לזיכרון שמטפח אחריות.',
+          ar: 'ميّزوا بين ذاكرة تكرّس الخوف وذاكرة ترعى المسؤولية.',
+          en: 'Distinguish memory that freezes fear from memory that fosters responsibility.',
+        },
+        options: [
+          {
+            id: 'shared_stewardship',
+            label: {
+              he: 'שמירה על זיכרון תוך פתיחות לדיאלוג',
+              ar: 'حفظ الذاكرة مع الانفتاح على الحوار',
+              en: 'Preserving memory while staying open to dialogue',
+            },
+            isUnityAligned: true,
+            feedback: {
+              he: 'מדויק — עוגן זהות יציב מאפשר מפגש בטוח.',
+              ar: 'دقيق — مرساة الهوية الراسخة تتيح لقاءً آمناً.',
+              en: 'Well put — a steady identity anchor enables safe encounter.',
+            },
+          },
+          {
+            id: 'zero_sum',
+            label: {
+              he: 'צמצום המרחב לקול אחד בלבד',
+              ar: 'حصر المكان بصوت واحد فقط',
+              en: 'Reducing the space to a single voice',
+            },
+            isUnityAligned: false,
+            feedback: {
+              he: 'קול יחיד מצמצם את היכולת לבנות אמון מתמשך.',
+              ar: 'الصوت الواحد يقلّص القدرة على بناء ثقة مستدامة.',
+              en: 'A single voice narrows the capacity for lasting trust.',
+            },
+          },
+        ],
+        reflectionQuestion: {
+          he: 'איזה מתח בין שייכות לפתיחות פגשתם היום?',
+          ar: 'أي توتر بين الانتماء والانفتاح واجهتموه اليوم؟',
+          en: 'What tension between belonging and openness did you notice today?',
+        },
+      },
+    },
+  },
+  {
+    id: 'dome_of_the_rock',
+    order: 2,
+    tradition: 'islam',
+    unityToken: 'dome_of_light',
+    coordinates3D: [0, 0, -16],
+    accentColorHex: '#2E8B8B',
+    title: {
+      he: 'כיפת הסלע',
+      ar: 'قبة الصخرة',
+      en: 'Dome of the Rock',
+    },
+    subtitle: {
+      he: 'גאומטריה, אור ורחמים',
+      ar: 'الهندسة والنور والرحمة',
+      en: 'Geometry, Light & Mercy',
+    },
+    narrative: {
+      he: 'המבנה המתומן והכיפה המוזהבת מדגישים הרמוניה גאומטרית, הכנסת אורחים וכתובות המזכירות חסד וסובלנות.',
+      ar: 'يبرز البناء المثمّن والقبة الذهبية تناغماً هندسياً وكرم ضيافة ونقوشاً تذكّر بالرحمة والتسامح.',
+      en: 'The octagonal plan and golden dome highlight geometric harmony, hospitality, and inscriptions of mercy.',
+    },
+    unityQuote: {
+      he: 'במעגל של אור וסימטריה אין פינה שמודרת מן המבט.',
+      ar: 'في دائرة النور والتناظر لا زاوية تُستبعد من النظر.',
+      en: 'In a circle of light and symmetry, no corner is left outside the gaze.',
+    },
+    sourceNote: {
+      he: 'מבוסס על היכרות אדריכלית ותרבותית עם אתרי ירושלים.',
+      ar: 'مستند إلى معرفة معمارية وثقافية بمعالم القدس.',
+      en: 'Grounded in architectural and cultural literacy of Jerusalem landmarks.',
+    },
+    challenges: {
+      junior: {
+        prompt: {
+          he: 'מה עוזר לדפוס גאומטרי להישאר מאוזן?',
+          ar: 'ما الذي يساعد النمط الهندسي على البقاء متوازناً؟',
+          en: 'What helps a geometric pattern stay balanced?',
+        },
+        hint: {
+          he: 'חשבו על סיבוב שווה לכל הכיוונים.',
+          ar: 'فكروا في دوران متساوٍ في جميع الاتجاهات.',
+          en: 'Think about equal rotation in every direction.',
+        },
+        options: [
+          {
+            id: 'symmetry',
+            label: { he: 'סימטריה והרמוניה', ar: 'التناظر والانسجام', en: 'Symmetry & harmony' },
+            isUnityAligned: true,
+            feedback: {
+              he: 'מעולה — כל צלע תומכת באחרת.',
+              ar: 'ممتاز — كل ضلع يسند الآخر.',
+              en: 'Great — every side supports the next.',
+            },
+          },
+          {
+            id: 'imbalance',
+            label: { he: 'שבירת כל הקווים', ar: 'كسر جميع الخطوط', en: 'Breaking every line' },
+            isUnityAligned: false,
+            feedback: {
+              he: 'נסו שוב — חפשו את מה שמחזיק את הצורה.',
+              ar: 'حاولوا مجدداً — ابحثوا عما يحفظ الشكل.',
+              en: 'Try again — look for what holds the form.',
+            },
+          },
+        ],
+        reflectionQuestion: {
+          he: 'איזו תכונה טובה של חבר או חברה תרצו להאיר?',
+          ar: 'أي صفة جميلة لصديق أو صديقة تودون إضاءتها؟',
+          en: 'What positive trait of a friend would you illuminate?',
+        },
+      },
+      explorer: {
+        prompt: {
+          he: 'מהי המשמעות החינוכית של סף משותף המכבד מסורות שונות?',
+          ar: 'ما المعنى التربوي لعتبة مشتركة تحترم التقاليد المختلفة؟',
+          en: 'What is the educational meaning of a shared threshold that honors diverse traditions?',
+        },
+        hint: {
+          he: 'התמקדו ביכולת לשהות במורכבות בלי למחוק הבדלים.',
+          ar: 'ركّزوا على القدرة على احتمال التعقيد دون محو الاختلافات.',
+          en: 'Focus on holding complexity without erasing differences.',
+        },
+        options: [
+          {
+            id: 'plural_reverence',
+            label: {
+              he: 'כבוד הדדי למורכבות היסטורית',
+              ar: 'الاحترام المتبادل للتعقيد التاريخي',
+              en: 'Mutual respect for historical complexity',
+            },
+            isUnityAligned: true,
+            feedback: {
+              he: 'נכון — הכרה בעומק מאפשרת שיח מכבד.',
+              ar: 'صحيح — الاعتراف بالعمق يتيح حواراً محترماً.',
+              en: 'Right — acknowledging depth enables respectful dialogue.',
+            },
+          },
+          {
+            id: 'erasure',
+            label: {
+              he: 'התעלמות מזהויות קיימות',
+              ar: 'تجاهل الهويات القائمة',
+              en: 'Ignoring existing identities',
+            },
+            isUnityAligned: false,
+            feedback: {
+              he: 'התעלמות אינה מייצרת אחדות בת־קיימא.',
+              ar: 'التجاهل لا يصنع وحدة مستدامة.',
+              en: 'Erasure does not create sustainable unity.',
+            },
+          },
+        ],
+        reflectionQuestion: {
+          he: 'איזה גשר של כבוד אפשר לבנות בין קהילות בסביבה שלנו?',
+          ar: 'أي جسر من الاحترام يمكن بناؤه بين المجتمعات في محيطنا؟',
+          en: 'What bridge of respect can be built among communities around us?',
+        },
+      },
+    },
+  },
+  {
+    id: 'church_of_the_holy_sepulchre',
+    order: 3,
+    tradition: 'christianity',
+    unityToken: 'candle_of_hope',
+    coordinates3D: [18, 0, -10],
+    accentColorHex: '#8C4A5A',
+    title: {
+      he: 'כנסיית הקבר',
+      ar: 'كنيسة القيامة',
+      en: 'Church of the Holy Sepulchre',
+    },
+    subtitle: {
+      he: 'אור משותף, חמלה ותקווה',
+      ar: 'نور مشترك ورحمة ورجاء',
+      en: 'Shared Light, Compassion & Hope',
+    },
+    narrative: {
+      he: 'בלב הרובע הנוצרי מתקיימות זו לצד זו קהילות רבות תחת קורת גג אחת, ומדגישות חמלה, שותפות גורל והתחדשות.',
+      ar: 'في قلب الحي المسيحي تتجاور طوائف عديدة تحت سقف واحد، مؤكدة الرحمة والمصير المشترك والتجدد.',
+      en: 'In the heart of the Christian Quarter, many communities gather under one roof, emphasizing compassion and renewal.',
+    },
+    unityQuote: {
+      he: 'כאשר נרות שונים מאירים באותו אולם, החושך נסוג מפני כולם.',
+      ar: 'حين تضيء شموع مختلفة في القاعة نفسها، ينحسر الظلام عن الجميع.',
+      en: 'When different candles illuminate the same hall, darkness recedes for all.',
+    },
+    sourceNote: {
+      he: 'מבוסס על היכרות היסטורית־תרבותית עם המרחב הבין־עדתי בירושלים.',
+      ar: 'مستند إلى معرفة تاريخية وثقافية بالفضاء الطائفي في القدس.',
+      en: 'Grounded in historical and cultural literacy of Jerusalem’s intercommunal space.',
+    },
+    challenges: {
+      junior: {
+        prompt: {
+          he: 'מה קורה כשמוסיפים עוד אור לחדר חשוך?',
+          ar: 'ماذا يحدث عندما نضيف نوراً آخر إلى غرفة مظلمة؟',
+          en: 'What happens when another light joins a dark room?',
+        },
+        hint: {
+          he: 'האור לא מתחרה — הוא מצטרף.',
+          ar: 'النور لا يتنافس — بل ينضم.',
+          en: 'Light does not compete — it joins.',
+        },
+        options: [
+          {
+            id: 'more_light',
+            label: { he: 'החדר מואר יותר לכולם', ar: 'تصبح الغرفة أضاء للجميع', en: 'The room is brighter for all' },
+            isUnityAligned: true,
+            feedback: {
+              he: 'נכון — אור משותף מחזק את כולם.',
+              ar: 'صحيح — النور المشترك يقوّي الجميع.',
+              en: 'Right — shared light strengthens everyone.',
+            },
+          },
+          {
+            id: 'less_space',
+            label: { he: 'האור נגמר', ar: 'ينفد النور', en: 'Light runs out' },
+            isUnityAligned: false,
+            feedback: {
+              he: 'נסו שוב — חלוקת אור מגדילה את המרחב.',
+              ar: 'حاولوا مجدداً — تقاسم النور يوسّع الفضاء.',
+              en: 'Try again — sharing light expands the space.',
+            },
+          },
+        ],
+        reflectionQuestion: {
+          he: 'איזו פעולה קטנה של עזרה תעשו השבוע?',
+          ar: 'ما العمل الصغير للمساعدة الذي ستقومون به هذا الأسبوع؟',
+          en: 'What small act of help will you do this week?',
+        },
+      },
+      explorer: {
+        prompt: {
+          he: 'מה נדרש כדי לקיים שותפות מתמשכת בין מסורות בעלות זיכרון רגיש?',
+          ar: 'ما المطلوب للحفاظ على شراكة مستدامة بين تقاليد ذات ذاكرة حساسة؟',
+          en: 'What is required to sustain partnership among traditions with sensitive memory?',
+        },
+        hint: {
+          he: 'מנגנונים מוסכמים, הקשבה עמוקה וכבוד הדדי.',
+          ar: 'آليات متفق عليها وإصغاء عميق واحترام متبادل.',
+          en: 'Agreed norms, deep listening, and mutual respect.',
+        },
+        options: [
+          {
+            id: 'covenant_of_respect',
+            label: {
+              he: 'מנגנוני אמון, הקשבה וכיבוד גבולות',
+              ar: 'آليات ثقة وإصغاء واحترام للحدود',
+              en: 'Norms of trust, listening, and respect for boundaries',
+            },
+            isUnityAligned: true,
+            feedback: {
+              he: 'מדויק — חוסן משותף נשען על אמון וגבולות ברורים.',
+              ar: 'دقيق — الصمود المشترك يقوم على الثقة وحدود واضحة.',
+              en: 'Accurate — shared resilience rests on trust and clear boundaries.',
+            },
+          },
+          {
+            id: 'monopoly',
+            label: {
+              he: 'השתלטות על המרחב הציבורי',
+              ar: 'الاستحواذ على الفضاء العام',
+              en: 'Claiming monopoly over the shared space',
+            },
+            isUnityAligned: false,
+            feedback: {
+              he: 'בלעדיות מחלישה את החוסן הקבוצתי לאורך זמן.',
+              ar: 'الاحتكار يضعف الصمود الجماعي على المدى الطويل.',
+              en: 'Exclusivity weakens collective resilience over time.',
+            },
+          },
+        ],
+        reflectionQuestion: {
+          he: 'איזה עיקרון משותף הייתם כותבים באמנת שלום עירונית?',
+          ar: 'أي مبدأ مشترك ستكتبون في ميثاق سلام للمدينة؟',
+          en: 'What shared principle would you write in a civic peace charter?',
+        },
+      },
+    },
+  },
+];
+
+=== FILE: src/hooks/useThreeFaithsSession.ts ===
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  AgeTier,
+  GameSessionState,
+  LanguageCode,
+  ThreeFaithsStation,
+  UnityTokenId,
+} from '../types';
+import {
+  LANGUAGE_DIRECTION,
+  THREE_FAITHS_STATIONS,
+} from '../i18n/translations';
+
+const STORAGE_KEY = 'hoshen_hosen_three_faiths_session_v1';
+
+const DEFAULT_SESSION_STATE: GameSessionState = {
+  language: 'he',
+  ageTier: 'explorer',
+  completedStations: [],
+  collectedTokens: [],
+  journalEntries: [],
+  integrationGateUnlocked: false,
+};
+
+function loadInitialSession(): GameSessionState {
+  if (typeof window === 'undefined') return DEFAULT_SESSION_STATE;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return DEFAULT_SESSION_STATE;
+    const parsed = JSON.parse(raw) as Partial<GameSessionState>;
+    const completedStations = Array.isArray(parsed.completedStations)
+      ? parsed.completedStations
+      : [];
+    const collectedTokens = Array.isArray(parsed.collectedTokens)
+      ? parsed.collectedTokens
+      : [];
+    return {
+      language:
+        parsed.language === 'he' || parsed.language === 'ar' || parsed.language === 'en'
+          ? parsed.language
+          : 'he',
+      ageTier: parsed.ageTier === 'junior' ? 'junior' : 'explorer',
+      completedStations,
+      collectedTokens,
+      journalEntries: Array.isArray(parsed.journalEntries) ? parsed.journalEntries : [],
+      integrationGateUnlocked:
+        Boolean(parsed.integrationGateUnlocked) || completedStations.length >= 3,
+    };
+  } catch {
+    return DEFAULT_SESSION_STATE;
+  }
+}
+
+export function useThreeFaithsSession() {
+  const [session, setSession] = useState<GameSessionState>(loadInitialSession);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const dir = LANGUAGE_DIRECTION[session.language];
+    document.documentElement.dir = dir;
+    document.documentElement.lang = session.language;
+  }, [session.language]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+    } catch {
+      // ignore storage errors
+    }
+  }, [session]);
+
+  const setLanguage = useCallback((language: LanguageCode) => {
+    setSession((prev) => ({ ...prev, language }));
+  }, []);
+
+  const setAgeTier = useCallback((ageTier: AgeTier) => {
+    setSession((prev) => ({ ...prev, ageTier }));
+  }, []);
+
+  const completeStation = useCallback(
+    (stationId: ThreeFaithsStation['id'], reflectionText?: string) => {
+      const stationMeta = THREE_FAITHS_STATIONS.find((s) => s.id === stationId);
+      setSession((prev) => {
+        const completedStations = prev.completedStations.includes(stationId)
+          ? prev.completedStations
+          : [...prev.completedStations, stationId];
+
+        const nextToken: UnityTokenId | undefined = stationMeta?.unityToken;
+        const collectedTokens =
+          nextToken && !prev.collectedTokens.includes(nextToken)
+            ? [...prev.collectedTokens, nextToken]
+            : prev.collectedTokens;
+
+        const trimmed = reflectionText?.trim();
+        const journalEntries = trimmed
+          ? [
+              ...prev.journalEntries,
+              {
+                stationId,
+                ageTier: prev.ageTier,
+                language: prev.language,
+                text: trimmed,
+                timestamp: Date.now(),
+              },
+            ]
+          : prev.journalEntries;
+
+        const integrationGateUnlocked =
+          completedStations.length >= THREE_FAITHS_STATIONS.length;
+
+        return {
+          ...prev,
+          completedStations,
+          collectedTokens,
+          journalEntries,
+          integrationGateUnlocked,
+        };
+      });
+    },
+    []
+  );
+
+  const addJournalEntry = useCallback(
+    (stationId: ThreeFaithsStation['id'], text: string) => {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+      setSession((prev) => ({
+        ...prev,
+        journalEntries: [
+          ...prev.journalEntries,
+          {
+            stationId,
+            ageTier: prev.ageTier,
+            language: prev.language,
+            text: trimmed,
+            timestamp: Date.now(),
+          },
+        ],
+      }));
+    },
+    []
+  );
+
+  const resetSession = useCallback(() => {
+    setSession(DEFAULT_SESSION_STATE);
+  }, []);
+
+  const direction = LANGUAGE_DIRECTION[session.language];
+  const progressRatio = useMemo(
+    () => session.completedStations.length / THREE_FAITHS_STATIONS.length,
+    [session.completedStations.length]
+  );
+
+  const getLocalized = useCallback(
+    (map: Record<LanguageCode, string>) => map[session.language] ?? map.he,
+    [session.language]
+  );
+
+  return {
+    session,
+    language: session.language,
+    direction,
+    ageTier: session.ageTier,
+    stations: THREE_FAITHS_STATIONS,
+    progressRatio,
+    integrationGateUnlocked: session.integrationGateUnlocked,
+    setLanguage,
+    setAgeTier,
+    completeStation,
+    addJournalEntry,
+    resetSession,
+    getLocalized,
+  };
+}
+
+=== FILE: src/game/progression.test.ts ===
+import { describe, expect, it } from 'vitest';
+import {
+  AgeTier,
+  GameSessionState,
+  LanguageCode,
+  ThreeFaithsStation,
+  UnityTokenId,
+} from '../types';
+import { THREE_FAITHS_STATIONS } from '../i18n/translations';
+
+const STATION_TOKEN_MAP: Record<ThreeFaithsStation['id'], UnityTokenId> = {
+  temple_mount: 'stone_of_unity',
+  dome_of_the_rock: 'dome_of_light',
+  church_of_the_holy_sepulchre: 'candle_of_hope',
+};
+
+function createInitialState(
+  language: LanguageCode = 'he',
+  ageTier: AgeTier = 'explorer'
+): GameSessionState {
+  return {
+    language,
+    ageTier,
+    completedStations: [],
+    collectedTokens: [],
+    journalEntries: [],
+    integrationGateUnlocked: false,
+  };
+}
+
+function applyStationCompletion(
+  state: GameSessionState,
+  stationId: ThreeFaithsStation['id'],
+  reflectionText?: string,
+  timestamp = 1700000000000
+): GameSessionState {
+  const completedStations = state.completedStations.includes(stationId)
+    ? state.completedStations
+    : [...state.completedStations, stationId];
+
+  const token = STATION_TOKEN_MAP[stationId];
+  const collectedTokens = state.collectedTokens.includes(token)
+    ? state.collectedTokens
+    : [...state.collectedTokens, token];
+
+  const trimmed = reflectionText?.trim();
+  const journalEntries = trimmed
+    ? [
+        ...state.journalEntries,
+        {
+          stationId,
+          ageTier: state.ageTier,
+          language: state.language,
+          text: trimmed,
+          timestamp,
+        },
+      ]
+    : state.journalEntries;
+
+  return {
+    ...state,
+    completedStations,
+    collectedTokens,
+    journalEntries,
+    integrationGateUnlocked: completedStations.length >= THREE_FAITHS_STATIONS.length,
+  };
+}
+
+describe('Three Faiths progression rules', () => {
+  it('keeps integration gate locked until all 3 stations are completed', () => {
+    let state = createInitialState('he', 'junior');
+
+    state = applyStationCompletion(state, 'temple_mount', '  הקשבה  ');
+    expect(state.completedStations).toEqual(['temple_mount']);
+    expect(state.collectedTokens).toEqual(['stone_of_unity']);
+    expect(state.integrationGateUnlocked).toBe(false);
+    expect(state.journalEntries[0]?.text).toBe('הקשבה');
+
+    state = applyStationCompletion(state, 'dome_of_the_rock');
+    expect(state.integrationGateUnlocked).toBe(false);
+    expect(state.journalEntries).toHaveLength(1);
+
+    state = applyStationCompletion(state, 'church_of_the_holy_sepulchre', 'אור לכולם');
+    expect(state.completedStations).toHaveLength(3);
+    expect(state.collectedTokens).toEqual([
+      'stone_of_unity',
+      'dome_of_light',
+      'candle_of_hope',
+    ]);
+    expect(state.integrationGateUnlocked).toBe(true);
+  });
+
+  it('prevents duplicate station completions and duplicate tokens', () => {
+    let state = createInitialState('ar', 'explorer');
+
+    state = applyStationCompletion(state, 'dome_of_the_rock', 'سلام');
+    state = applyStationCompletion(state, 'dome_of_the_rock', '   ');
+
+    expect(state.completedStations).toEqual(['dome_of_the_rock']);
+    expect(state.collectedTokens).toEqual(['dome_of_light']);
+    expect(state.journalEntries).toHaveLength(1);
+  });
+
+  it('preserves language and age tier metadata per journal entry', () => {
+    let state = createInitialState('en', 'junior');
+    state = applyStationCompletion(state, 'temple_mount', 'Shared stone');
+
+    expect(state.journalEntries[0]).toMatchObject({
+      stationId: 'temple_mount',
+      language: 'en',
+      ageTier: 'junior',
+      text: 'Shared stone',
+    });
+  });
+});
+
+=== FILE: src/components/StationModal.tsx ===
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  AgeTier,
+  ChallengeOption,
+  LanguageCode,
+  ThreeFaithsStation,
+} from '../types';
+import { LANGUAGE_DIRECTION, UI_TRANSLATIONS } from '../i18n/translations';
+
+interface StationModalProps {
+  station: ThreeFaithsStation | null;
+  language: LanguageCode;
+  ageTier: AgeTier;
+  isCompleted: boolean;
+  onClose: () => void;
+  onCompleteStation: (
+    stationId: ThreeFaithsStation['id'],
+    reflectionText?: string
+  ) => void;
+}
+
+const MODAL_LABELS = {
+  close: { he: 'סגירה', ar: 'إغلاق', en: 'Close' },
+  hintToggle: { he: 'רמז', ar: 'تلميح', en: 'Hint' },
+  reflectionLabel: {
+    he: 'רפלקציה ליומן המשותף',
+    ar: 'تأمل لدفتر اليومية المشترك',
+    en: 'Reflection for the Shared Journal',
+  },
+  reflectionPlaceholder: {
+    he: 'כתבו משפט, מילה או תובנה של אחדות...',
+    ar: 'اكتبوا جملة أو كلمة أو فكرة للوحدة...',
+    en: 'Write a sentence, word, or unity insight...',
+  },
+  completeButton: {
+    he: 'אישור התחנה ואיסוף מפתח',
+    ar: 'تأكيد المحطة وجمع المفتاح',
+    en: 'Confirm Station & Collect Key',
+  },
+  completedBadge: {
+    he: 'התחנה הושלמה — המפתח נאסף',
+    ar: 'اكتملت المحطة — تم جمع المفتاح',
+    en: 'Station Completed — Key Collected',
+  },
+};
+
+export const StationModal: React.FC<StationModalProps> = ({
+  station,
+  language,
+  ageTier,
+  isCompleted,
+  onClose,
+  onCompleteStation,
+}) => {
+  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
+  const [showHint, setShowHint] = useState(false);
+  const [reflection, setReflection] = useState('');
+
+  useEffect(() => {
+    setSelectedOptionId(null);
+    setShowHint(false);
+    setReflection('');
+  }, [station?.id, ageTier]);
+
+  const dir = LANGUAGE_DIRECTION[language];
+
+  const challenge = useMemo(() => {
+    if (!station) return null;
+    return station.challenges[ageTier];
+  }, [station, ageTier]);
+
+  const selectedOption: ChallengeOption | undefined = useMemo(() => {
+    if (!challenge || !selectedOptionId) return undefined;
+    return challenge.options.find((opt) => opt.id === selectedOptionId);
+  }, [challenge, selectedOptionId]);
+
+  if (!station || !challenge) return null;
+
+  const canConfirm = Boolean(selectedOption?.isUnityAligned) || isCompleted;
+
+  const handleConfirm = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canConfirm) return;
+    onCompleteStation(station.id, reflection);
+    onClose();
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={station.title[language]}
+      dir={dir}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
+    >
+      <div
+        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border bg-stone-50 p-6 text-stone-900 shadow-2xl"
+        style={{ borderColor: station.accentColorHex }}
+      >
+        <div className="flex items-start justify-between gap-4 border-b border-stone-200 pb-4">
+          <div>
+            <span
+              className="inline-block rounded-full px-3 py-0.5 text-xs font-semibold text-white"
+              style={{ backgroundColor: station.accentColorHex }}
+            >
+              {station.order} / 3
+            </span>
+            <h2 className="mt-2 text-2xl font-bold">{station.title[language]}</h2>
+            <p className="text-sm text-stone-600">{station.subtitle[language]}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-stone-300 px-3 py-1.5 text-sm font-medium hover:bg-stone-200/70"
+          >
+            {MODAL_LABELS.close[language]}
+          </button>
+        </div>
+
+        <p className="mt-4 leading-relaxed text-stone-800">
+          {station.narrative[language]}
+        </p>
+
+        <blockquote
+          className="mt-4 rounded-xl bg-amber-50/80 p-3.5 text-sm font-medium italic text-stone-900"
+          style={{
+            borderInlineStart: `4px solid ${station.accentColorHex}`,
+          }}
+        >
+          „{station.unityQuote[language]}“
+        </blockquote>
+
+        <form onSubmit={handleConfirm} className="mt-6 space-y-5">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-base font-semibold">
+                {challenge.prompt[language]}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowHint((prev) => !prev)}
+                className="rounded-md bg-stone-200 px-2.5 py-1 text-xs font-medium text-stone-800 hover:bg-stone-300"
+              >
+                {MODAL_LABELS.hintToggle[language]}
+              </button>
+            </div>
+
+            {showHint && (
+              <p className="mt-2 rounded-lg bg-stone-100 p-2.5 text-xs text-stone-700">
+                {challenge.hint[language]}
+              </p>
+            )}
+
+            <div className="mt-3 grid gap-2.5">
+              {challenge.options.map((option) => {
+                const isSelected = option.id === selectedOptionId;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => setSelectedOptionId(option.id)}
+                    className={`w-full rounded-xl border p-3 text-start text-sm font-medium transition ${
+                      isSelected
+                        ? 'border-stone-900 bg-stone-900 text-white'
+                        : 'border-stone-300 bg-white text-stone-900 hover:border-stone-500'
+                    }`}
+                  >
+                    {option.label[language]}
+                  </button>
+                );
+              })}
+            </div>
+
+            {selectedOption && (
+              <div
+                className={`mt-3 rounded-xl p-3 text-sm ${
+                  selectedOption.isUnityAligned
+                    ? 'bg-emerald-50 text-emerald-900 border border-emerald-200'
+                    : 'bg-rose-50 text-rose-900 border border-rose-200'
+                }`}
+              >
+                {selectedOption.feedback[language]}
+              </div>
+            )}
+          </div>
+
+          <div>
+            <label
+              htmlFor={`reflection-${station.id}`}
+              className="block text-sm font-semibold text-stone-900"
+            >
+              {MODAL_LABELS.reflectionLabel[language]}
+            </label>
+            <p className="mt-0.5 text-xs text-stone-600">
+              {challenge.reflectionQuestion[language]}
+            </p>
+            <textarea
+              id={`reflection-${station.id}`}
+              rows={ageTier === 'junior' ? 2 : 3}
+              value={reflection}
+              onChange={(e) => setReflection(e.target.value)}
+              placeholder={MODAL_LABELS.reflectionPlaceholder[language]}
+              className="mt-2 w-full rounded-xl border border-stone-300 bg-white p-3 text-sm text-stone-900 focus:border-stone-700 focus:outline-none"
+            />
+          </div>
+
+          <p className="text-[11px] text-stone-500">
+            {station.sourceNote[language]}
+          </p>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 pt-4">
+            <span className="text-xs font-medium text-stone-600">
+              {isCompleted
+                ? MODAL_LABELS.completedBadge[language]
+                : UI_TRANSLATIONS.lockedGateHint[language]}
+            </span>
+
+            <button
+              type="submit"
+              disabled={!canConfirm}
+              className="rounded-xl bg-stone-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {MODAL_LABELS.completeButton[language]}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+=== FILE: src/components/IntegrationGateModal.tsx ===
+import React, { useState } from 'react';
+import {
+  GameSessionState,
+  LanguageCode,
+  ThreeFaithsStation,
+  UnityTokenId,
+} from '../types';
+import { LANGUAGE_DIRECTION } from '../i18n/translations';
+
+interface IntegrationGateModalProps {
+  isOpen: boolean;
+  session: GameSessionState;
+  stations: ThreeFaithsStation[];
+  onClose: () => void;
+  onResetSession: () => void;
+}
+
+const TOKEN_LABELS: Record<UnityTokenId, Record<LanguageCode, string>> = {
+  stone_of_unity: {
+    he: 'אבן האחדות (בית המקדש)',
+    ar: 'حجر الوحدة (الهيكل)',
+    en: 'Stone of Unity (The Temple)',
+  },
+  dome_of_light: {
+    he: 'כיפת האור (כיפת הסלע)',
+    ar: 'قبة النور (قبة الصخرة)',
+    en: 'Dome of Light (Dome of the Rock)',
+  },
+  candle_of_hope: {
+    he: 'נר התקווה (כנסיית הקבר)',
+    ar: 'شمعة الرجاء (Holy Sepulchre)',
+    en: 'Candle of Hope (Holy Sepulchre)',
+  },
+};
+
+const CERTIFICATE_COPY = {
+  title: {
+    he: 'תעודת שומרי החוסן והאחדות',
+    ar: 'شهادة حراس الصمود والوحدة',
+    en: 'Certificate of Resilience & Unity Keepers',
+  },
+  subtitle: {
+    he: 'הושלמו שלוש התחנות בירושלים בעברית, ערבית ואנגלית',
+    ar: 'تم إكمال المحطات الثلاث في القدس بالعربية والعبرية والإنجليزية',
+    en: 'All three stations in Jerusalem completed in Hebrew, Arabic, and English',
+  },
+  holderPlaceholder: {
+    he: 'שם הקבוצה / הכיתה / המשתתפים',
+    ar: 'اسم المجموعة / الصف / المشاركين',
+    en: 'Group / Class / Participants Name',
+  },
+  printBtn: {
+    he: 'הדפסה / שמירת PDF',
+    ar: 'طباعة / حفظ PDF',
+    en: 'Print / Save PDF',
+  },
+  resetBtn: {
+    he: 'התחלת מסע חדש',
+    ar: 'بدء مسار جديد',
+    en: 'Start New Journey',
+  },
+  closeBtn: {
+    he: 'סגירה',
+    ar: 'إغلاق',
+    en: 'Close',
+  },
+  lockedMessage: {
+    he: 'יש להשלים את כל 3 התחנות כדי להנפיק את התעודה המשותפת.',
+    ar: 'يجب إكمال المحطات الثلاث لإصدار الشهادة المشتركة.',
+    en: 'Complete all 3 stations to issue the shared certificate.',
+  },
+};
+
+export const IntegrationGateModal: React.FC<IntegrationGateModalProps> = ({
+  isOpen,
+  session,
+  stations,
+  onClose,
+  onResetSession,
+}) => {
+  const [keeperName, setKeeperName] = useState('');
+
+  if (!isOpen) return null;
+
+  const { language, collectedTokens, integrationGateUnlocked, journalEntries } =
+    session;
+  const dir = LANGUAGE_DIRECTION[language];
+
+  const handlePrint = () => {
+    if (typeof window !== 'undefined') {
+      window.print();
+    }
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={CERTIFICATE_COPY.title[language]}
+      dir={dir}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm print:static print:bg-white print:p-0"
+    >
+      <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border-2 border-amber-500/70 bg-stone-50 p-6 text-stone-900 shadow-2xl print:max-h-none print:border print:shadow-none">
+        <div className="flex items-start justify-between gap-4 print:hidden">
+          <div>
+            <h2 className="text-2xl font-bold">
+              {CERTIFICATE_COPY.title[language]}
+            </h2>
+            <p className="text-sm text-stone-600">
+              {CERTIFICATE_COPY.subtitle[language]}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-stone-300 px-3 py-1.5 text-sm font-medium hover:bg-stone-200"
+          >
+            {CERTIFICATE_COPY.closeBtn[language]}
+          </button>
+        </div>
+
+        <div className="mt-5 grid gap-3 sm:grid-cols-3">
+          {(['stone_of_unity', 'dome_of_light', 'candle_of_hope'] as UnityTokenId[]).map(
+            (tokenId) => {
+              const unlocked = collectedTokens.includes(tokenId);
+              return (
+                <div
+                  key={tokenId}
+                  className={`rounded-xl border p-3 text-center text-sm font-semibold ${
+                    unlocked
+                      ? 'border-amber-500 bg-amber-50 text-stone-900'
+                      : 'border-dashed border-stone-300 bg-stone-100 text-stone-400'
+                  }`}
+                >
+                  <div>{unlocked ? '✦' : '○'}</div>
+                  <div className="mt-1">{TOKEN_LABELS[tokenId][language]}</div>
+                </div>
+              );
+            }
+          )}
+        </div>
+
+        {!integrationGateUnlocked ? (
+          <div className="mt-6 rounded-xl border border-stone-300 bg-white p-5 text-center text-sm text-stone-700">
+            {CERTIFICATE_COPY.lockedMessage[language]}
+          </div>
+        ) : (
+          <section className="mt-6 rounded-2xl border border-amber-400/80 bg-white p-6">
+            <div className="print:hidden">
+              <label
+                htmlFor="keeper-name-input"
+                className="block text-xs font-semibold text-stone-600"
+              >
+                {CERTIFICATE_COPY.holderPlaceholder[language]}
+              </label>
+              <input
+                id="keeper-name-input"
+                type="text"
+                value={keeperName}
+                onChange={(e) => setKeeperName(e.target.value)}
+                placeholder={CERTIFICATE_COPY.holderPlaceholder[language]}
+                className="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm focus:border-amber-600 focus:outline-none"
+              />
+            </div>
+
+            {keeperName.trim() && (
+              <p className="mt-4 text-center text-xl font-bold text-stone-900">
+                {keeperName.trim()}
+              </p>
+            )}
+
+            <div className="mt-5 grid gap-3 border-y border-stone-200 py-4 text-sm">
+              {stations.map((st) => (
+                <div key={st.id} className="space-y-0.5">
+                  <div className="font-semibold text-stone-800">
+                    {st.title.he} · {st.title.ar} · {st.title.en}
+                  </div>
+                  <div dir="rtl" className="text-stone-700">
+                    „{st.unityQuote.he}“
+                  </div>
+                  <div dir="rtl" className="text-stone-700">
+                    „{st.unityQuote.ar}“
+                  </div>
+                  <div dir="ltr" className="text-stone-700">
+                    “{st.unityQuote.en}”
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {journalEntries.length > 0 && (
+              <div className="mt-4">
+                <h3 className="text-sm font-bold text-stone-800">
+                  {language === 'ar'
+                    ? 'تأملات محفوظة'
+                    : language === 'en'
+                    ? 'Saved Reflections'
+                    : 'רפלקציות שנשמרו'}
+                </h3>
+                <ul className="mt-2 list-disc space-y-1 ps-5 text-xs text-stone-700">
+                  {journalEntries.map((entry, idx) => (
+                    <li key={`${entry.timestamp}-${idx}`}>
+                      <span className="font-semibold">[{entry.language.toUpperCase()}]</span>{' '}
+                      {entry.text}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+        )}
+
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
+          <button
+            type="button"
+            onClick={onResetSession}
+            className="rounded-xl border border-stone-300 px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-200"
+          >
+            {CERTIFICATE_COPY.resetBtn[language]}
+          </button>
+
+          <button
+            type="button"
+            onClick={handlePrint}
+            disabled={!integrationGateUnlocked}
+            className="rounded-xl bg-amber-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {CERTIFICATE_COPY.printBtn[language]}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

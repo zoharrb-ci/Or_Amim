@@ -1,11 +1,32 @@
-<div align="center">
+# חושן־חוסן: שלוש תחנות של אחדות · حوشن־حوسن · Hoshen-Hosen
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+חוויה חינוכית תלת־ממדית (`React + TypeScript + Vite + Three.js`) תלת־לשונית (**עברית / العربية / English**) ורב־גילאית (**צעירים 7–11** ו**נוער ומבוגרים 12+**) המפגישה שלוש מסורות בירושלים סביב מסר אחדות משותף.
 
-  <h1>Built with AI Studio</h2>
+## שלוש התחנות ומפתחות האחדות
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+| # | תחנה | מפתח האחדות | מיקום במרחב התלת־ממדי |
+| --- | --- | --- | --- |
+| 1 | בית המקדש (הר הבית) · الهيكل · The Temple | אבן האחדות (`stone_of_unity`) | `[-18, 0, -10]` |
+| 2 | כיפת הסלע · قبة الصخرة · Dome of the Rock | כיפת האור (`dome_of_light`) | `[0, 0, -16]` |
+| 3 | כנסיית הקבר · كنيسة القيامة · Church of the Holy Sepulchre | נר התקווה (`candle_of_hope`) | `[18, 0, -10]` |
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+לאחר השלמת שלוש התחנות ואיסוף שלושת המפתחות נפתח **שער האחדות המשותף** (`IntegrationGateModal`) להנפקת **תעודת שומרי החוסן והאחדות** התלת־לשונית להדפסה או שמירה כ־PDF.
 
-</div>
+## פקודות פיתוח ובדיקה
+
+```bash
+npm install
+npm run dev        # הרצת שרת פיתוח מקומי (פורט 3000)
+npm run lint       # בדיקת טיפוסים (tsc --noEmit)
+npm test           # הרצת בדיקות התקדמות (Vitest)
+npm run test:unit  # הרצת בדיקות יחידה נוספות
+npm run build      # בניית גרסת פרודקשן ל־dist/
+```
+
+## פריסה ל־GitHub Pages
+
+הפרויקט כולל תהליך CI/CD מוכן ב־`.github/workflows/deploy.yml` המריץ אוטומטית בדיקת טיפוסים (`npm run lint`), בדיקות (`npm test`) ובנייה (`npm run build`) ומפרסם את תיקיית `dist/` ל־GitHub Pages עם `base: './'` וקובץ `.nojekyll`.
+
+1. העלו את המאגר ל־GitHub (`main` או `master`).
+2. היכנסו ל־**Settings → Pages** ובחרו **Source: GitHub Actions**.
+3. בכל דחיפה ל־`main` תתבצע בדיקה ופריסה אוטומטית.
