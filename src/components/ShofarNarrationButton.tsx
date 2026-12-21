@@ -1,20 +1,35 @@
 import { Loader2, Square } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { prophetVoice, type VoiceState } from '../audio/prophetVoice';
+import type { LanguageCode } from '../types';
 import { ShofarIcon } from './ShofarIcon';
 
 interface ShofarNarrationButtonProps {
   id: string;
   text: string;
   label?: string;
+  language?: LanguageCode;
   compact?: boolean;
   className?: string;
 }
+
+const STOP_LABEL: Record<LanguageCode, string> = {
+  he: 'עֲצֹר',
+  ar: 'إيقاف',
+  en: 'Stop',
+};
+
+const LOADING_LABEL: Record<LanguageCode, string> = {
+  he: 'טוֹעֵן...',
+  ar: 'جارٍ التحميل...',
+  en: 'Loading...',
+};
 
 export function ShofarNarrationButton({
   id,
   text,
   label = 'הַקְרָאָה',
+  language = 'he',
   compact = false,
   className = '',
 }: ShofarNarrationButtonProps) {
@@ -28,10 +43,10 @@ export function ShofarNarrationButton({
   return (
     <button
       type="button"
-      onClick={() => void prophetVoice.toggle(id, text)}
-      aria-label={isPlaying ? 'עֲצִירַת הַקְרָאַת הַנָּבִיא' : `שׁוֹפָר — הַקְרָאַת הַנָּבִיא: ${label}`}
+      onClick={() => void prophetVoice.toggle(id, text, { language })}
+      aria-label={isPlaying ? STOP_LABEL[language] : label}
       aria-pressed={isPlaying}
-      title={isPlaying ? 'עצירת ההקראה' : 'האזנה בקולו הרך של הנביא'}
+      title={isPlaying ? STOP_LABEL[language] : label}
       className={`inline-flex items-center gap-1.5 rounded-xl border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
         compact ? 'px-2.5 py-1.5 text-xs' : 'px-3.5 py-2 text-xs sm:text-sm font-semibold'
       } ${
@@ -49,7 +64,7 @@ export function ShofarNarrationButton({
       ) : (
         <ShofarIcon className="w-4 h-4 shrink-0" />
       )}
-      <span>{isPlaying ? 'עֲצֹר' : isLoading ? 'טוֹעֵן...' : label}</span>
+      <span>{isPlaying ? STOP_LABEL[language] : isLoading ? LOADING_LABEL[language] : label}</span>
     </button>
   );
 }

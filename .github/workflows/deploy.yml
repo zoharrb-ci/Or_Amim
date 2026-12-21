@@ -38,6 +38,9 @@ jobs:
       - name: Run progression tests
         run: npm test
 
+      - name: Run unit tests
+        run: npm run test:unit
+
       - name: Build
         run: npm run build
 

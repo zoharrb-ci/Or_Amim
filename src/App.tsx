@@ -1000,6 +1000,7 @@ function InnerApp() {
 
       {activeModal === 'guide' && (
         <GuideModal
+          language={language}
           initialTab={guideTab}
           inWorld={started || hasEnteredWorld}
           onReturnToFramingStory={handleReturnToFramingStory}

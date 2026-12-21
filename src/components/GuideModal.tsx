@@ -4,10 +4,12 @@ import {
   ChevronDown,
   ChevronUp,
   Compass,
+  Globe,
   GraduationCap,
   Home,
   Info,
   KeyRound,
+  MapPin,
   RotateCcw,
   UserRound,
   X,
@@ -15,17 +17,16 @@ import {
 import { useEffect, useState } from 'react';
 import { prophetVoice } from '../audio/prophetVoice';
 import {
-  STUDENT_GUIDE_CARDS,
-  STUDENT_GUIDE_INTRO,
+  LOCALIZED_GUIDES,
   TEACHER_ANSWER_KEY,
   TEACHER_FRAMING_STORY,
-  TEACHER_GUIDE_INTRO,
-  TEACHER_GUIDE_SECTIONS,
   type GuideTab,
 } from '../data/guides';
+import type { LanguageCode } from '../types';
 import { ShofarNarrationButton } from './ShofarNarrationButton';
 
 interface GuideModalProps {
+  language?: LanguageCode;
   initialTab?: GuideTab;
   inWorld: boolean;
   onReturnToFramingStory: () => void;
@@ -35,7 +36,14 @@ interface GuideModalProps {
   onClose: () => void;
 }
 
+const LANG_OPTIONS: Array<{ code: LanguageCode; label: string }> = [
+  { code: 'he', label: 'עברית' },
+  { code: 'ar', label: 'العربية' },
+  { code: 'en', label: 'English' },
+];
+
 export function GuideModal({
+  language = 'he',
   initialTab = 'student',
   inWorld,
   onReturnToFramingStory,
@@ -45,6 +53,7 @@ export function GuideModal({
   onClose,
 }: GuideModalProps) {
   const [activeTab, setActiveTab] = useState<GuideTab>(initialTab);
+  const [guideLang, setGuideLang] = useState<LanguageCode>(language);
   const [showAnswerKey, setShowAnswerKey] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -53,14 +62,29 @@ export function GuideModal({
   }, [initialTab]);
 
   useEffect(() => {
+    setGuideLang(language);
+  }, [language]);
+
+  useEffect(() => {
     return () => {
       prophetVoice.stop();
     };
   }, []);
 
+  const bundle = LOCALIZED_GUIDES[guideLang];
+  const { labels } = bundle;
+  const isRtl = guideLang !== 'en';
+  const dir = isRtl ? 'rtl' : 'ltr';
+  const textAlign = isRtl ? 'text-right' : 'text-left';
+
   const handleTabSwitch = (next: GuideTab) => {
     prophetVoice.stop();
     setActiveTab(next);
+  };
+
+  const handleLangSwitch = (next: LanguageCode) => {
+    prophetVoice.stop();
+    setGuideLang(next);
   };
 
   const handleClose = () => {
@@ -72,10 +96,13 @@ export function GuideModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="מַדְרִיךְ לַתַּלְמִיד וְלַמּוֹרֶה"
+      aria-label={labels.dialogAriaLabel}
+      dir={dir}
       className="no-print fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#070c16]/80"
     >
-      <div className="hud-surface-strong max-w-4xl w-full rounded-2xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden text-right border border-white/15">
+      <div
+        className={`hud-surface-strong max-w-4xl w-full rounded-2xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden border border-white/15 ${textAlign}`}
+      >
         {/* Header */}
         <div className="flex items-start justify-between gap-4 px-5 sm:px-6 py-4 border-b hairline-divider">
           <div className="flex items-start gap-3">
@@ -87,28 +114,32 @@ export function GuideModal({
             </span>
             <div className="space-y-1">
               <p className="text-xs text-sky-300">
-                {activeTab === 'student' ? STUDENT_GUIDE_INTRO.subtitle : TEACHER_GUIDE_INTRO.subtitle}
+                {activeTab === 'student'
+                  ? bundle.studentIntro.subtitle
+                  : bundle.teacherIntro.subtitle}
               </p>
               <h2 className="font-display text-xl sm:text-2xl font-bold text-[#f8f3e8] leading-snug">
-                {activeTab === 'student' ? STUDENT_GUIDE_INTRO.title : TEACHER_GUIDE_INTRO.title}
+                {activeTab === 'student'
+                  ? bundle.studentIntro.title
+                  : bundle.teacherIntro.title}
               </h2>
             </div>
           </div>
           <button
             type="button"
             onClick={handleClose}
-            aria-label="סגירת המדריך"
+            aria-label={labels.closeAriaLabel}
             className="p-2 rounded-lg text-stone-400 hover:text-white hover:bg-white/10 cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Segmented Student / Teacher Tabs */}
+        {/* Segmented Student / Teacher Tabs + Quick Language Switch */}
         <div
           className="flex flex-wrap items-center justify-between gap-2 px-5 sm:px-6 py-3 border-b hairline-divider bg-slate-950/45"
           role="tablist"
-          aria-label="בְּחִירַת מַדְרִיךְ"
+          aria-label={labels.tabListAriaLabel}
         >
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -123,7 +154,7 @@ export function GuideModal({
               }`}
             >
               <UserRound className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>מַדְרִיךְ לַתַּלְמִיד</span>
+              <span>{labels.studentTab}</span>
             </button>
             <button
               type="button"
@@ -137,22 +168,71 @@ export function GuideModal({
               }`}
             >
               <GraduationCap className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>מַדְרִיךְ לַמּוֹרֶה</span>
+              <span>{labels.teacherTab}</span>
             </button>
           </div>
-          <span className="text-[11px] text-stone-400 hidden sm:inline">
-            מְנֻקָּד מָלֵא · עִם הַקְרָאָה קוֹלִית בְּשׁוֹפָר
-          </span>
+
+          <div className="flex items-center gap-1.5">
+            <Globe className="w-3.5 h-3.5 text-stone-400 shrink-0" aria-hidden="true" />
+            {LANG_OPTIONS.map((opt) => (
+              <button
+                key={opt.code}
+                type="button"
+                onClick={() => handleLangSwitch(opt.code)}
+                aria-pressed={guideLang === opt.code}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                  guideLang === opt.code
+                    ? 'bg-white/20 text-white border border-white/35'
+                    : 'bg-slate-900/60 text-stone-300 hover:bg-slate-800 border hairline-divider'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Scrollable Body */}
         <div className="flex-1 overflow-y-auto subtle-scroll p-5 sm:p-6 space-y-5">
+          {/* Shared 4-Sanctuary Quick Map Summary */}
+          <section className="rounded-2xl bg-slate-900/65 border hairline-divider p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <p className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{labels.sanctuarySummaryTitle}</span>
+              </p>
+              <span className="text-[11px] text-stone-400">{labels.headerNote}</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              {labels.sanctuarySummaryItems.map((item) => (
+                <div
+                  key={item.order}
+                  className="rounded-xl bg-slate-950/75 border p-3 space-y-1"
+                  style={{ borderColor: `${item.accentHex}66` }}
+                >
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
+                    <span style={{ color: item.accentHex }}>{item.direction}</span>
+                    <span className="text-stone-400">#{item.order}</span>
+                  </div>
+                  <div className="text-xs sm:text-sm font-bold text-[#f8f3e8] leading-snug">
+                    {item.name}
+                  </div>
+                  <div className="text-[11px] text-stone-300">{item.keyName}</div>
+                </div>
+              ))}
+            </div>
+          </section>
+
           {activeTab === 'student' ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {STUDENT_GUIDE_CARDS.map((card) => (
+              {bundle.studentCards.map((card, idx) => (
                 <article
                   key={card.id}
-                  className="rounded-2xl bg-slate-900/75 border hairline-divider p-4 sm:p-5 flex flex-col justify-between gap-3"
+                  className={`rounded-2xl bg-slate-900/75 border hairline-divider p-4 sm:p-5 flex flex-col justify-between gap-3 ${
+                    idx === bundle.studentCards.length - 1 && bundle.studentCards.length % 2 === 1
+                      ? 'md:col-span-2'
+                      : ''
+                  }`}
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
@@ -163,9 +243,10 @@ export function GuideModal({
                         {card.stepNumber}
                       </span>
                       <ShofarNarrationButton
-                        id={`guide_${card.id}`}
+                        id={`guide_${guideLang}_${card.id}`}
                         text={card.narrationText}
-                        label="שְׁמַע"
+                        label={labels.listenLabel}
+                        language={guideLang}
                         compact
                       />
                     </div>
@@ -188,52 +269,56 @@ export function GuideModal({
                   <div className="space-y-1">
                     <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300">
                       <BookOpen className="w-4 h-4" aria-hidden="true" />
-                      <span>סִפּוּר הַמִּסְגֶּרֶת לַכִּתָּה</span>
+                      <span>{labels.framingBadge}</span>
                     </div>
                     <h3 className="font-display text-xl font-bold text-[#f8f3e8]">
-                      {TEACHER_FRAMING_STORY.heading}
+                      {bundle.framingHeading}
                     </h3>
                   </div>
                   <ShofarNarrationButton
                     id="teacher_framing_story_full"
                     text={TEACHER_FRAMING_STORY.fullNarrationText}
-                    label="הַשְׁמַע אֶת כָּל הַסִּפּוּר"
+                    label={labels.listenFullStoryLabel}
+                    language="he"
                     compact
                   />
                 </div>
 
                 <p className="text-sm text-stone-200 leading-relaxed">
-                  {TEACHER_FRAMING_STORY.openingNote}
+                  {bundle.framingOpeningNote}
                 </p>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {TEACHER_FRAMING_STORY.cards.map((card, idx) => (
-                    <div
-                      key={card.id}
-                      className="rounded-xl bg-slate-950/75 border hairline-divider p-3.5 space-y-1.5"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-bold text-amber-300">
-                          חֵלֶק {idx + 1} · {card.title}
-                        </span>
-                        <ShofarNarrationButton
-                          id={`teacher_welcome_${card.id}`}
-                          text={card.narrationText}
-                          label="שְׁמַע"
-                          compact
-                        />
+                {guideLang === 'he' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {TEACHER_FRAMING_STORY.cards.map((card, idx) => (
+                      <div
+                        key={card.id}
+                        className="rounded-xl bg-slate-950/75 border hairline-divider p-3.5 space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold text-amber-300">
+                            {labels.framingPartLabel} {idx + 1} · {card.title}
+                          </span>
+                          <ShofarNarrationButton
+                            id={`teacher_welcome_${card.id}`}
+                            text={card.narrationText}
+                            label={labels.listenLabel}
+                            language="he"
+                            compact
+                          />
+                        </div>
+                        <p className="text-xs sm:text-sm text-stone-100 leading-relaxed">
+                          {card.text}
+                        </p>
                       </div>
-                      <p className="text-xs sm:text-sm text-stone-100 leading-relaxed">
-                        {card.text}
-                      </p>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </section>
 
               {/* Pedagogical Guide Sections */}
               <div className="space-y-4">
-                {TEACHER_GUIDE_SECTIONS.map((section) => (
+                {bundle.teacherSections.map((section) => (
                   <section
                     key={section.id}
                     className="rounded-2xl bg-slate-900/75 border hairline-divider p-4 sm:p-5 space-y-3"
@@ -246,13 +331,18 @@ export function GuideModal({
                         </h3>
                       </div>
                       <ShofarNarrationButton
-                        id={`guide_${section.id}`}
+                        id={`guide_${guideLang}_${section.id}`}
                         text={section.narrationText}
-                        label="שְׁמַע"
+                        label={labels.listenLabel}
+                        language={guideLang}
                         compact
                       />
                     </div>
-                    <ul className="space-y-2 text-sm text-stone-200 leading-relaxed list-disc pr-5">
+                    <ul
+                      className={`space-y-2 text-sm text-stone-200 leading-relaxed list-disc ${
+                        isRtl ? 'pr-5' : 'pl-5'
+                      }`}
+                    >
                       {section.bullets.map((bullet, i) => (
                         <li key={i}>{bullet}</li>
                       ))}
@@ -266,11 +356,11 @@ export function GuideModal({
                 <button
                   type="button"
                   onClick={() => setShowAnswerKey((v) => !v)}
-                  className="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 text-right hover:bg-white/5 transition-colors cursor-pointer"
+                  className={`w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 hover:bg-white/5 transition-colors cursor-pointer ${textAlign}`}
                 >
                   <span className="inline-flex items-center gap-2 text-sm font-bold text-sky-200">
-                    <KeyRound className="w-4 h-4 text-amber-300" aria-hidden="true" />
-                    <span>מַפְתֵּחַ הַצֹּפֶן וְהַטַּבָּעוֹת לַמּוֹרֶה (מוּסְתָּר מֵהַתַּלְמִידִים)</span>
+                    <KeyRound className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
+                    <span>{labels.answerKeyToggle}</span>
                   </span>
                   {showAnswerKey ? (
                     <ChevronUp className="w-4 h-4 text-stone-300 shrink-0" aria-hidden="true" />
@@ -288,7 +378,9 @@ export function GuideModal({
                           style={{ borderColor: `${ring.hex}66` }}
                         >
                           <div className="flex items-center justify-between text-xs font-bold">
-                            <span style={{ color: ring.hex }}>שַׁעַר {ring.order}</span>
+                            <span style={{ color: ring.hex }}>
+                              {labels.ringOrderPrefix} {ring.order}
+                            </span>
                             <span className="px-2 py-0.5 rounded-md bg-white/10 text-[#f8f3e8] font-extrabold">
                               {ring.codeChar}
                             </span>
@@ -298,12 +390,12 @@ export function GuideModal({
                       ))}
                     </div>
                     <p className="text-xs sm:text-sm text-amber-200 leading-relaxed">
-                      צֹפֶן שַׁעַר הַסִּיּוּם:{' '}
+                      {labels.cipherPrefix}{' '}
                       <strong className="font-extrabold tracking-widest bg-amber-500/20 border border-amber-400/40 px-2.5 py-0.5 rounded-lg text-amber-100">
                         {TEACHER_ANSWER_KEY.cipher}
                       </strong>
                       {' · '}
-                      {TEACHER_ANSWER_KEY.note}
+                      {bundle.answerKeyNote}
                     </p>
                   </div>
                 )}
@@ -315,11 +407,9 @@ export function GuideModal({
                   <div className="space-y-0.5">
                     <p className="text-sm font-bold text-emerald-200 flex items-center gap-2">
                       <BarChart3 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      <span>מדדי שימוש פדגוגיים אנונימיים (ללא פרטים מזהים)</span>
+                      <span>{labels.adminTitle}</span>
                     </p>
-                    <p className="text-xs text-stone-300">
-                      התפלגות שפות, שכבות גיל, זמני שהייה בתחנות, בדיקות כבוד (RespectCheck) וסיורים שנשמרו.
-                    </p>
+                    <p className="text-xs text-stone-300">{labels.adminDesc}</p>
                   </div>
                   <button
                     type="button"
@@ -330,7 +420,7 @@ export function GuideModal({
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <BarChart3 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>למדדי השימוש האנונימיים</span>
+                    <span>{labels.adminCta}</span>
                   </button>
                 </section>
               )}
@@ -350,7 +440,7 @@ export function GuideModal({
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
             >
               <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>חֲזָרָה לְסִפּוּר הַמִּסְגֶּרֶת</span>
+              <span>{labels.backToStory}</span>
             </button>
 
             <button
@@ -362,7 +452,7 @@ export function GuideModal({
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-100 text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
             >
               <Home className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>חֲזָרָה לַכְּנִיסָה</span>
+              <span>{labels.backToEntrance}</span>
             </button>
 
             {inWorld && !confirmReset && (
@@ -372,13 +462,13 @@ export function GuideModal({
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border hairline-divider text-stone-300 hover:text-rose-200 hover:border-rose-400/40 hover:bg-rose-500/10 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
               >
                 <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>הַתְחָלָה מֵחָדָשׁ</span>
+                <span>{labels.resetLabel}</span>
               </button>
             )}
 
             {inWorld && confirmReset && (
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-rose-500/15 border border-rose-400/40 text-xs">
-                <span className="text-rose-200 font-semibold">לְאַפֵּס הַכֹּל?</span>
+                <span className="text-rose-200 font-semibold">{labels.resetConfirm}</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -388,14 +478,14 @@ export function GuideModal({
                   }}
                   className="px-2.5 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-white font-bold cursor-pointer"
                 >
-                  כֵּן, מֵחָדָשׁ
+                  {labels.resetYes}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmReset(false)}
                   className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-stone-200 cursor-pointer"
                 >
-                  בִּטּוּל
+                  {labels.resetCancel}
                 </button>
               </div>
             )}
@@ -407,7 +497,7 @@ export function GuideModal({
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border hairline-divider hover:bg-white/10 text-stone-200 text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
           >
             <Compass className="w-4 h-4 text-amber-300" aria-hidden="true" />
-            <span>הַמְשֵׁךְ</span>
+            <span>{labels.continueLabel}</span>
           </button>
         </div>
       </div>
