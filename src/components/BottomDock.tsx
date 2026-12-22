@@ -13,6 +13,7 @@ import {
   ListChecks,
   MessageSquare,
   RotateCcw,
+  SlidersHorizontal,
   Sparkles,
   Sun,
   Users,
@@ -44,6 +45,7 @@ interface BottomDockProps {
   onToggleReducedMotion?: () => void;
   onOpenHall?: () => void;
   onOpenAdmin?: () => void;
+  onOpenBackOffice?: () => void;
   onOpenRiddles: () => void;
   onOpenCharacters: () => void;
   onOpenDialogue: () => void;
@@ -87,6 +89,7 @@ export function BottomDock({
   onToggleReducedMotion,
   onOpenHall,
   onOpenAdmin,
+  onOpenBackOffice,
   onOpenRiddles,
   onOpenCharacters,
   onOpenDialogue,
@@ -347,6 +350,24 @@ export function BottomDock({
             >
               <BarChart3 className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
               <span className="hidden xl:inline">{UI_TRANSLATIONS.adminButton[language]}</span>
+            </button>
+          )}
+
+          {!isJunior && onOpenBackOffice && (
+            <button
+              type="button"
+              onClick={onOpenBackOffice}
+              title="Back Office"
+              className="flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-semibold text-amber-200 border border-amber-400/30 bg-amber-500/10 hover:bg-amber-500/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
+              <span className="hidden xl:inline">
+                {language === 'ar'
+                  ? 'لوحة الإدارة'
+                  : language === 'en'
+                    ? 'Back Office'
+                    : 'ניהול תוכן'}
+              </span>
             </button>
           )}
         </div>

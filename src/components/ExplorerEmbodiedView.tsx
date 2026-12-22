@@ -1,15 +1,14 @@
 import { CheckCircle2, Circle, Compass, HeartHandshake, ScrollText, ShieldCheck, Wind } from 'lucide-react';
 import { useState } from 'react';
 import {
-  EXTENDED_LEARNING_MISSIONS,
   loadEmbodiedProgress,
   pickSomaticAgeText,
   saveEmbodiedProgress,
-  SOMATIC_CONCEPTS,
   type ExtendedLearningMission,
   type SomaticConceptItem,
 } from '../data/embodiedMatrix';
 import type { CommunityFilterValue, PlaceId, UniversalIdeaId } from '../data/contentMatrixTypes';
+import { useLiveContent } from '../hooks/LiveContentContext';
 import { useReadingSupport } from '../hooks/ReadingSupportContext';
 import type { AgeTier, CommunityId, LanguageCode } from '../types';
 import { ShofarNarrationButton } from './ShofarNarrationButton';
@@ -31,14 +30,14 @@ interface ExplorerEmbodiedViewProps {
 
 const COPY = {
   bannerTitle: {
-    he: 'למידה מעוגנת גוף — בקצב שלך, ללא לחץ וללא פסילות',
-    ar: 'التعلّم الجسدي — بوتيرتك، دون ضغط ودون أخطاء',
-    en: 'Embodied Learning — At Your Own Pace, No Pressure',
+    he: 'רגעי נשימה, הקשבה ושקט — בקצב שלכם',
+    ar: 'لحظات تنفس وإصغاء وهدوء — بوتيرتكم',
+    en: 'Moments of Breath, Listening & Calm — At Your Own Pace',
   },
   bannerBody: {
-    he: 'המטרה כפולה: להכיר את המסורת בחיבור הערכי והדיאלוגי, ולחוש אותה דרך הגוף (האטה, קרקוע, התכווננות וגבולות). כל צעד שתבחרו נספר כהתקדמות.',
-    ar: 'الهدف مزدوج: فهم التراث عبر القيم والحوار، وتجسيده بهدوء عبر التنفس والتجذّر والحدود المحترمة. كل خطوة تُحتسب كتقدّم.',
-    en: 'Dual goal: understand traditions through unifying values and dialogue, and anchor them gently through the body. Every step you choose counts.',
+    he: 'עצרו לרגע, נשמו עמוק ונסו תרגילים קצרים בגוף שעוזרים להקשיב לעצמנו ולאחרים. אין פסילות — כל צעד שתבחרו נספר.',
+    ar: 'توقفوا للحظة، تنفسوا بهدوء وجرّبوا تمارين قصيرة تساعدنا على الإصغاء لأنفسنا وللآخرين. كل خطوة تختارونها تُحتسب.',
+    en: 'Pause for a moment, take a calm breath, and try short exercises that help us listen to ourselves and to others. Every step you choose counts.',
   },
   progressLabel: {
     he: 'צעדים שנוסו',
@@ -46,29 +45,29 @@ const COPY = {
     en: 'Steps explored',
   },
   missionsHeading: {
-    he: '4 משימות הלמידה המורחבות (לבחירה)',
-    ar: 'مهام التعلّم الأربع الموسّعة (اختيارية)',
-    en: '4 Extended Learning Missions (Opt-In)',
+    he: '4 משימות חקר לבחירה',
+    ar: '4 مهام استكشاف اختيارية',
+    en: '4 Exploration Missions (Your Choice)',
   },
   conceptsHeading: {
-    he: '8 מושגי גוף ותרגול מדורג (רמות 1–3)',
-    ar: '8 مفاهيم جسدية بتدرّج اختياري (مستويات 1–3)',
-    en: '8 Somatic Concepts — Graduated Opt-In (Levels 1–3)',
+    he: '8 תרגילי גוף והקשבה',
+    ar: '8 تمارين للهدوء والإصغاء',
+    en: '8 Calm & Listening Practices',
   },
-  bodyCueLabel: { he: 'סימן בגוף', ar: 'إشارة في الجسد', en: 'Body Cue' },
-  socialLabel: { he: 'קשר חברתי־ערכי', ar: 'صلة اجتماعية وقيمية', en: 'Social & Value Link' },
+  bodyCueLabel: { he: 'מה מרגישים בגוף', ar: 'ما نشعر به في الجسد', en: 'Notice in Your Body' },
+  socialLabel: { he: 'איך זה עוזר לנו יחד', ar: 'كيف يساعدنا معاً', en: 'How It Helps Together' },
   activityLabel: { he: 'פעילות קצרה', ar: 'نشاط قصير', en: 'Short Practice' },
-  levelPrefix: { he: 'רמה', ar: 'مستوى', en: 'Level' },
+  levelPrefix: { he: 'שלב', ar: 'خطوة', en: 'Step' },
   done: { he: 'נוסה ✓', ar: 'تمت التجربة ✓', en: 'Tried ✓' },
   listen: { he: 'הקראה', ar: 'استماع', en: 'Listen' },
-  openTimeline: { he: 'פתח את גלילת הזמן', ar: 'افتح لفافة الزمن', en: 'Open Timeline Scroll' },
-  openHall: { he: 'מעבדת כבוד בהיכל', ar: 'افتح القاعة', en: 'Open Hall Lab' },
-  openConcepts: { he: 'גלול למושגי הגוף', ar: 'انتقل للمفاهيم الجسدية', en: 'Jump to Body Cards' },
-  openSeed: { he: 'שמור זרע לתעודה', ar: 'افتح اليومية', en: 'Open Journal Seed' },
+  openTimeline: { he: 'פתח את גלילת הזמן', ar: 'افتح لفافة الزمن', en: 'Open Scroll of Time' },
+  openHall: { he: 'היכנס להיכל העדות', ar: 'ادخل قاعة الطوائف', en: 'Enter the Hall' },
+  openConcepts: { he: 'גלול לתרגילים', ar: 'انتقل للتمارين', en: 'Jump to Practices' },
+  openSeed: { he: 'שמור משפט ליומן', ar: 'احفظ جملة لليومية', en: 'Save a Line to Journal' },
   emptyConcepts: {
-    he: 'אין כרטיסי גוף המתאימים לסינון הנוכחי — לחצו על „הכל” לצפייה בכל 8 המושגים.',
-    ar: 'لا توجد بطاقات مطابقة للتصفية — اضغطوا «الكل» لعرض جميع المفاهيم الثمانية.',
-    en: 'No somatic cards match the current filter — select All to view all 8 concepts.',
+    he: 'אין כרטיסים המתאימים לסינון הנוכחי — לחצו על „הכל” כדי לראות את כולם.',
+    ar: 'لا توجد بطاقات مطابقة للتصفية — اضغطوا «الكل» لعرض الجميع.',
+    en: 'No cards match this filter — select All to view every practice.',
   },
 };
 
@@ -86,6 +85,7 @@ export function ExplorerEmbodiedView({
   onOpenJournalOrGate,
 }: ExplorerEmbodiedViewProps) {
   const [progress, setProgress] = useState<Record<string, boolean>>(() => loadEmbodiedProgress());
+  const { bundle } = useLiveContent();
   const { formatHebrew } = useReadingSupport();
   const fmt = (txt: string) => (language === 'he' ? formatHebrew(txt) : txt);
 
@@ -101,7 +101,7 @@ export function ExplorerEmbodiedView({
 
   const isJunior = ageTier === 'junior';
 
-  const matchingConcepts = SOMATIC_CONCEPTS.filter((c) => {
+  const matchingConcepts = bundle.somaticConcepts.filter((c) => {
     if (communityFilter !== 'all' && c.linkedCommunityId !== communityFilter) return false;
     if (ideaFilter !== 'all' && !c.linkedIdeas.includes(ideaFilter)) return false;
     if (placeFilter !== 'all' && c.linkedPlaceId !== placeFilter) return false;
@@ -109,8 +109,8 @@ export function ExplorerEmbodiedView({
   });
 
   const visibleMissions = isJunior
-    ? EXTENDED_LEARNING_MISSIONS.slice(0, 2)
-    : EXTENDED_LEARNING_MISSIONS;
+    ? bundle.extendedMissions.slice(0, 2)
+    : bundle.extendedMissions;
   const filteredConcepts =
     isJunior && matchingConcepts.length > 4
       ? matchingConcepts.slice(0, Math.ceil(matchingConcepts.length / 2))

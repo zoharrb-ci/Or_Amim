@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { prophetVoice } from './audio/prophetVoice';
 import { SpatialAudioEngine } from './audio/spatialAudio';
 import { AdminDashboardModal } from './components/AdminDashboardModal';
+import { BackOfficeModal } from './components/backoffice/BackOfficeModal';
 import { BottomDock } from './components/BottomDock';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { GuideCompanionModal } from './components/GuideCompanionModal';
@@ -32,6 +33,7 @@ import type { GuideTab } from './data/guides';
 import { VIRTUE_STATIONS } from './data/newContent';
 import { getNextThreeFaithsTarget } from './game/progression';
 import { pickNextProphetTip } from './game/prophetTips';
+import { LiveContentProvider } from './hooks/LiveContentContext';
 import { ReadingSupportProvider } from './hooks/ReadingSupportContext';
 import { useThreeFaithsSession } from './hooks/useThreeFaithsSession';
 import { applyNiqqudMode } from './i18n/hebrewNiqqud';
@@ -431,6 +433,33 @@ function InnerApp() {
     }
   }, []);
 
+  // Support #backoffice URL hash for direct access to the international Back Office CMS
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncHash = () => {
+      if (window.location.hash.toLowerCase() === '#backoffice') {
+        setComicTipIndex(null);
+        setActiveModal('backoffice');
+      }
+    };
+    syncHash();
+    window.addEventListener('hashchange', syncHash);
+    return () => window.removeEventListener('hashchange', syncHash);
+  }, []);
+
+  const handleOpenBackOffice = useCallback(() => {
+    prophetVoice.stop();
+    setComicTipIndex(null);
+    setActiveModal('backoffice');
+  }, []);
+
+  const handleCloseBackOffice = useCallback(() => {
+    setActiveModal(null);
+    if (typeof window !== 'undefined' && window.location.hash.toLowerCase() === '#backoffice') {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  }, []);
+
   // Stop voice narration whenever closing modals
   useEffect(() => {
     if (activeModal === null) {
@@ -748,6 +777,7 @@ function InnerApp() {
       }
       if (e.code === 'Escape') {
         if (zoomedSource) setZoomedSource(null);
+        else if (activeModal === 'backoffice') handleCloseBackOffice();
         else if (activeModal) setActiveModal(null);
         return;
       }
@@ -786,7 +816,7 @@ function InnerApp() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeModal, handleCycleCamera, handleResetCamera, handleSkipIntroTour, handleStart, triggerNearby, zoomedSource]);
+  }, [activeModal, handleCloseBackOffice, handleCycleCamera, handleResetCamera, handleSkipIntroTour, handleStart, triggerNearby, zoomedSource]);
 
   const activeStation =
     activeStationId !== null
@@ -805,6 +835,7 @@ function InnerApp() {
     : nextGuidedTarget.prophetLine;
 
   return (
+    <LiveContentProvider coreLanguage={language} onCoreLanguageChange={setLanguage}>
     <ReadingSupportProvider
       language={language}
       ageTier={ageTier}
@@ -934,6 +965,8 @@ function InnerApp() {
             completedStations={session.completedStations}
             collectedTokens={session.collectedTokens}
             integrationGateUnlocked={canOpenIntegrationGate}
+            cameraMode={cameraMode}
+            onCycleCamera={handleCycleCamera}
             onLanguageChange={setLanguage}
             onAgeTierChange={setAgeTier}
             onOpenGate={tryOpenGate}
@@ -1034,6 +1067,7 @@ function InnerApp() {
               setComicTipIndex(null);
               setActiveModal('admin');
             }}
+            onOpenBackOffice={handleOpenBackOffice}
             onOpenRiddles={() => openExplorer('map')}
             onOpenCharacters={() => openExplorer('characters', { characterId: null })}
             onOpenDialogue={() => openExplorer('dialogue')}
@@ -1137,7 +1171,19 @@ function InnerApp() {
           telemetry={session.telemetry}
           selectedTourIds={session.selectedTourIds}
           onResetTelemetry={resetTelemetry}
+          onOpenBackOffice={handleOpenBackOffice}
           onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {/* International Back Office CMS & Multi-Role Editor Management */}
+      {activeModal === 'backoffice' && (
+        <BackOfficeModal
+          language={language}
+          telemetry={session.telemetry}
+          selectedTourIds={session.selectedTourIds}
+          onResetTelemetry={resetTelemetry}
+          onClose={handleCloseBackOffice}
         />
       )}
 
@@ -1257,6 +1303,7 @@ function InnerApp() {
       />
     </div>
     </ReadingSupportProvider>
+    </LiveContentProvider>
   );
 }
 

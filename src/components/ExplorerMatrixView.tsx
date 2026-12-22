@@ -27,11 +27,11 @@ interface ExplorerMatrixViewProps {
 
 const COPY = {
   intro: {
-    he: 'מטריצת תוכן גמישה הניתנת להרחבה ועדכון — כל פריט מקושר לעדה, לרעיון אוניברסלי ולמקום.',
-    ar: 'مصفوفة محتوى مرنة قابلة للتوسيع والتحديث — كل عنصر مرتبط بطائفة وفكرة إنسانية ومكان.',
-    en: 'Extensible content matrix — every item connects a community, universal idea, and place.',
+    he: 'כאן אפשר לראות יחד את כל המקורות, הדמויות, הכרטיסיות והמשימות — מסודרים לפי קהילה, ערך ומקום.',
+    ar: 'هنا يمكن رؤية كل المصادر والشخصيات والبطاقات والمهام معاً — مرتبة حسب المجتمع والقيمة والمكان.',
+    en: 'Browse all sources, figures, cards, and missions together — organized by community, value, and place.',
   },
-  exportJson: { he: 'ייצוא סכימת JSON', ar: 'تصدير JSON', en: 'Export JSON' },
+  exportJson: { he: 'הורדת רשימה (JSON)', ar: 'تنزيل القائمة (JSON)', en: 'Download List (JSON)' },
   allTypes: { he: 'כל הסוגים', ar: 'كل الأنواع', en: 'All Types' },
   types: {
     source: { he: 'מקור', ar: 'مصدر', en: 'Source' },
@@ -43,14 +43,14 @@ const COPY = {
   cols: {
     item: { he: 'פריט / סוג', ar: 'العنصر', en: 'Item' },
     community: { he: 'עדה / דת', ar: 'الطائفة', en: 'Community' },
-    idea: { he: 'רעיון אוניברסלי', ar: 'الفكرة الإنسانية', en: 'Universal Idea' },
+    idea: { he: 'ערך משותף', ar: 'قيمة مشتركة', en: 'Shared Value' },
     place: { he: 'מקום', ar: 'المكان', en: 'Place' },
   },
-  universal: { he: 'אוניברסלי', ar: 'إنساني', en: 'Universal' },
+  universal: { he: 'משותף לכולם', ar: 'مشترك للجميع', en: 'Shared' },
   exportedNotice: {
-    he: 'קובץ JSON הורד בהצלחה להרחבה ועריכה.',
-    ar: 'تم تنزيل ملف JSON بنجاح.',
-    en: 'JSON schema downloaded for curriculum editing.',
+    he: 'הקובץ הורד בהצלחה.',
+    ar: 'تم تنزيل الملف بنجاح.',
+    en: 'File downloaded successfully.',
   },
 };
 

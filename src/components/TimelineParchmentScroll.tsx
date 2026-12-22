@@ -7,6 +7,7 @@ import {
   TIMELINE_COMMUNITIES_INDEX,
   type SomaticConceptItem,
 } from '../data/embodiedMatrix';
+import { useLiveContent } from '../hooks/LiveContentContext';
 import { useReadingSupport } from '../hooks/ReadingSupportContext';
 import { LANGUAGE_DIRECTION } from '../i18n/translations';
 import type { AgeTier, CommunityId, LanguageCode, TimelineEra, TimelineMilestone } from '../types';
@@ -36,25 +37,25 @@ const COMMUNITY_ACCENT_FALLBACK: Record<string, string> = {
 
 const SCROLL_COPY = {
   scrollTitle: {
-    he: 'גלילת הזמן — מסורת, ערך מאחד ולמידה מעוגנת גוף',
-    ar: 'لفافة الزمن — التراث والقيمة الجامعة والتعلّم الجسدي',
-    en: 'Scroll of Time — Heritage, Unifying Values & Embodied Learning',
+    he: 'גלילת הזמן — תחנות בסיפור של הקהילות',
+    ar: 'لفافة الزمن — محطات في قصص المجتمعات',
+    en: 'Scroll of Time — Milestones Across Communities',
   },
   dualGoalBanner: {
-    he: 'מטרה כפולה: להכיר את המסורת מתוך חיבור ערכי ודיאלוגי, ולחוש אותה דרך הגוף (האטה, קרקוע ונשימה) — בקצב שלכם.',
-    ar: 'هدف مزدوج: التعرّف على التراث عبر القيم والحوار، وتجسيده بهدوء عبر التنفس والتجذّر — بوتيرتكم.',
-    en: 'Dual Goal: Discover each tradition through unifying, dialogic values and anchor it gently through the body — at your own pace.',
+    he: 'גללו לאורך השנים, גלו סיפורים וערכים משותפים ונסו רגע קצר של נשימה והקשבה בכל תחנה.',
+    ar: 'مرروا عبر السنين، واكتشفوا القصص والقيم المشتركة وجرّبوا لحظة هدوء قصيرة في كل محطة.',
+    en: 'Scroll through the years, discover shared stories and values, and try a brief moment of calm at each stop.',
   },
   hint: {
-    he: 'גללו אופקית או דלגו בין תקופות וקהילות — מותר לדלג ולחזור בכל עת.',
-    ar: 'مرروا أفقياً أو انتقلوا بين الحقب والطوائف بحرية تامة.',
-    en: 'Scroll horizontally or jump across eras and communities — explore freely.',
+    he: 'גללו לצדדים או דלגו בין תקופות וקהילות — אפשר לעצור ולחזור בכל רגע.',
+    ar: 'مرروا جانبياً أو انتقلوا بين الحقب والمجتمعات بحرية تامة.',
+    en: 'Scroll sideways or jump across eras and communities freely.',
   },
-  allCommunities: { he: 'כל 10 הקהילות', ar: 'جميع الطوائف (10)', en: 'All 10 Communities' },
-  valueHeading: { he: 'חיבור ערכי מאחד', ar: 'قيمة جامعة وحوارية', en: 'Unifying Value' },
-  bodyHeading: { he: 'תרגול קצר בגוף', ar: 'تجربة جسدية قصيرة', en: 'Embodied Cue' },
-  dialogueHeading: { he: 'שאלה לשיח', ar: 'سؤال للحوار', en: 'Dialogue Prompt' },
-  openBodyCard: { he: 'לכרטיס התרגול הגופני', ar: 'افتح بطاقة التمرين', en: 'Open Somatic Card' },
+  allCommunities: { he: 'כל 10 הקהילות', ar: 'جميع المجتمعات (10)', en: 'All 10 Communities' },
+  valueHeading: { he: 'ערך משותף', ar: 'قيمة مشتركة', en: 'Shared Value' },
+  bodyHeading: { he: 'רגע של תרגול', ar: 'لحظة هدوء', en: 'Calm Practice' },
+  dialogueHeading: { he: 'שאלה לשיחה', ar: 'سؤال للحديث', en: 'Question to Share' },
+  openBodyCard: { he: 'לתרגיל המלא', ar: 'افتح التمرين الكامل', en: 'Open Full Practice' },
   prev: { he: 'לקודם', ar: 'السابق', en: 'Previous' },
   next: { he: 'לבא', ar: 'التالي', en: 'Next' },
   ancient: { he: 'לפנה״ס', ar: 'ق.م', en: 'BCE' },
@@ -111,6 +112,7 @@ export function TimelineParchmentScroll({
   const cardRefs = useRef<Array<HTMLElement | null>>([]);
   const [activeIdx, setActiveIdx] = useState(0);
   const [communityFilter, setCommunityFilter] = useState<'all' | CommunityId>('all');
+  const { bundle } = useLiveContent();
   const { formatHebrew } = useReadingSupport();
   const fmt = (txt: string) => (language === 'he' ? formatHebrew(txt) : txt);
 
@@ -337,7 +339,7 @@ export function TimelineParchmentScroll({
                 {visibleMilestones.map((item, idx) => {
                   const accent = getAccent(item.communityId);
                   const isActive = idx === activeIdx;
-                  const cue = getTimelineLearningCue(item.id);
+                  const cue = bundle.timelineCueOverrides[item.id] ?? getTimelineLearningCue(item.id);
                   const unifyingValue = fmt(cue.unifyingValue[language]);
                   const bodyCue = fmt(pickSomaticAgeText(cue.embodiedCue, language, ageTier));
                   const prompt = fmt(pickSomaticAgeText(cue.dialoguePrompt, language, ageTier));

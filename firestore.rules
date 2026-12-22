@@ -27,17 +27,107 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidLangCode(code) {
+      return code is string && code.size() >= 2 && code.size() <= 12 && code.matches('^[a-z]{2,8}(-[a-zA-Z0-9]{2,4})?$');
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.size() >= 5 && email.size() <= 160 && email.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$');
+    }
+
+    function isValidContentType(ct) {
+      return ct is string && ct in ['concept', 'card', 'source', 'mission', 'character', 'timeline'];
+    }
+
+    function isValidRole(role) {
+      return role is string && role in ['editor', 'reviewer', 'super_admin'];
+    }
+
+    function isValidHex(hex) {
+      return hex is string && hex.size() >= 4 && hex.size() <= 12 && hex.matches('^#[0-9a-fA-F]{3,8}$');
+    }
+
+    function isValidLangList(langs) {
+      return langs is list &&
+        langs.size() >= 1 &&
+        langs.size() <= 20 &&
+        isValidLangCode(langs[0]);
+    }
+
+    function isValidContentTypeList(types) {
+      return types is list &&
+        types.size() >= 1 &&
+        types.size() <= 6 &&
+        types.hasOnly(['concept', 'card', 'source', 'mission', 'character', 'timeline']);
+    }
+
+    function isValidIdeasList(ideas) {
+      return ideas is list &&
+        ideas.size() <= 7 &&
+        ideas.hasOnly([
+          'inner_stillness',
+          'diversity',
+          'dialogue_balance',
+          'peace_unity',
+          'hospitality',
+          'covenant_trust',
+          'light_wisdom'
+        ]);
+    }
+
+    function authEmailLower() {
+      return request.auth.token.email.lower();
+    }
+
+    function authEmailKey() {
+      return request.auth.token.email.lower().replace('[^a-z0-9]', '_');
+    }
+
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function isAdmin() {
+    function isSuperAdmin() {
       return isVerified() && (
-        request.auth.token.email == 'zoharrb@gmail.com' ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        authEmailLower() == 'zoharrb@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (
+          exists(/databases/$(database)/documents/editors/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/editors/$(request.auth.uid)).data.status == 'active' &&
+          get(/databases/$(database)/documents/editors/$(request.auth.uid)).data.role == 'super_admin'
+        )
       );
     }
 
+    function isAdmin() {
+      return isSuperAdmin();
+    }
+
+    function editorData() {
+      return get(/databases/$(database)/documents/editors/$(request.auth.uid)).data;
+    }
+
+    function isActiveEditorFor(langCode, contentType) {
+      return isVerified() &&
+        exists(/databases/$(database)/documents/editors/$(request.auth.uid)) &&
+        editorData().status == 'active' &&
+        editorData().role in ['editor', 'reviewer', 'super_admin'] &&
+        langCode in editorData().allowedLanguages &&
+        contentType in editorData().allowedContentTypes;
+    }
+
+    function isActiveReviewerFor(langCode, contentType) {
+      return isVerified() &&
+        exists(/databases/$(database)/documents/editors/$(request.auth.uid)) &&
+        editorData().status == 'active' &&
+        editorData().role in ['reviewer', 'super_admin'] &&
+        langCode in editorData().allowedLanguages &&
+        contentType in editorData().allowedContentTypes;
+    }
+
+    // ------------------------------------------------------------------
+    // Existing Learner & Lecturer Validation Blueprints
+    // ------------------------------------------------------------------
     function isValidTag(tag) {
       return tag is string && tag.size() >= 1 && tag.size() <= 40 && tag in [
         '#פנינו_אל_המרכז',
@@ -130,6 +220,176 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    // ------------------------------------------------------------------
+    // Back Office RBAC & Content Validation Blueprints
+    // ------------------------------------------------------------------
+    function isValidEditorProfile(data, expectedUid) {
+      return data.uid is string &&
+        isValidId(data.uid) &&
+        data.uid == expectedUid &&
+        isValidEmail(data.email) &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 80 &&
+        isValidRole(data.role) &&
+        data.status is string &&
+        data.status in ['active', 'suspended'] &&
+        isValidLangList(data.allowedLanguages) &&
+        isValidContentTypeList(data.allowedContentTypes) &&
+        data.approvedBy is string &&
+        data.approvedBy.size() >= 1 &&
+        data.approvedBy.size() <= 160 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEditorInvite(data) {
+      return isValidEmail(data.email) &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 80 &&
+        isValidRole(data.role) &&
+        isValidLangList(data.allowedLanguages) &&
+        isValidContentTypeList(data.allowedContentTypes) &&
+        data.status is string &&
+        data.status in ['invited', 'claimed', 'revoked'] &&
+        data.invitedBy is string &&
+        data.invitedBy.size() >= 1 &&
+        data.invitedBy.size() <= 160 &&
+        data.claimedByUid is string &&
+        data.claimedByUid.size() <= 128 &&
+        data.note is string &&
+        data.note.size() <= 300 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEditorRequest(data, expectedUid) {
+      return data.requesterId is string &&
+        isValidId(data.requesterId) &&
+        data.requesterId == expectedUid &&
+        isValidEmail(data.email) &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 80 &&
+        isValidLangList(data.requestedLanguages) &&
+        isValidContentTypeList(data.requestedContentTypes) &&
+        data.bioNote is string &&
+        data.bioNote.size() >= 1 &&
+        data.bioNote.size() <= 500 &&
+        data.status is string &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        data.reviewNote is string &&
+        data.reviewNote.size() <= 300 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBackofficeLanguage(data, expectedCode) {
+      return isValidLangCode(data.code) &&
+        data.code == expectedCode &&
+        data.nativeName is string &&
+        data.nativeName.size() >= 1 &&
+        data.nativeName.size() <= 60 &&
+        data.englishName is string &&
+        data.englishName.size() >= 1 &&
+        data.englishName.size() <= 60 &&
+        data.shortLabel is string &&
+        data.shortLabel.size() >= 1 &&
+        data.shortLabel.size() <= 8 &&
+        data.direction is string &&
+        data.direction in ['rtl', 'ltr'] &&
+        data.fallbackLang is string &&
+        data.fallbackLang in ['he', 'ar', 'en'] &&
+        data.enabledInApp is bool &&
+        data.enabledForEditing is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPublishedContent(data, expectedItemId) {
+      return isValidId(data.itemId) &&
+        data.itemId == expectedItemId &&
+        isValidContentType(data.contentType) &&
+        data.communityId is string &&
+        data.communityId.size() >= 1 &&
+        data.communityId.size() <= 40 &&
+        isValidIdeasList(data.universalIdeas) &&
+        data.placeId is string &&
+        data.placeId.size() >= 1 &&
+        data.placeId.size() <= 60 &&
+        isValidHex(data.accentHex) &&
+        data.isCustom is bool &&
+        isValidLangCode(data.lastEditedLanguage) &&
+        data.translations is map &&
+        data.translations.size() >= 1 &&
+        data.translations.size() <= 25 &&
+        data.version is int &&
+        data.version >= 1 &&
+        data.version <= 100000 &&
+        data.updatedByName is string &&
+        data.updatedByName.size() >= 1 &&
+        data.updatedByName.size() <= 80 &&
+        isValidId(data.updatedByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidContentDraft(data, expectedDraftId) {
+      return isValidId(data.draftId) &&
+        data.draftId == expectedDraftId &&
+        isValidId(data.targetItemId) &&
+        data.isCustom is bool &&
+        isValidContentType(data.contentType) &&
+        isValidLangCode(data.languageCode) &&
+        data.communityId is string &&
+        data.communityId.size() >= 1 &&
+        data.communityId.size() <= 40 &&
+        isValidIdeasList(data.universalIdeas) &&
+        data.placeId is string &&
+        data.placeId.size() >= 1 &&
+        data.placeId.size() <= 60 &&
+        isValidHex(data.accentHex) &&
+        data.proposedFields is map &&
+        data.proposedFields.size() >= 1 &&
+        data.proposedFields.size() <= 20 &&
+        data.changeSummary is string &&
+        data.changeSummary.size() >= 1 &&
+        data.changeSummary.size() <= 300 &&
+        data.status is string &&
+        data.status in ['draft', 'pending_review', 'approved', 'rejected'] &&
+        isValidId(data.authorId) &&
+        data.authorName is string &&
+        data.authorName.size() >= 1 &&
+        data.authorName.size() <= 80 &&
+        data.reviewNote is string &&
+        data.reviewNote.size() <= 400 &&
+        data.reviewedByUid is string &&
+        data.reviewedByUid.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isClaimingOwnInvite(userId) {
+      let invitePath = /databases/$(database)/documents/editorInvites/$(authEmailKey());
+      return isVerified() &&
+        isOwner(userId) &&
+        exists(invitePath) &&
+        get(invitePath).data.status == 'invited' &&
+        get(invitePath).data.email == authEmailLower() &&
+        incoming().email == authEmailLower() &&
+        incoming().role == get(invitePath).data.role &&
+        incoming().status == 'active' &&
+        incoming().allowedLanguages == get(invitePath).data.allowedLanguages &&
+        incoming().allowedContentTypes == get(invitePath).data.allowedContentTypes &&
+        incoming().approvedBy == get(invitePath).data.invitedBy &&
+        getAfter(invitePath).data.status == 'claimed' &&
+        getAfter(invitePath).data.claimedByUid == request.auth.uid;
+    }
+
+    // ------------------------------------------------------------------
+    // Collection Rules — Existing Collections
+    // ------------------------------------------------------------------
     match /admins/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
       allow list, create, update, delete: if false;
@@ -227,6 +487,347 @@ service cloud.firestore {
         );
 
       allow delete: if isVerified() && isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // ------------------------------------------------------------------
+    // Collection Rules — Back Office RBAC, Languages & Editorial Content
+    // ------------------------------------------------------------------
+    match /editors/{userId} {
+      // Strict PII isolation: only the editor themselves or a super_admin
+      allow get: if isValidId(userId) && (isOwner(userId) || isSuperAdmin());
+      allow list: if isSuperAdmin();
+
+      allow create: if isVerified() &&
+        isValidId(userId) &&
+        isValidEditorProfile(incoming(), userId) &&
+        incoming().keys().hasAll([
+          'uid', 'email', 'displayName', 'role', 'status',
+          'allowedLanguages', 'allowedContentTypes', 'approvedBy',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'uid', 'email', 'displayName', 'role', 'status',
+          'allowedLanguages', 'allowedContentTypes', 'approvedBy',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isSuperAdmin() || isClaimingOwnInvite(userId));
+
+      allow update: if isVerified() &&
+        isValidId(userId) &&
+        isValidEditorProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isSuperAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'role', 'status', 'allowedLanguages',
+          'allowedContentTypes', 'approvedBy', 'updatedAt'
+        ]);
+
+      allow delete: if isVerified() && isValidId(userId) && isSuperAdmin();
+    }
+
+    match /editorInvites/{inviteId} {
+      // Strict PII isolation: super_admin or matching verified Gmail owner
+      allow get: if isValidId(inviteId) && (
+        isSuperAdmin() ||
+        (isVerified() && inviteId == authEmailKey() && (resource == null || existing().email == authEmailLower()))
+      );
+      allow list: if isSuperAdmin();
+
+      allow create: if isVerified() &&
+        isValidId(inviteId) &&
+        isValidEditorInvite(incoming()) &&
+        inviteId == incoming().email.replace('[^a-z0-9]', '_') &&
+        incoming().keys().hasAll([
+          'email', 'displayName', 'role', 'allowedLanguages',
+          'allowedContentTypes', 'status', 'invitedBy', 'claimedByUid',
+          'note', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'email', 'displayName', 'role', 'allowedLanguages',
+          'allowedContentTypes', 'status', 'invitedBy', 'claimedByUid',
+          'note', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().status == 'invited' &&
+        incoming().claimedByUid == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isSuperAdmin();
+
+      allow update: if isVerified() &&
+        isValidId(inviteId) &&
+        isValidEditorInvite(incoming()) &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isSuperAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'role', 'allowedLanguages', 'allowedContentTypes',
+              'status', 'note', 'updatedAt'
+            ])
+          ) ||
+          (
+            existing().status == 'invited' &&
+            inviteId == authEmailKey() &&
+            existing().email == authEmailLower() &&
+            !exists(/databases/$(database)/documents/editors/$(request.auth.uid)) &&
+            incoming().status == 'claimed' &&
+            incoming().claimedByUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'claimedByUid', 'updatedAt']) &&
+            existsAfter(/databases/$(database)/documents/editors/$(request.auth.uid))
+          )
+        );
+
+      allow delete: if isVerified() && isValidId(inviteId) && isSuperAdmin();
+    }
+
+    match /editorRequests/{userId} {
+      // Strict PII isolation: requester or super_admin
+      allow get: if isValidId(userId) && (isOwner(userId) || isSuperAdmin());
+      allow list: if isSuperAdmin();
+
+      allow create: if isVerified() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidEditorRequest(incoming(), request.auth.uid) &&
+        incoming().keys().hasAll([
+          'requesterId', 'email', 'displayName', 'requestedLanguages',
+          'requestedContentTypes', 'bioNote', 'status', 'reviewNote',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'requesterId', 'email', 'displayName', 'requestedLanguages',
+          'requestedContentTypes', 'bioNote', 'status', 'reviewNote',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().email == authEmailLower() &&
+        incoming().status == 'pending' &&
+        incoming().reviewNote == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidId(userId) &&
+        isValidEditorRequest(incoming(), userId) &&
+        incoming().requesterId == existing().requesterId &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isSuperAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewNote', 'updatedAt'])
+          ) ||
+          (
+            isOwner(userId) &&
+            existing().status == 'pending' &&
+            incoming().status == 'pending' &&
+            incoming().reviewNote == existing().reviewNote &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'requestedLanguages', 'requestedContentTypes', 'bioNote', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerified() && isValidId(userId) && (isOwner(userId) || isSuperAdmin());
+    }
+
+    match /backofficeLanguages/{langCode} {
+      // Non-PII public language registry consumed by the learner app
+      allow get: if isValidLangCode(langCode);
+      allow list: if existing().code is string;
+
+      allow create: if isVerified() &&
+        isValidLangCode(langCode) &&
+        isValidBackofficeLanguage(incoming(), langCode) &&
+        incoming().keys().hasAll([
+          'code', 'nativeName', 'englishName', 'shortLabel',
+          'direction', 'fallbackLang', 'enabledInApp', 'enabledForEditing',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'code', 'nativeName', 'englishName', 'shortLabel',
+          'direction', 'fallbackLang', 'enabledInApp', 'enabledForEditing',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isSuperAdmin();
+
+      allow update: if isVerified() &&
+        isValidLangCode(langCode) &&
+        isValidBackofficeLanguage(incoming(), langCode) &&
+        incoming().code == existing().code &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isSuperAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'nativeName', 'englishName', 'shortLabel', 'direction',
+          'fallbackLang', 'enabledInApp', 'enabledForEditing', 'updatedAt'
+        ]);
+
+      allow delete: if isVerified() && isValidLangCode(langCode) && isSuperAdmin();
+    }
+
+    match /publishedContent/{itemId} {
+      // Non-PII public educational content merged into the live learner app
+      allow get: if isValidId(itemId);
+      allow list: if existing().itemId is string;
+
+      allow create: if isVerified() &&
+        isValidId(itemId) &&
+        isValidPublishedContent(incoming(), itemId) &&
+        incoming().keys().hasAll([
+          'itemId', 'contentType', 'communityId', 'universalIdeas',
+          'placeId', 'accentHex', 'isCustom', 'lastEditedLanguage',
+          'translations', 'version', 'updatedByName', 'updatedByUid',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'itemId', 'contentType', 'communityId', 'universalIdeas',
+          'placeId', 'accentHex', 'isCustom', 'lastEditedLanguage',
+          'translations', 'version', 'updatedByName', 'updatedByUid',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().version == 1 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isSuperAdmin() ||
+          (
+            isActiveReviewerFor(incoming().lastEditedLanguage, incoming().contentType) &&
+            incoming().translations.keys().hasOnly([incoming().lastEditedLanguage])
+          )
+        );
+
+      allow update: if isVerified() &&
+        isValidId(itemId) &&
+        isValidPublishedContent(incoming(), itemId) &&
+        incoming().itemId == existing().itemId &&
+        incoming().contentType == existing().contentType &&
+        incoming().isCustom == existing().isCustom &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().version == existing().version + 1 &&
+        (
+          (
+            isSuperAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'communityId', 'universalIdeas', 'placeId', 'accentHex',
+              'lastEditedLanguage', 'translations', 'version',
+              'updatedByName', 'updatedByUid', 'updatedAt'
+            ])
+          ) ||
+          (
+            isActiveReviewerFor(incoming().lastEditedLanguage, existing().contentType) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'lastEditedLanguage', 'translations', 'version',
+              'updatedByName', 'updatedByUid', 'updatedAt'
+            ]) &&
+            incoming().translations.diff(existing().translations).affectedKeys().hasOnly([incoming().lastEditedLanguage])
+          )
+        );
+
+      allow delete: if isVerified() && isValidId(itemId) && isSuperAdmin();
+    }
+
+    match /contentDrafts/{draftId} {
+      allow get: if isValidId(draftId) && isVerified() && (
+        isSuperAdmin() ||
+        existing().authorId == request.auth.uid ||
+        isActiveReviewerFor(existing().languageCode, existing().contentType)
+      );
+
+      allow list: if isVerified() && (
+        isSuperAdmin() ||
+        existing().authorId == request.auth.uid ||
+        isActiveReviewerFor(existing().languageCode, existing().contentType)
+      );
+
+      allow create: if isVerified() &&
+        isValidId(draftId) &&
+        isValidContentDraft(incoming(), draftId) &&
+        incoming().keys().hasAll([
+          'draftId', 'targetItemId', 'isCustom', 'contentType', 'languageCode',
+          'communityId', 'universalIdeas', 'placeId', 'accentHex',
+          'proposedFields', 'changeSummary', 'status', 'authorId', 'authorName',
+          'reviewNote', 'reviewedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'draftId', 'targetItemId', 'isCustom', 'contentType', 'languageCode',
+          'communityId', 'universalIdeas', 'placeId', 'accentHex',
+          'proposedFields', 'changeSummary', 'status', 'authorId', 'authorName',
+          'reviewNote', 'reviewedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().status in ['draft', 'pending_review'] &&
+        incoming().reviewNote == '' &&
+        incoming().reviewedByUid == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isSuperAdmin() ||
+          isActiveEditorFor(incoming().languageCode, incoming().contentType)
+        );
+
+      allow update: if isVerified() &&
+        isValidId(draftId) &&
+        isValidContentDraft(incoming(), draftId) &&
+        incoming().draftId == existing().draftId &&
+        incoming().targetItemId == existing().targetItemId &&
+        incoming().isCustom == existing().isCustom &&
+        incoming().contentType == existing().contentType &&
+        incoming().languageCode == existing().languageCode &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          // Author edits own non-terminal draft within their authorized language + contentType
+          (
+            existing().status in ['draft', 'pending_review'] &&
+            existing().authorId == request.auth.uid &&
+            incoming().status in ['draft', 'pending_review'] &&
+            incoming().reviewNote == existing().reviewNote &&
+            incoming().reviewedByUid == existing().reviewedByUid &&
+            (isSuperAdmin() || isActiveEditorFor(existing().languageCode, existing().contentType)) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'communityId', 'universalIdeas', 'placeId', 'accentHex',
+              'proposedFields', 'changeSummary', 'status', 'authorName', 'updatedAt'
+            ])
+          ) ||
+          // Reviewer approves or rejects a pending_review draft within their authorized scope
+          (
+            existing().status == 'pending_review' &&
+            incoming().status in ['approved', 'rejected'] &&
+            incoming().reviewedByUid == request.auth.uid &&
+            isActiveReviewerFor(existing().languageCode, existing().contentType) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'reviewNote', 'reviewedByUid', 'updatedAt'
+            ])
+          ) ||
+          // Super-admin full review override
+          (
+            isSuperAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'communityId', 'universalIdeas', 'placeId', 'accentHex',
+              'proposedFields', 'changeSummary', 'status', 'reviewNote',
+              'reviewedByUid', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerified() && isValidId(draftId) && (
+        isSuperAdmin() ||
+        (existing().authorId == request.auth.uid && existing().status == 'draft')
+      );
     }
   }
 }

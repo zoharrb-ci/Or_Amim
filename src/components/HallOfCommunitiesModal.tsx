@@ -25,8 +25,8 @@ import {
 import {
   COMMUNITY_SYMBOL_MISSIONS,
   getSymbolMissionsForCommunity,
-  TIMELINE_MILESTONES,
 } from '../data/newContent';
+import { useLiveContent } from '../hooks/LiveContentContext';
 import { LANGUAGE_DIRECTION } from '../i18n/translations';
 import type {
   AgeTier,
@@ -58,14 +58,14 @@ interface HallOfCommunitiesModalProps {
 
 const HALL_COPY = {
   title: {
-    he: 'היכל העדות — מעגל הדיאלוג החי',
-    ar: 'قاعة الطوائف — دائرة الحوار الحي',
-    en: 'Hall of Communities — Circle of Living Dialogue',
+    he: 'היכל העדות — מעגל השיחה',
+    ar: 'قاعة الطوائف — دائرة اللقاء',
+    en: 'Hall of Communities — Circle of Meeting',
   },
   subtitle: {
-    he: 'מעגל ללא היררכיה סביב אבן־המרכז של „אריג האור”. בחרו נציג/ה להאזנה, כרטיסיית עדה והצעת סיור.',
-    ar: 'دائرة بلا تراتبية حول الحجر المركزي «نسيج النور». اختاروا ممثلاً للحوار وبطاقة المجتمع واقتراح الزيارة.',
-    en: 'An egalitarian circle around the center stone of the Fabric of Light. Select a representative for dialogue, community profile, and a site visit proposal.',
+    he: 'יושבים יחד במעגל סביב אבן־המרכז של „אריג האור”. בחרו נציג או נציגה להקשיב לסיפור, להכיר את הקהילה ולשמור הצעה לביקור.',
+    ar: 'نجلس معاً في دائرة حول حجر «نسيج النور». اختاروا ممثلاً للاستماع إلى القصة والتعرّف على المجتمع وحفظ اقتراح زيارة.',
+    en: 'Everyone sits together around the center stone of the Fabric of Light. Choose a representative to hear their story, learn about their community, and save a visit idea.',
   },
   centerStone: {
     he: 'אריג האור',
@@ -73,16 +73,16 @@ const HALL_COPY = {
     en: 'Fabric of Light',
   },
   tabs: {
-    dialogue: { he: 'שיח עם הנציג', ar: 'حوار مع الممثل', en: 'Dialogue' },
+    dialogue: { he: 'שיחה עם הנציג', ar: 'لقاء مع الممثل', en: 'Meet & Talk' },
     community: { he: 'כרטיסיית העדה', ar: 'بطاقة المجتمع', en: 'Community Card' },
-    tour: { he: 'הצעת סיור', ar: 'اقتراح زيارة', en: 'Tour Proposal' },
+    tour: { he: 'הצעה לביקור', ar: 'اقتراح زيارة', en: 'Visit Idea' },
   },
-  attireLabel: { he: 'לבוש ואפיון', ar: 'اللباس والطابع', en: 'Attire & Bearing' },
-  musicCueLabel: { he: 'מנגינה מייצגת', ar: 'الموسيقى المعبّرة', en: 'Signature Music Cue' },
-  playCue: { he: 'השמע מנגינה', ar: 'تشغيل اللحن', en: 'Play Cue' },
-  valuesLabel: { he: 'ערכי יסוד', ar: 'القيم الأساسية', en: 'Core Values' },
-  boundariesLabel: { he: 'גבולות אתיים וכללי כבוד', ar: 'الحدود الأخلاقية وقواعد الاحترام', en: 'Ethical Boundaries & Respect' },
-  redLineLabel: { he: 'קו אדום ושמירה על כבוד', ar: 'الخط الأحمر وصون الاحترام', en: 'Red-Line Safeguard' },
+  attireLabel: { he: 'לבוש ומאפיינים', ar: 'اللباس والطابع', en: 'Attire & Style' },
+  musicCueLabel: { he: 'מנגינה מייצגת', ar: 'الموسيقى المعبّرة', en: 'Traditional Melody' },
+  playCue: { he: 'השמע מנגינה', ar: 'تشغيل اللحن', en: 'Play Melody' },
+  valuesLabel: { he: 'ערכים חשובים', ar: 'القيم الأساسية', en: 'Key Values' },
+  boundariesLabel: { he: 'כללי כבוד בביקור', ar: 'قواعد الاحترام في الزيارة', en: 'Respectful Visit Rules' },
+  redLineLabel: { he: 'חשוב לזכור ולכבד', ar: 'مهم أن نتذكّر ونحترم', en: 'Important to Respect' },
   hospitalityLabel: { he: 'אירוח ומאכלים מסורתיים', ar: 'الضيافة والأطعمة التراثية', en: 'Hospitality & Traditional Foods' },
   etiquetteLabel: { he: 'כללי התנהגות מכבדים בביקור', ar: 'آداب الزيارة المحترمة', en: 'Respectful Visit Etiquette' },
   accessibilityLabel: { he: 'נגישות ומידע מעשי', ar: 'إمكانية الوصول ومعلومات عملية', en: 'Accessibility & Practical Note' },
@@ -129,9 +129,9 @@ const HALL_COPY = {
     en: 'Symbol Completed',
   },
   timelineNote: {
-    he: 'ציר הזמן מציג תיארוך לפי הספירה הנוצרית (BCE/CE) ומבחין בשקיפות בין מסורת וזיכרון לבין תיעוד היסטורי.',
-    ar: 'يعرض الخط الزمني التأريخ وفق التقويم الميلادي مع التمييز بشفافية بين التراث والذاكرة والتوثيق التاريخي.',
-    en: 'Dates follow the BCE/CE era system and transparently distinguish traditional memory from historical record.',
+    he: 'גללו מהעת העתיקה ועד היום כדי לגלות את התחנות המרכזיות בסיפור של הקהילות.',
+    ar: 'مرروا من العصور القديمة حتى اليوم لاكتشاف المحطات الرئيسية في قصص المجتمعات.',
+    en: 'Scroll from ancient times to today to explore key moments in each community’s story.',
   },
 };
 
@@ -306,6 +306,7 @@ export function HallOfCommunitiesModal({
   onOpenEmbodied,
   onClose,
 }: HallOfCommunitiesModalProps) {
+  const { bundle } = useLiveContent();
   const direction = LANGUAGE_DIRECTION[language];
   const [mainView, setMainView] = useState<HallMainView>(initialMainView);
   const [selectedId, setSelectedId] = useState<CommunityId>(
@@ -336,7 +337,7 @@ export function HallOfCommunitiesModal({
   const totalSymbolsCompleted = COMMUNITY_SYMBOL_MISSIONS.filter(
     (m) => completedSymbolMissions[m.id],
   ).length;
-  const filteredTimeline = TIMELINE_MILESTONES.filter(
+  const filteredTimeline = bundle.timelineMilestones.filter(
     (m) => eraFilter === 'all' || m.era === eraFilter,
   ).sort((a, b) => a.yearSort - b.yearSort);
   const activeCommunityMissions = getSymbolMissionsForCommunity(activeCommunity.id);

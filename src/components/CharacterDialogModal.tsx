@@ -56,28 +56,23 @@ const CHAR_MODAL_COPY = {
     en: 'Historical Figure',
   },
   archetypeBadge: {
-    he: 'ארכיטיפוס פדגוגי',
-    ar: 'نموذج تربوي',
-    en: 'Pedagogical Archetype',
+    he: 'דמות מהקהילה',
+    ar: 'شخصية من المجتمع',
+    en: 'Community Storyteller',
   },
   allCommunities: { he: 'כל העדות (30)', ar: 'كل المجتمعات (30)', en: 'All (30)' },
   christianity: { he: 'נצרות (10)', ar: 'المسيحية (10)', en: 'Christianity (10)' },
   islam: { he: 'אסלאם (10)', ar: 'الإسلام (10)', en: 'Islam (10)' },
   druze: { he: 'דרוזים (10)', ar: 'الدروز (10)', en: 'Druze (10)' },
   filterAllTypes: { he: 'הכל', ar: 'الكل', en: 'All Types' },
-  attireLabel: { he: 'לבוש ואפיון', ar: 'اللباس والطابع', en: 'Attire & Traits' },
-  learningLabel: { he: 'מוקד למידה', ar: 'محور التعلّم', en: 'Learning Focus' },
-  redLineLabel: { he: 'גבול אתי וכבוד', ar: 'الحد الأخلاقي', en: 'Ethical Safeguard' },
-  playMusic: { he: 'מנגינה מייצגת', ar: 'تشغيل اللحن', en: 'Play Music Cue' },
+  attireLabel: { he: 'לבוש ומאפיינים', ar: 'اللباس والطابع', en: 'Attire & Style' },
+  learningLabel: { he: 'מה מגלים כאן', ar: 'ماذا نكتشف هنا', en: 'What We Discover' },
+  redLineLabel: { he: 'כלל של כבוד', ar: 'قاعدة احترام', en: 'Respect Note' },
+  playMusic: { he: 'מנגינה מייצגת', ar: 'تشغيل اللحن', en: 'Play Melody' },
   dialoguePromptLabel: {
-    he: 'שאלת שיח מותאמת גיל',
-    ar: 'سؤال حوار مناسب للعمر',
-    en: 'Age-Matched Dialogue Prompt',
-  },
-  transparencyNote: {
-    he: 'שקיפות מלאה: דמויות היסטוריות מסומנות במפורש; ארכיטיפוסים משמשים כלי פדגוגי־נרטיבי להמחשת ערכים.',
-    ar: 'شفافية كاملة: الشخصيات التاريخية محدّدة بوضوح، والنماذج التربوية أداة تعليمية لتقريب القيم.',
-    en: 'Full transparency: historical figures are explicitly badged; archetypes serve as narrative pedagogical tools.',
+    he: 'שאלה לשיחה',
+    ar: 'سؤال للحديث',
+    en: 'Question to Share',
   },
   close: { he: 'המשך לטייל', ar: 'متابعة الاستكشاف', en: 'Continue Exploring' },
 };
@@ -441,10 +436,6 @@ export function CharacterDialogModal({
                     );
                   })}
                 </div>
-
-                <p className="text-[11px] text-stone-400 leading-relaxed">
-                  {CHAR_MODAL_COPY.transparencyNote[language]}
-                </p>
               </section>
             </div>
           </>

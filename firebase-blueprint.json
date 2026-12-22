@@ -177,7 +177,7 @@
     },
     "AdminMarker": {
       "title": "AdminMarker",
-      "description": "Marker document granting lecturer/admin access to a UID.",
+      "description": "Marker document granting super-admin access to a UID.",
       "type": "object",
       "properties": {
         "role": {
@@ -187,6 +187,529 @@
         }
       },
       "required": ["role"]
+    },
+    "EditorProfile": {
+      "title": "EditorProfile",
+      "description": "Authoritative Back Office RBAC profile defining an editor's role, active status, allowed languages, and allowed content types.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$",
+          "description": "Verified lowercase Gmail address (PII, restricted to owner and super_admin)."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Editor display name."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["editor", "reviewer", "super_admin"],
+          "description": "RBAC editorial role."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "suspended"],
+          "description": "Account activation status."
+        },
+        "allowedLanguages": {
+          "type": "array",
+          "description": "Bounded list (1-20) of ISO language codes the editor may edit."
+        },
+        "allowedContentTypes": {
+          "type": "array",
+          "description": "Bounded list (1-6) of content types: concept, card, source, mission, character, timeline."
+        },
+        "approvedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Email or UID of the super_admin who approved or invited this editor."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "role",
+        "status",
+        "allowedLanguages",
+        "allowedContentTypes",
+        "approvedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EditorInvite": {
+      "title": "EditorInvite",
+      "description": "Pre-invitation issued by a super_admin for a Gmail address with preset role, languages, and content types.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$",
+          "description": "Invited lowercase Gmail address."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Invited person's name."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["editor", "reviewer", "super_admin"],
+          "description": "Pre-assigned RBAC role."
+        },
+        "allowedLanguages": {
+          "type": "array",
+          "description": "Bounded list (1-20) of allowed language codes."
+        },
+        "allowedContentTypes": {
+          "type": "array",
+          "description": "Bounded list (1-6) of allowed content types."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["invited", "claimed", "revoked"],
+          "description": "Lifecycle status of the invite."
+        },
+        "invitedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Super-admin email who created the invite."
+        },
+        "claimedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "UID that claimed the invite (empty until claimed)."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional onboarding note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "email",
+        "displayName",
+        "role",
+        "allowedLanguages",
+        "allowedContentTypes",
+        "status",
+        "invitedBy",
+        "claimedByUid",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EditorRequest": {
+      "title": "EditorRequest",
+      "description": "Self-registration access request submitted by a verified Gmail user awaiting super_admin approval.",
+      "type": "object",
+      "properties": {
+        "requesterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated requester UID."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$",
+          "description": "Verified lowercase Gmail address."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Requester display name."
+        },
+        "requestedLanguages": {
+          "type": "array",
+          "description": "Bounded list (1-20) of languages the applicant wants to edit."
+        },
+        "requestedContentTypes": {
+          "type": "array",
+          "description": "Bounded list (1-6) of content types the applicant wants to edit."
+        },
+        "bioNote": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Short background note for the super_admin."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"],
+          "description": "Request review status."
+        },
+        "reviewNote": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional decision note from super_admin."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "requesterId",
+        "email",
+        "displayName",
+        "requestedLanguages",
+        "requestedContentTypes",
+        "bioNote",
+        "status",
+        "reviewNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BackofficeLanguage": {
+      "title": "BackofficeLanguage",
+      "description": "Dynamic international language configuration managed by super_admin.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 12,
+          "pattern": "^[a-z]{2,8}(-[a-zA-Z0-9]{2,4})?$",
+          "description": "ISO language code (e.g. he, ar, en, fr, es, ru)."
+        },
+        "nativeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Language display name in its own script."
+        },
+        "englishName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Language display name in English."
+        },
+        "shortLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8,
+          "description": "Compact switcher badge text."
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["rtl", "ltr"],
+          "description": "Text direction."
+        },
+        "fallbackLang": {
+          "type": "string",
+          "enum": ["he", "ar", "en"],
+          "description": "Core fallback language for untranslated fields."
+        },
+        "enabledInApp": {
+          "type": "boolean",
+          "description": "Whether learners can select this language in the live app."
+        },
+        "enabledForEditing": {
+          "type": "boolean",
+          "description": "Whether editors can author drafts in this language."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "code",
+        "nativeName",
+        "englishName",
+        "shortLabel",
+        "direction",
+        "fallbackLang",
+        "enabledInApp",
+        "enabledForEditing",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublishedContentItem": {
+      "title": "PublishedContentItem",
+      "description": "Published live content override or newly authored item merged over the built-in Or Amim matrix.",
+      "type": "object",
+      "properties": {
+        "itemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Stable item identifier matching a built-in matrix item or new custom ID."
+        },
+        "contentType": {
+          "type": "string",
+          "enum": ["concept", "card", "source", "mission", "character", "timeline"],
+          "description": "Editorial content category."
+        },
+        "communityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Associated community ID or universal."
+        },
+        "universalIdeas": {
+          "type": "array",
+          "description": "Bounded list (0-7) of linked universal idea IDs."
+        },
+        "placeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Linked place ID."
+        },
+        "accentHex": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 12,
+          "pattern": "^#[0-9a-fA-F]{3,8}$",
+          "description": "Accent hex color."
+        },
+        "isCustom": {
+          "type": "boolean",
+          "description": "True if created in Back Office rather than overriding a built-in item."
+        },
+        "lastEditedLanguage": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 12,
+          "pattern": "^[a-z]{2,8}(-[a-zA-Z0-9]{2,4})?$",
+          "description": "Language code modified by the latest write (used for per-language reviewer RBAC)."
+        },
+        "translations": {
+          "type": "object",
+          "description": "Map keyed by languageCode containing structured localized fields for this content type."
+        },
+        "version": {
+          "type": "number",
+          "description": "Monotonic integer version counter (1-100000)."
+        },
+        "updatedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Public display name of last publisher/editor (no email PII)."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of last publisher."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "itemId",
+        "contentType",
+        "communityId",
+        "universalIdeas",
+        "placeId",
+        "accentHex",
+        "isCustom",
+        "lastEditedLanguage",
+        "translations",
+        "version",
+        "updatedByName",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ContentDraft": {
+      "title": "ContentDraft",
+      "description": "Single-language editorial draft or change proposal submitted for review.",
+      "type": "object",
+      "properties": {
+        "draftId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique draft document ID."
+        },
+        "targetItemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Target item ID in built-in matrix or publishedContent."
+        },
+        "isCustom": {
+          "type": "boolean",
+          "description": "True if proposing a brand-new item."
+        },
+        "contentType": {
+          "type": "string",
+          "enum": ["concept", "card", "source", "mission", "character", "timeline"],
+          "description": "Content category enforced against editor.allowedContentTypes."
+        },
+        "languageCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 12,
+          "pattern": "^[a-z]{2,8}(-[a-zA-Z0-9]{2,4})?$",
+          "description": "Target language enforced against editor.allowedLanguages."
+        },
+        "communityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Associated community ID."
+        },
+        "universalIdeas": {
+          "type": "array",
+          "description": "Bounded list (0-7) of linked universal ideas."
+        },
+        "placeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Linked place ID."
+        },
+        "accentHex": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 12,
+          "pattern": "^#[0-9a-fA-F]{3,8}$",
+          "description": "Accent hex color."
+        },
+        "proposedFields": {
+          "type": "object",
+          "description": "Structured localized fields for this single language."
+        },
+        "changeSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Short explanation of the edit."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "pending_review", "approved", "rejected"],
+          "description": "Editorial workflow state (approved and rejected are terminal)."
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated author UID."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Public display name of the author."
+        },
+        "reviewNote": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Optional feedback from reviewer or super_admin."
+        },
+        "reviewedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "UID of reviewer/admin who approved or rejected."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "draftId",
+        "targetItemId",
+        "isCustom",
+        "contentType",
+        "languageCode",
+        "communityId",
+        "universalIdeas",
+        "placeId",
+        "accentHex",
+        "proposedFields",
+        "changeSummary",
+        "status",
+        "authorId",
+        "authorName",
+        "reviewNote",
+        "reviewedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -205,6 +728,30 @@
     "/admins/{userId}": {
       "schema": { "$ref": "AdminMarker" },
       "description": "Admin role markers (read-only from client)."
+    },
+    "/editors/{userId}": {
+      "schema": { "$ref": "EditorProfile" },
+      "description": "Active and suspended Back Office editors with per-language and per-content-type RBAC."
+    },
+    "/editorInvites/{inviteId}": {
+      "schema": { "$ref": "EditorInvite" },
+      "description": "Pre-invitations keyed by normalized Gmail address."
+    },
+    "/editorRequests/{userId}": {
+      "schema": { "$ref": "EditorRequest" },
+      "description": "Self-registration requests submitted by Gmail users awaiting approval."
+    },
+    "/backofficeLanguages/{langCode}": {
+      "schema": { "$ref": "BackofficeLanguage" },
+      "description": "Dynamic international language registry."
+    },
+    "/publishedContent/{itemId}": {
+      "schema": { "$ref": "PublishedContentItem" },
+      "description": "Published live content overrides and custom items merged into the Or Amim app."
+    },
+    "/contentDrafts/{draftId}": {
+      "schema": { "$ref": "ContentDraft" },
+      "description": "Single-language editorial drafts and pending review proposals."
     }
   }
 }

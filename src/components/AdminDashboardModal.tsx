@@ -1,4 +1,4 @@
-import { BarChart3, Download, RotateCcw, ShieldCheck, X } from 'lucide-react';
+import { BarChart3, Download, RotateCcw, ShieldCheck, SlidersHorizontal, X } from 'lucide-react';
 import { HALL_COMMUNITIES } from '../data/communitiesAndCharacters';
 import { LANGUAGE_DIRECTION, THREE_FAITHS_STATIONS } from '../i18n/translations';
 import type { AnonymousTelemetryState, LanguageCode } from '../types';
@@ -8,6 +8,7 @@ interface AdminDashboardModalProps {
   telemetry: AnonymousTelemetryState;
   selectedTourIds: string[];
   onResetTelemetry: () => void;
+  onOpenBackOffice?: () => void;
   onClose: () => void;
 }
 
@@ -55,6 +56,7 @@ export function AdminDashboardModal({
   telemetry,
   selectedTourIds,
   onResetTelemetry,
+  onOpenBackOffice,
   onClose,
 }: AdminDashboardModalProps) {
   const direction = LANGUAGE_DIRECTION[language];
@@ -232,7 +234,23 @@ export function AdminDashboardModal({
             <span>{ADMIN_COPY.reset[language]}</span>
           </button>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {onOpenBackOffice && (
+              <button
+                type="button"
+                onClick={onOpenBackOffice}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-400/40 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>
+                  {language === 'ar'
+                    ? 'فتح لوحة Back Office'
+                    : language === 'en'
+                      ? 'Open Back Office CMS'
+                      : 'פתיחת ניהול תוכן (Back Office)'}
+                </span>
+              </button>
+            )}
             <button
               type="button"
               onClick={handleExportJson}

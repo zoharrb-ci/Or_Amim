@@ -43,16 +43,16 @@ const MODAL_LABELS = {
   companionLabel: { he: 'דמות מלווה ולבוש', ar: 'الشخصية المرافقة واللباس', en: 'Companion & Attire' },
   musicCueButton: { he: 'השמעת מנגינה מייצגת', ar: 'تشغيل اللحن المعبّر', en: 'Play Signature Cue' },
   hospitalityLabel: { he: 'שולחן אירוח ומאכלים', ar: 'مائدة الضيافة والأطعمة', en: 'Hospitality & Table' },
-  ethicalBoundaryLabel: { he: 'גבול אתי וכללי כבוד', ar: 'الحد الأخلاقي وآداب الاحترام', en: 'Ethical Boundary & Respect' },
+  ethicalBoundaryLabel: { he: 'כללי כבוד במקום', ar: 'آداب الاحترام في المكان', en: 'Respectful Visit Rules' },
   reflectionLabel: {
-    he: 'רפלקציה ליומן המשותף',
-    ar: 'تأمل لدفتر اليومية المشترك',
-    en: 'Reflection for the Shared Journal',
+    he: 'מחשבה ליומן שלי',
+    ar: 'فكرة لدفتر اليومية',
+    en: 'Note for My Journal',
   },
   reflectionPlaceholder: {
-    he: 'כתבו משפט, מילה או תובנה של אחדות והקשבה...',
-    ar: 'اكتبوا جملة أو كلمة أو فكرة للوحدة والإصغاء...',
-    en: 'Write a sentence, word, or listening insight...',
+    he: 'כתבו משפט, מילה או מחשבה של כבוד והקשבה...',
+    ar: 'اكتبوا جملة أو كلمة أو فكرة للاحترام والإصغاء...',
+    en: 'Write a sentence, word, or listening thought...',
   },
   completeButton: {
     he: 'אישור התחנה ואיסוף מפתח',
@@ -65,9 +65,9 @@ const MODAL_LABELS = {
     en: 'Station Completed — Key Collected',
   },
   subStationsTitle: {
-    he: '3 תתי־תחנות ערכיות במוקד',
-    ar: '3 محطات فرعية قيمية في الموقع',
-    en: '3 Value Sub-Stations',
+    he: '3 תחנות קצרות במקום',
+    ar: '3 محطات قصيرة في الموقع',
+    en: '3 Short Stops Here',
   },
   subKinds: {
     origin: { he: 'מקור', ar: 'الأصل', en: 'Origin' },

@@ -31,19 +31,14 @@ const COPY = {
   teleport: { he: 'גש לדמות במרחב (3D)', ar: 'انتقل إلى الشخصية (3D)', en: 'Visit in 3D World' },
   openHall: { he: 'פגש בהיכל העדות', ar: 'لقاء في قاعة الطوائف', en: 'Meet in Hall' },
   playMusic: { he: 'מנגינה מייצגת', ar: 'تشغيل اللحن', en: 'Play Music Cue' },
-  learningHeading: { he: 'מוקד למידה', ar: 'محور التعلّم', en: 'Learning Focus' },
-  attireHeading: { he: 'לבוש ומאפיינים', ar: 'اللباس والطابع', en: 'Attire & Traits' },
-  ethicsHeading: { he: 'כלל כבוד וגבול אתי', ar: 'قاعدة الاحترام والخصوصية', en: 'Respect & Boundary' },
-  promptHeading: { he: 'שאלה לשיח', ar: 'سؤال للحوار', en: 'Dialogue Prompt' },
+  learningHeading: { he: 'מה מגלים כאן', ar: 'ماذا نكتشف هنا', en: 'What We Discover' },
+  attireHeading: { he: 'לבוש ומאפיינים', ar: 'اللباس والطابع', en: 'Attire & Style' },
+  ethicsHeading: { he: 'כלל של כבוד', ar: 'قاعدة احترام', en: 'Respect Note' },
+  promptHeading: { he: 'שאלה לשיחה', ar: 'سؤال للحديث', en: 'Question to Share' },
   originLabel: {
     biblical_3d: { he: 'דמות מקדש (3D)', ar: 'شخصية الهيكل (3D)', en: 'Temple Figure (3D)' },
-    compendium: { he: 'דמות עדה', ar: 'شخصية تراثية', en: 'Community Figure' },
+    compendium: { he: 'דמות קהילה', ar: 'شخصية تراثية', en: 'Community Figure' },
     hall_rep: { he: 'נציג/ת היכל העדות', ar: 'ممثل/ة قاعة الطوائف', en: 'Hall Representative' },
-  },
-  transparency: {
-    he: 'שקיפות מלאה: דמויות היסטוריות, ארכיטיפוסים פדגוגיים ונציגי היכל העדות מסומנים בבירור.',
-    ar: 'شفافية كاملة: يتم توضيح الشخصيات التاريخية والنماذج التربوية وممثلي قاعة الطوائف.',
-    en: 'Full transparency: historical figures, pedagogical archetypes, and Hall representatives are clearly labeled.',
   },
   empty: {
     he: 'לא נמצאו דמויות התואמות לסינון שנבחר.',
@@ -247,8 +242,6 @@ export function ExplorerCharactersView({
           />
         </article>
       </div>
-
-      <p className="text-[11px] text-stone-400 pt-1">{COPY.transparency[language]}</p>
     </div>
   );
 }

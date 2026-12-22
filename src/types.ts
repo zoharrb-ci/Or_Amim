@@ -431,4 +431,5 @@ export type ActiveModal =
   | 'guide_companion'
   | 'character'
   | 'hall'
-  | 'explorer';
+  | 'explorer'
+  | 'backoffice';

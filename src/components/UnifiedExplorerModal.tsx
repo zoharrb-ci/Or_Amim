@@ -12,20 +12,16 @@ import { useEffect } from 'react';
 import { prophetVoice } from '../audio/prophetVoice';
 import { HALL_COMMUNITIES } from '../data/communitiesAndCharacters';
 import {
-  CONTENT_MATRIX_ROWS,
   HALL_COMMUNITY_IDS,
   matchesMatrixFilter,
   PLACES_CATALOG,
-  UNIFIED_CHARACTERS,
-  UNIFIED_DIALOGUE_CARDS,
-  UNIFIED_MISSIONS,
-  UNIFIED_SOURCES,
   UNIVERSAL_IDEAS,
   type CommunityFilterValue,
   type ExplorerTab,
   type PlaceId,
   type UniversalIdeaId,
 } from '../data/contentMatrix';
+import { useLiveContent } from '../hooks/LiveContentContext';
 import { LANGUAGE_DIRECTION } from '../i18n/translations';
 import type {
   AgeTier,
@@ -36,7 +32,6 @@ import type {
   UnityTokenId,
   VirtueId,
 } from '../types';
-import { SOMATIC_CONCEPTS } from '../data/embodiedMatrix';
 import { ExplorerCharactersView } from './ExplorerCharactersView';
 import { ExplorerDialogueView } from './ExplorerDialogueView';
 import { ExplorerEmbodiedView } from './ExplorerEmbodiedView';
@@ -86,9 +81,9 @@ const HUB_COPY = {
       en: 'Pick a community, idea, or place — explore everything together in simple words.',
     },
     explorer: {
-      he: 'חקירה מאוחדת של 4 המבנים הקדושים ו־7 קהילות היכל העדות בקישור נושאי בין עדה, רעיון אוניברסלי ומקום.',
-      ar: 'استكشاف موحّد للمحطات الأربع و7 طوائف مع ربط موضوعي بين الطائفة والفكرة الإنسانية والمكان.',
-      en: 'Unified exploration of the 4 sanctuaries and 7 Hall communities linked by faith, universal idea, and place.',
+      he: 'גלו יחד את 4 האתרים המרכזיים ו־7 הקהילות של היכל העדות — לפי קהילה, ערך ומקום.',
+      ar: 'استكشفوا معاً المحطات الأربع والمجتمعات السبع — حسب المجتمع والقيمة والمكان.',
+      en: 'Explore the 4 landmarks and 7 Hall communities together — by community, value, and place.',
     },
   },
   tabs: {
@@ -96,11 +91,11 @@ const HUB_COPY = {
     characters: { he: 'דמויות', ar: 'الشخصيات', en: 'Figures' },
     dialogue: { he: 'כרטיסי שיח', ar: 'بطاقات الحوار', en: 'Dialogue Cards' },
     map: { he: 'מפה ומשימות', ar: 'الخريطة والمهام', en: 'Map & Missions' },
-    embodied: { he: 'למידה בגוף', ar: 'تعلّم جسدي', en: 'Embodied Learning' },
-    matrix: { he: 'מטריצת תוכן', ar: 'مصفوفة المحتوى', en: 'Content Matrix' },
+    embodied: { he: 'נשימה והקשבה', ar: 'هدوء وإصغاء', en: 'Calm & Listening' },
+    matrix: { he: 'מבט כולל', ar: 'نظرة شاملة', en: 'Full Overview' },
   },
   all: { he: 'הכל', ar: 'الكل', en: 'All' },
-  ideaLabel: { he: 'רעיון אוניברסלי:', ar: 'الفكرة:', en: 'Universal Idea:' },
+  ideaLabel: { he: 'ערך משותף:', ar: 'القيمة:', en: 'Shared Value:' },
   placeLabel: { he: 'מקום:', ar: 'المكان:', en: 'Place:' },
   resetFilters: { he: 'נקה סינון', ar: 'مسح التصفية', en: 'Reset Filters' },
   close: { he: 'סגירה', ar: 'إغلاق', en: 'Close' },
@@ -133,6 +128,7 @@ export function UnifiedExplorerModal({
   onPlayMusicCue,
   onClose,
 }: UnifiedExplorerModalProps) {
+  const { bundle } = useLiveContent();
   const dir = LANGUAGE_DIRECTION[language];
   const isJunior = ageTier === 'junior';
 
@@ -152,31 +148,31 @@ export function UnifiedExplorerModal({
     isJunior && arr.length > 2 ? arr.slice(0, Math.ceil(arr.length / 2)) : arr;
 
   const filteredSources = halveForJunior(
-    UNIFIED_SOURCES.filter((s) =>
+    bundle.sources.filter((s) =>
       matchesMatrixFilter(s, communityFilter, ideaFilter, placeFilter),
     ),
   );
   const filteredCharacters = halveForJunior(
-    UNIFIED_CHARACTERS.filter((c) =>
+    bundle.characters.filter((c) =>
       matchesMatrixFilter(c, communityFilter, ideaFilter, placeFilter),
     ),
   );
   const filteredDialogue = halveForJunior(
-    UNIFIED_DIALOGUE_CARDS.filter((d) =>
+    bundle.dialogueCards.filter((d) =>
       matchesMatrixFilter(d, communityFilter, ideaFilter, placeFilter),
     ),
   );
   const filteredMissions = halveForJunior(
-    UNIFIED_MISSIONS.filter((m) =>
+    bundle.missions.filter((m) =>
       matchesMatrixFilter(m, communityFilter, ideaFilter, placeFilter),
     ),
   );
-  const filteredMatrixRows = CONTENT_MATRIX_ROWS.filter((r) =>
+  const filteredMatrixRows = bundle.matrixRows.filter((r) =>
     matchesMatrixFilter(r, communityFilter, ideaFilter, placeFilter),
   );
 
   const filteredEmbodied = halveForJunior(
-    SOMATIC_CONCEPTS.filter((c) => {
+    bundle.somaticConcepts.filter((c) => {
       if (communityFilter !== 'all' && c.linkedCommunityId !== communityFilter) return false;
       if (ideaFilter !== 'all' && !c.linkedIdeas.includes(ideaFilter)) return false;
       if (placeFilter !== 'all' && c.linkedPlaceId !== placeFilter) return false;
@@ -187,7 +183,7 @@ export function UnifiedExplorerModal({
   // Live count per community button matching the active tab (and current idea/place filters)
   const countForCommunity = (comm: CommunityFilterValue): number => {
     if (activeTab === 'embodied') {
-      return SOMATIC_CONCEPTS.filter((c) => {
+      return bundle.somaticConcepts.filter((c) => {
         if (comm !== 'all' && c.linkedCommunityId !== comm) return false;
         if (ideaFilter !== 'all' && !c.linkedIdeas.includes(ideaFilter)) return false;
         if (placeFilter !== 'all' && c.linkedPlaceId !== placeFilter) return false;
@@ -196,14 +192,14 @@ export function UnifiedExplorerModal({
     }
     const pool =
       activeTab === 'sources'
-        ? UNIFIED_SOURCES
+        ? bundle.sources
         : activeTab === 'characters'
-          ? UNIFIED_CHARACTERS
+          ? bundle.characters
           : activeTab === 'dialogue'
-            ? UNIFIED_DIALOGUE_CARDS
+            ? bundle.dialogueCards
             : activeTab === 'map'
-              ? UNIFIED_MISSIONS
-              : CONTENT_MATRIX_ROWS;
+              ? bundle.missions
+              : bundle.matrixRows;
     return pool.filter((item) => matchesMatrixFilter(item, comm, ideaFilter, placeFilter)).length;
   };
 

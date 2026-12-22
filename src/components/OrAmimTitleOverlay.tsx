@@ -37,9 +37,9 @@ const COPY = {
     christianity: { he: 'נצרות — צלב', ar: 'المسيحية — الصليب', en: 'Christianity — Cross' },
   },
   tagline: {
-    he: 'הכרת המסורת בחיבור ערכי, מאחד ודיאלוגי · למידה מעוגנת גוף',
-    ar: 'تعرّف إلى التراث بقيم جامعة وحوارية · وتعلّم متجذّر بالجسد',
-    en: 'Heritage through unifying, dialogic values · Embodied learning',
+    he: 'מסע של היכרות, הקשבה וכבוד בין קהילות ומסורות',
+    ar: 'رحلة للتعرّف والإصغاء والاحترام بين المجتمعات والتقاليد',
+    en: 'A journey of discovery, listening, and respect across communities',
   },
 };
 

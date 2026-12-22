@@ -1,5 +1,7 @@
-import { Award, Home, Info, Lock } from 'lucide-react';
+import { Award, Camera, Home, Info, Lock } from 'lucide-react';
+import { useLiveContent } from '../hooks/LiveContentContext';
 import {
+  CAMERA_LABELS_I18N,
   LANGUAGE_DIRECTION,
   THREE_FAITHS_STATIONS,
   TOKEN_LABELS,
@@ -7,6 +9,7 @@ import {
 } from '../i18n/translations';
 import type {
   AgeTier,
+  CameraMode,
   LanguageCode,
   ThreeFaithsStation,
   UnityTokenId,
@@ -18,6 +21,8 @@ interface TopBarProps {
   completedStations: ThreeFaithsStation['id'][];
   collectedTokens: UnityTokenId[];
   integrationGateUnlocked: boolean;
+  cameraMode: CameraMode;
+  onCycleCamera: () => void;
   onLanguageChange: (lang: LanguageCode) => void;
   onAgeTierChange: (tier: AgeTier) => void;
   onOpenGate: () => void;
@@ -37,13 +42,24 @@ export function TopBar({
   completedStations,
   collectedTokens,
   integrationGateUnlocked,
+  cameraMode,
+  onCycleCamera,
   onLanguageChange,
   onAgeTierChange,
   onOpenGate,
   onOpenGuide,
   onReturnToStart,
 }: TopBarProps) {
+  const { activeLanguageCode, setActiveLanguageCode, enabledAppLanguages } = useLiveContent();
   const dir = LANGUAGE_DIRECTION[language];
+  const dynamicLangOptions =
+    enabledAppLanguages.length > 0
+      ? enabledAppLanguages.map((l) => ({
+          code: l.code,
+          short: l.shortLabel,
+          label: l.nativeName,
+        }))
+      : LANG_OPTIONS;
 
   const renderTokenNodes = () => (
     <div
@@ -141,14 +157,19 @@ export function TopBar({
               aria-label={UI_TRANSLATIONS.languageLabel[language]}
               className="inline-flex items-center gap-0.5 rounded-xl bg-slate-950/70 p-0.5 border border-white/10"
             >
-              {LANG_OPTIONS.map((opt) => (
+              {dynamicLangOptions.map((opt) => (
                 <button
                   key={opt.code}
                   type="button"
-                  onClick={() => onLanguageChange(opt.code)}
-                  aria-pressed={language === opt.code}
+                  onClick={() => {
+                    if (opt.code === 'he' || opt.code === 'ar' || opt.code === 'en') {
+                      onLanguageChange(opt.code);
+                    }
+                    setActiveLanguageCode(opt.code);
+                  }}
+                  aria-pressed={activeLanguageCode === opt.code}
                   className={`rounded-lg px-2 py-1 text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                    language === opt.code
+                    activeLanguageCode === opt.code
                       ? 'bg-amber-500 text-slate-950'
                       : 'text-stone-300 hover:text-white'
                   }`}
@@ -191,8 +212,31 @@ export function TopBar({
             </div>
           </div>
 
-          {/* Action cluster: Guide + Home */}
+          {/* Action cluster: Viewpoint Toggle + Guide + Home */}
           <div className="hud-surface pointer-events-auto rounded-2xl p-1 flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={onCycleCamera}
+              aria-label={`${
+                language === 'ar'
+                  ? 'تبديل نقطة الرؤية'
+                  : language === 'en'
+                    ? 'Switch Viewpoint'
+                    : 'החלפת נקודת מבט'
+              }: ${CAMERA_LABELS_I18N[cameraMode][language]}`}
+              title={`${
+                language === 'ar'
+                  ? 'نقطة الرؤية'
+                  : language === 'en'
+                    ? 'Viewpoint'
+                    : 'נקודת מבט'
+              }: ${CAMERA_LABELS_I18N[cameraMode][language]} (C)`}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/18 hover:bg-amber-500/30 border border-amber-400/40 text-amber-100 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Camera className="w-3.5 h-3.5 text-amber-300 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">{CAMERA_LABELS_I18N[cameraMode][language]}</span>
+            </button>
+
             <button
               type="button"
               onClick={onOpenGuide}
@@ -241,13 +285,18 @@ export function TopBar({
             </button>
 
             <div className="inline-flex items-center gap-0.5 rounded-lg bg-slate-950/70 p-0.5 border border-white/10">
-              {LANG_OPTIONS.map((opt) => (
+              {dynamicLangOptions.map((opt) => (
                 <button
                   key={opt.code}
                   type="button"
-                  onClick={() => onLanguageChange(opt.code)}
+                  onClick={() => {
+                    if (opt.code === 'he' || opt.code === 'ar' || opt.code === 'en') {
+                      onLanguageChange(opt.code);
+                    }
+                    setActiveLanguageCode(opt.code);
+                  }}
                   className={`rounded px-1.5 py-0.5 text-[10px] font-bold cursor-pointer ${
-                    language === opt.code
+                    activeLanguageCode === opt.code
                       ? 'bg-amber-500 text-slate-950'
                       : 'text-stone-300'
                   }`}

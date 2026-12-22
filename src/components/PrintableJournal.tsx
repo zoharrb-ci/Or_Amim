@@ -47,9 +47,9 @@ const PRINT_COPY = {
     en: 'Wonderful work! You listened, learned neighbors’ symbols, and joined the rings into shared light.',
   },
   feedbackExplorer: {
-    he: 'הפגנת חשיבה אזרחית בשלה: שמירה על זהות לצד כיבוד גבולות, סטטוס־קוו ודיאלוג אחראי.',
-    ar: 'أظهرت فكراً مدنياً ناضجاً: حفظ الهوية مع احترام الحدود والوضع القائم والحوار المسؤول.',
-    en: 'You showed mature civic insight: honoring identity alongside boundaries, Status Quo, and responsible dialogue.',
+    he: 'כל הכבוד! הפגנת סקרנות, הקשבה וכבוד אמיתי לכל קהילה, מסורת וגבול.',
+    ar: 'أحسنت! أظهرت فضولاً وإصغاءً واحتراماً حقيقياً لكل مجتمع وتقليد.',
+    en: 'Well done! You showed curiosity, attentive listening, and genuine respect for every community and tradition.',
   },
   toursTitle: {
     he: 'הצעות סיור שמורות',
