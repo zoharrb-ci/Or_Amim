@@ -1,6 +1,11 @@
 import {
+  Check,
   CheckCircle2,
+  ChevronDown,
   Clock,
+  Copy,
+  ExternalLink,
+  HelpCircle,
   KeyRound,
   LogIn,
   LogOut,
@@ -12,6 +17,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import firebaseConfig from '../../../firebase-applet-config.json';
 import {
   ALL_CONTENT_TYPES,
   CONTENT_TYPE_LABELS,
@@ -38,6 +44,7 @@ interface BackOfficeAuthGateProps {
   availableLanguages: BackofficeLanguage[];
   busy: boolean;
   errorMsg: string | null;
+  authErrorCode?: string | null;
   requireOtpVerification?: boolean;
   otpState?: OtpChallengeViewState;
   onRequestOtpCode?: () => void;
@@ -186,6 +193,80 @@ const GATE_COPY = {
   bioLabel: { he: 'היכרות קצרה / ניסיון פדגוגי או שפתי', ar: 'نبذة قصيرة / الخبرة اللغوية أو التربوية', en: 'Short Background / Language Experience' },
   submitRequest: { he: 'שלח בקשת הרשאה', ar: 'إرسال طلب الصلاحية', en: 'Submit Access Request' },
   updateRequest: { he: 'עדכן בקשה', ar: 'تحديث الطلب', en: 'Update Request' },
+  loginGuideTitle: {
+    he: 'הסבר כניסה למערכת ה־Back Office (3 שלבים)',
+    ar: 'شرح الدخول إلى لوحة الإدارة (3 خطوات)',
+    en: 'Back Office Sign-In Guide (3 Steps)',
+  },
+  loginGuideSteps: {
+    he: [
+      'שלב 1 — כניסה עם Google (Gmail): לחצו על הכפתור הכתום למעלה ובחרו חשבון Gmail מורשה (מנהל־על או עורך מוזמן). אין צורך בסיסמה נפרדת.',
+      'שלב 2 — אימות דו־שלבי לדוא״ל: לאחר הזיהוי ב־Google, לחצו על „שלח קוד אימות לדוא״ל” והזינו את הקוד החד־פעמי בן 6 הספרות (תקף ל־5 דקות). בסביבת פיתוח ללא RESEND_API_KEY הקוד יוצג ישירות על המסך.',
+      'שלב 3 — הרשאות עבודה: עורכים חדשים שלא הוזמנו מראש יכולים למלא טופס בקשת הצטרפות מיד לאחר הכניסה (בחירת שפות וסוגי תכנים) ולהמתין לאישור המנהל.',
+    ],
+    ar: [
+      'الخطوة 1 — الدخول بحساب Google (Gmail): اضغطوا على الزر أعلاه واختاروا حساب Gmail مصرحاً به (مدير عام أو محرر مدعو). لا حاجة لكلمة مرور منفصلة.',
+      'الخطوة 2 — التحقق الثنائي عبر البريد: بعد تسجيل الدخول عبر Google، اضغطوا على «إرسال رمز التحقق إلى البريد» وأدخلوا الرمز المكوّن من 6 أرقام (صالح 5 دقائق).',
+      'الخطوة 3 — الصلاحيات: المحررون الجدد الذين لم تُرسل لهم دعوة مسبقة يمكنهم إرسال طلب انضمام واختيار اللغات وأنواع المحتوى لاعتماده من المدير.',
+    ],
+    en: [
+      'Step 1 — Sign in with Google (Gmail): Click the button above and select an authorized Gmail account (Super-Admin or invited editor). No separate password is required.',
+      'Step 2 — 2FA Email Code: After Google sign-in, click "Send 6-Digit Code to Email" and enter the single-use code (valid 5 minutes). In dev preview without RESEND_API_KEY, the code is shown on screen.',
+      'Step 3 — Permissions: New collaborators without an invite can submit an access request right after signing in (picking languages & content types) for admin approval.',
+    ],
+  },
+  domainFixToggle: {
+    he: 'פתרון שגיאת auth/unauthorized-domain (הוספת דומיין מורשה)',
+    ar: 'حل خطأ auth/unauthorized-domain (إضافة نطاق مصرح)',
+    en: 'Fix auth/unauthorized-domain (Add Authorized Domain)',
+  },
+  domainFixTitle: {
+    he: 'כיצד מאשרים את הדומיין הנוכחי ב־Firebase?',
+    ar: 'كيف يتم اعتماد النطاق الحالي في Firebase؟',
+    en: 'How to authorize this domain in Firebase',
+  },
+  domainFixIntro: {
+    he: 'שגיאת auth/unauthorized-domain מופיעה כאשר כתובת האתר שממנה פתחתם את המערכת אינה מופיעה ברשימת הדומיינים המורשים ב־Firebase Authentication.',
+    ar: 'يظهر خطأ auth/unauthorized-domain عندما لا يكون عنوان الموقع الحالي مضافاً إلى قائمة النطاقات المصرح بها في Firebase Authentication.',
+    en: 'The auth/unauthorized-domain error appears when the domain you opened the app on is not yet listed under Authorized domains in Firebase Authentication.',
+  },
+  currentDomainLabel: {
+    he: 'הדומיין שצריך להוסיף:',
+    ar: 'النطاق المطلوب إضافته:',
+    en: 'Domain to add:',
+  },
+  copyDomain: { he: 'העתק', ar: 'نسخ', en: 'Copy' },
+  copiedDomain: { he: 'הועתק!', ar: 'تم النسخ!', en: 'Copied!' },
+  domainFixSteps: {
+    he: [
+      'פתחו את הגדרות Authentication בקונסולת Firebase (דרך הקישור למטה).',
+      'גללו לסעיף Authorized domains (דומיינים מורשים) ולחצו על Add domain.',
+      'הדביקו את הדומיין שמופיע למעלה (וללא https:// או נתיב נוסף).',
+      'לחצו Add, המתינו מספר שניות, ונסו שוב ללחוץ על כפתור הכניסה עם Google.',
+    ],
+    ar: [
+      'افتحوا إعدادات Authentication في لوحة Firebase عبر الرابط أدناه.',
+      'انتقلوا إلى قسم Authorized domains واضغطوا على Add domain.',
+      'الصقوا النطاق الظاهر أعلاه (بدون https:// أو مسار إضافي).',
+      'اضغطوا Add، انتظروا بضع ثوانٍ، ثم أعيدوا الضغط على زر الدخول عبر Google.',
+    ],
+    en: [
+      'Open Firebase Authentication Settings using the link below.',
+      'Scroll to Authorized domains and click Add domain.',
+      'Paste the domain shown above (hostname only, without https:// or path).',
+      'Click Add, wait a few seconds, and click the Google Sign-In button again.',
+    ],
+  },
+  openFirebaseConsole: {
+    he: 'פתיחת הגדרות Firebase Authentication',
+    ar: 'فتح إعدادات Firebase Authentication',
+    en: 'Open Firebase Authentication Settings',
+  },
+  popupNote: {
+    he: 'טיפ: אם חלון ההתחברות של Google לא נפתח, ודאו שחוסם החלונות הקופצים (Popups) אינו חוסם את האתר.',
+    ar: 'ملاحظة: إذا لم تفتح نافذة Google، تأكدوا من السماح بالنوافذ المنبثقة لهذا الموقع.',
+    en: 'Tip: If the Google sign-in window does not appear, allow popups for this site in your browser.',
+  },
 };
 
 export function BackOfficeAuthGate({
@@ -194,6 +275,7 @@ export function BackOfficeAuthGate({
   availableLanguages,
   busy,
   errorMsg,
+  authErrorCode = null,
   requireOtpVerification = false,
   otpState,
   onRequestOtpCode,
@@ -214,6 +296,33 @@ export function BackOfficeAuthGate({
   );
   const [bioNote, setBioNote] = useState(access.ownRequest?.bioNote ?? '');
   const [otpInput, setOtpInput] = useState('');
+  const [domainCopied, setDomainCopied] = useState(false);
+  const [showDomainHelp, setShowDomainHelp] = useState(
+    authErrorCode === 'auth/unauthorized-domain',
+  );
+
+  const currentHostname = typeof window !== 'undefined' ? window.location.hostname : '';
+  const projectId = firebaseConfig?.projectId || '';
+  const firebaseAuthSettingsUrl = projectId
+    ? `https://console.firebase.google.com/project/${projectId}/authentication/settings`
+    : 'https://console.firebase.google.com/';
+
+  useEffect(() => {
+    if (authErrorCode === 'auth/unauthorized-domain') {
+      setShowDomainHelp(true);
+    }
+  }, [authErrorCode]);
+
+  const handleCopyDomain = async () => {
+    if (!currentHostname) return;
+    try {
+      await navigator.clipboard.writeText(currentHostname);
+      setDomainCopied(true);
+      window.setTimeout(() => setDomainCopied(false), 2200);
+    } catch {
+      // Fallback ignored if clipboard blocked inside iframe
+    }
+  };
 
   useEffect(() => {
     if (!requireOtpVerification) {
@@ -412,19 +521,133 @@ export function BackOfficeAuthGate({
       )}
 
       {!requireOtpVerification && access.kind === 'signed_out' && (
-        <div className="rounded-xl border hairline-divider bg-[#121a2a] p-6 space-y-5">
-          <p className="text-sm text-stone-200 leading-relaxed">
-            {GATE_COPY.signedOutDesc[language]}
-          </p>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={onSignInGoogle}
-            className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
+        <div className="space-y-4">
+          <div className="rounded-xl border hairline-divider bg-[#121a2a] p-6 space-y-5">
+            <p className="text-sm text-stone-200 leading-relaxed">
+              {GATE_COPY.signedOutDesc[language]}
+            </p>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onSignInGoogle}
+              className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{GATE_COPY.signInBtn[language]}</span>
+            </button>
+          </div>
+
+          {/* Actionable Unauthorized Domain Fix Card (auto-opens on auth/unauthorized-domain) */}
+          <div
+            className={`rounded-xl border bg-[#121a2a] overflow-hidden ${
+              authErrorCode === 'auth/unauthorized-domain'
+                ? 'border-amber-400/60 ring-2 ring-amber-400/20'
+                : 'hairline-divider'
+            }`}
           >
-            <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>{GATE_COPY.signInBtn[language]}</span>
-          </button>
+            <button
+              type="button"
+              aria-expanded={showDomainHelp}
+              onClick={() => setShowDomainHelp((v) => !v)}
+              className="w-full px-5 py-3.5 flex items-center justify-between gap-2 text-start hover:bg-white/[0.03] transition-colors cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2 text-xs font-bold text-amber-200">
+                <ShieldAlert className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{GATE_COPY.domainFixToggle[language]}</span>
+              </span>
+              <ChevronDown
+                className={`w-4 h-4 text-stone-400 transition-transform ${
+                  showDomainHelp ? 'rotate-180' : ''
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {showDomainHelp && (
+              <div className="px-5 pb-5 pt-2 border-t hairline-divider space-y-3.5 text-xs text-stone-200">
+                <p className="font-semibold text-amber-100">{GATE_COPY.domainFixTitle[language]}</p>
+                <p className="text-stone-300 leading-relaxed">
+                  {GATE_COPY.domainFixIntro[language]}
+                </p>
+
+                {currentHostname && (
+                  <div className="rounded-lg border border-amber-400/35 bg-[#0b111c] p-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="text-[11px] text-stone-400">
+                        {GATE_COPY.currentDomainLabel[language]}
+                      </p>
+                      <p
+                        dir="ltr"
+                        className="font-mono text-xs sm:text-sm font-bold text-amber-200 select-all break-all"
+                      >
+                        {currentHostname}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyDomain()}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-100 text-[11px] font-bold transition-colors cursor-pointer shrink-0"
+                    >
+                      {domainCopied ? (
+                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                      )}
+                      <span>
+                        {domainCopied
+                          ? GATE_COPY.copiedDomain[language]
+                          : GATE_COPY.copyDomain[language]}
+                      </span>
+                    </button>
+                  </div>
+                )}
+
+                <ol className="list-decimal list-inside space-y-1.5 text-stone-300 leading-relaxed">
+                  {GATE_COPY.domainFixSteps[language].map((step, idx) => (
+                    <li key={idx}>{step}</li>
+                  ))}
+                </ol>
+
+                <div className="pt-1 flex flex-wrap items-center gap-3">
+                  <a
+                    href={firebaseAuthSettingsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white/10 hover:bg-white/15 border hairline-divider text-amber-200 text-xs font-bold transition-colors"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>{GATE_COPY.openFirebaseConsole[language]}</span>
+                  </a>
+                  {projectId && (
+                    <span dir="ltr" className="font-mono text-[11px] text-stone-400">
+                      Project: {projectId}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Step-by-Step Login Guide */}
+          <div className="rounded-xl border hairline-divider bg-[#121a2a]/80 p-5 space-y-3">
+            <h3 className="text-xs sm:text-sm font-bold text-[#f8f3e8] flex items-center gap-2">
+              <HelpCircle className="w-4 h-4 text-sky-300 shrink-0" aria-hidden="true" />
+              <span>{GATE_COPY.loginGuideTitle[language]}</span>
+            </h3>
+            <ul className="space-y-2 text-xs text-stone-300 leading-relaxed">
+              {GATE_COPY.loginGuideSteps[language].map((step, idx) => (
+                <li key={idx} className="flex items-start gap-2">
+                  <span className="mt-0.5 inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-200 text-[10px] font-bold shrink-0">
+                    {idx + 1}
+                  </span>
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="text-[11px] text-stone-400 pt-1 border-t hairline-divider">
+              {GATE_COPY.popupNote[language]}
+            </p>
+          </div>
         </div>
       )}
 

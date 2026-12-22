@@ -206,14 +206,19 @@ export function StructuredCardTree({
 
   const toggleNode = (step: TreeStepIndex) => {
     onTreeFocus?.();
-    setOpenSet((prev) => {
-      if (prev.has(step) && (!focusBlurEnabled || activeStep === step)) {
+    const shouldClose = openSet.has(step) && (!focusBlurEnabled || activeStep === step);
+    if (shouldClose) {
+      setOpenSet((prev) => {
         const next = new Set(prev);
         next.delete(step);
         return next;
-      }
-      setInternalActiveStep(step);
-      onActiveStepChange?.(step);
+      });
+      return;
+    }
+
+    setInternalActiveStep(step);
+    onActiveStepChange?.(step);
+    setOpenSet((prev) => {
       if (focusBlurEnabled) {
         return new Set<TreeStepIndex>([step]);
       }

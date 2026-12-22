@@ -105,8 +105,57 @@ const INITIAL_OTP_STATE: OtpChallengeViewState = {
   attemptsRemaining: null,
 };
 
+function extractFirebaseAuthCode(err: unknown): string | null {
+  if (err && typeof err === 'object' && 'code' in err && typeof (err as { code: unknown }).code === 'string') {
+    const code = (err as { code: string }).code;
+    if (code.startsWith('auth/')) return code;
+  }
+  const raw = err instanceof Error ? err.message : String(err ?? '');
+  const match = raw.match(/auth\/[a-z0-9-]+/i);
+  return match ? match[0].toLowerCase() : null;
+}
+
 function formatSafeBannerError(err: unknown, language: LanguageCode): string {
+  const authCode = extractFirebaseAuthCode(err);
+  if (authCode === 'auth/unauthorized-domain') {
+    const host = typeof window !== 'undefined' ? window.location.hostname : '';
+    const hostPart = host ? ` (${host})` : '';
+    return language === 'ar'
+      ? `هذا النطاق${hostPart} غير مصرح به بعد في إعدادات Firebase Authentication. اتبعوا الخطوات أدناه لإضافته ثم أعيدوا المحاولة.`
+      : language === 'en'
+        ? `This domain${hostPart} is not authorized in Firebase Authentication yet. Follow the steps below to add it to Authorized domains and try again.`
+        : `הדומיין הזה${hostPart} עדיין אינו מאושר בהגדרות Firebase Authentication. עקבו אחר ההוראות למטה כדי להוסיף אותו לרשימת הדומיינים המורשים ונסו שוב.`;
+  }
+  if (authCode === 'auth/popup-blocked') {
+    return language === 'ar'
+      ? 'حظر المتصفح نافذة تسجيل الدخول عبر Google. يرجى السماح بالنوافذ المنبثقة لهذا الموقع والمحاولة مجدداً.'
+      : language === 'en'
+        ? 'The browser blocked the Google sign-in popup. Allow popups for this site and try again.'
+        : 'הדפדפן חסם את חלון הכניסה של Google. יש לאפשר חלונות קופצים (Popups) לאתר זה ולנסות שוב.';
+  }
+  if (authCode === 'auth/popup-closed-by-user' || authCode === 'auth/cancelled-popup-request') {
+    return language === 'ar'
+      ? 'تم إغلاق نافذة تسجيل الدخول قبل إتمام العملية. يمكنكم المحاولة مرة أخرى.'
+      : language === 'en'
+        ? 'The Google sign-in window was closed before completing sign-in. You can try again anytime.'
+        : 'חלון ההתחברות של Google נסגר לפני סיום הכניסה. אפשר לנסות שוב בכל רגע.';
+  }
+  if (authCode === 'auth/network-request-failed') {
+    return language === 'ar'
+      ? 'تعذر الاتصال بخدمة تسجيل الدخول. تحققوا من الاتصال بالإنترنت وحاولوا مجدداً.'
+      : language === 'en'
+        ? 'Could not reach the sign-in service. Check your internet connection and try again.'
+        : 'לא ניתן להתחבר לשירות הזיהוי. בדקו את החיבור לאינטרנט ונסו שוב.';
+  }
+
   if (err instanceof OtpApiError) {
+    if (err.status === 404 || err.status === 405) {
+      return language === 'ar'
+        ? 'خدمة التحقق بالبريد غير متوفرة في الاستضافة الثابتة (GitHub Pages). للدخول مع التحقق الثنائي افتحوا النظام من خادم التطبيق الكامل.'
+        : language === 'en'
+          ? 'The email OTP verification server is not available on static hosting (such as GitHub Pages). Open the Back Office from the full-stack app server.'
+          : 'שרת אימות הקוד לדוא״ל אינו פעיל באירוח סטטי (כגון GitHub Pages). לכניסה עם אימות דו־שלבי יש לפתוח את ה־Back Office משרת האפליקציה המלא.';
+    }
     if (err.code === 'invalid_code') {
       return language === 'ar'
         ? 'رمز التحقق غير صحيح. يرجى المحاولة مرة أخرى.'
@@ -208,6 +257,7 @@ export function BackOfficeModal({
   const [loadingData, setLoadingData] = useState(false);
   const [busy, setBusy] = useState(false);
   const [bannerError, setBannerError] = useState<string | null>(null);
+  const [authErrorCode, setAuthErrorCode] = useState<string | null>(null);
   const [bannerOk, setBannerOk] = useState<string | null>(null);
   const [showMetricsModal, setShowMetricsModal] = useState(false);
 
@@ -260,6 +310,7 @@ export function BackOfficeModal({
         setTrafficLoaded(false);
       }
       setFirebaseUser(u);
+      if (u) setAuthErrorCode(null);
       setAuthReady(true);
     });
     return unsub;
@@ -309,9 +360,12 @@ export function BackOfficeModal({
   const handleSignIn = async () => {
     setBusy(true);
     setBannerError(null);
+    setAuthErrorCode(null);
     try {
       await signInWithGoogle();
     } catch (err) {
+      const code = extractFirebaseAuthCode(err);
+      setAuthErrorCode(code);
       setBannerError(formatSafeBannerError(err, language));
     } finally {
       setBusy(false);
@@ -320,6 +374,7 @@ export function BackOfficeModal({
 
   const handleSignOut = async () => {
     setBusy(true);
+    setAuthErrorCode(null);
     try {
       await logoutBackofficeOtp(firebaseUser, otpSessionToken);
       setOtpSessionToken(null);
@@ -494,6 +549,7 @@ export function BackOfficeModal({
               availableLanguages={bundle.languages}
               busy={busy}
               errorMsg={bannerError}
+              authErrorCode={authErrorCode}
               requireOtpVerification={isRoleAuthorized && !otpSessionToken}
               otpState={otpState}
               onRequestOtpCode={() => void handleRequestOtp()}
