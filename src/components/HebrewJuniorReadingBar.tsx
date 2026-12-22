@@ -1,4 +1,4 @@
-import { BookOpenCheck, X } from 'lucide-react';
+import { BookOpenCheck, Volume2, X } from 'lucide-react';
 import { useReadingSupport } from '../hooks/ReadingSupportContext';
 import type { SpeechSpeed } from '../types';
 import { ShofarNarrationButton } from './ShofarNarrationButton';
@@ -161,50 +161,63 @@ export function SpeedTurtleToRabbitControl({
       dir="rtl"
       role="radiogroup"
       aria-label={niqqud ? 'מְהִירוּת הַקְרָאָה' : 'מהירות הקראה'}
-      className={`inline-flex items-center gap-1 rounded-xl border px-1.5 py-1 ${trackWrap}`}
+      className={`inline-flex items-center gap-1.5 rounded-xl border px-2 py-1 ${trackWrap}`}
     >
-      {SPEED_OPTIONS.map((opt, idx) => {
-        const active = opt.id === value;
-        const passed = idx <= activeIdx;
-        return (
-          <div key={opt.id} className="inline-flex items-center gap-1">
-            {idx > 0 && (
-              <span
-                aria-hidden="true"
-                className={`h-0.5 w-2.5 sm:w-3.5 rounded-full transition-colors ${
-                  passed
-                    ? isLight
-                      ? 'bg-amber-500'
-                      : 'bg-amber-400'
-                    : isLight
-                      ? 'bg-stone-300'
-                      : 'bg-white/20'
-                }`}
-              />
-            )}
-            <button
-              type="button"
-              role="radio"
-              aria-checked={active}
-              aria-label={opt.title}
-              title={opt.title}
-              onClick={() => onChange(opt.id)}
-              className={`inline-flex items-center justify-center rounded-lg border px-1.5 py-1 transition-all cursor-pointer ${
-                active ? activeBtn : inactiveBtn
-              }`}
-            >
-              {opt.id === 'slow' ? (
-                <TurtleIcon className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
-              ) : opt.id === 'normal' ? (
-                <SteadyPaceIcon className="w-3.5 h-3.5" />
-              ) : (
-                <RabbitIcon className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+      <span
+        className={`inline-flex items-center gap-1 text-[11px] font-bold pl-1.5 border-l ${
+          isLight
+            ? 'text-amber-900 border-stone-300'
+            : 'text-amber-200 border-white/15'
+        }`}
+      >
+        <Volume2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+        <span>{niqqud ? 'הַקְרָאָה' : 'הקראה'}</span>
+      </span>
+
+      <div className="inline-flex items-center gap-1">
+        {SPEED_OPTIONS.map((opt, idx) => {
+          const active = opt.id === value;
+          const passed = idx <= activeIdx;
+          return (
+            <div key={opt.id} className="inline-flex items-center gap-1">
+              {idx > 0 && (
+                <span
+                  aria-hidden="true"
+                  className={`h-0.5 w-2.5 sm:w-3.5 rounded-full transition-colors ${
+                    passed
+                      ? isLight
+                        ? 'bg-amber-500'
+                        : 'bg-amber-400'
+                      : isLight
+                        ? 'bg-stone-300'
+                        : 'bg-white/20'
+                  }`}
+                />
               )}
-              <span className="sr-only">{niqqud ? opt.labelNiqqud : opt.label}</span>
-            </button>
-          </div>
-        );
-      })}
+              <button
+                type="button"
+                role="radio"
+                aria-checked={active}
+                aria-label={opt.title}
+                title={opt.title}
+                onClick={() => onChange(opt.id)}
+                className={`inline-flex items-center justify-center rounded-lg border px-1.5 py-1 transition-all cursor-pointer ${
+                  active ? activeBtn : inactiveBtn
+                }`}
+              >
+                {opt.id === 'slow' ? (
+                  <TurtleIcon className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                ) : opt.id === 'normal' ? (
+                  <SteadyPaceIcon className="w-3.5 h-3.5" />
+                ) : (
+                  <RabbitIcon className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                )}
+                <span className="sr-only">{niqqud ? opt.labelNiqqud : opt.label}</span>
+              </button>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

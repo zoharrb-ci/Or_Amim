@@ -39,6 +39,7 @@ import { ExplorerMapMissionsView } from './ExplorerMapMissionsView';
 import { ExplorerMatrixView } from './ExplorerMatrixView';
 import { ExplorerSourcesView } from './ExplorerSourcesView';
 import { HebrewJuniorReadingBar } from './HebrewJuniorReadingBar';
+import { HelpGuidanceButton } from './HelpGuidanceButton';
 
 interface UnifiedExplorerModalProps {
   language: LanguageCode;
@@ -240,17 +241,20 @@ export function UnifiedExplorerModal({
               {HUB_COPY.subtitle[ageTier][language]}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              prophetVoice.stop();
-              onClose();
-            }}
-            aria-label={HUB_COPY.close[language]}
-            className="p-2 rounded-xl text-stone-300 hover:bg-white/10 hover:text-white transition-colors shrink-0 cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <HelpGuidanceButton topic="explorer_hub" language={language} />
+            <button
+              type="button"
+              onClick={() => {
+                prophetVoice.stop();
+                onClose();
+              }}
+              aria-label={HUB_COPY.close[language]}
+              className="p-2 rounded-xl text-stone-300 hover:bg-white/10 hover:text-white transition-colors shrink-0 cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </header>
 
         {/* Hebrew 7-11 Niqqud + 3-Speed Narration Bar */}

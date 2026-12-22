@@ -8,7 +8,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   approveDraftAndPublish,
   approveEditorRequest,
@@ -28,6 +28,12 @@ import {
   updateEditorPermissions,
 } from '../../backoffice/backofficeService';
 import {
+  OtpApiError,
+  logoutBackofficeOtp,
+  requestBackofficeOtp,
+  verifyBackofficeOtp,
+} from '../../backoffice/otpService';
+import {
   ROLE_LABELS,
   type ContentDraft,
   type EditorAccessState,
@@ -40,7 +46,8 @@ import { useLiveContent } from '../../hooks/LiveContentContext';
 import { LANGUAGE_DIRECTION } from '../../i18n/translations';
 import type { AnonymousTelemetryState, LanguageCode } from '../../types';
 import { AdminDashboardModal } from '../AdminDashboardModal';
-import { BackOfficeAuthGate } from './BackOfficeAuthGate';
+import { HelpGuidanceButton } from '../HelpGuidanceButton';
+import { BackOfficeAuthGate, type OtpChallengeViewState } from './BackOfficeAuthGate';
 import { BackOfficeContentStudio } from './BackOfficeContentStudio';
 import { BackOfficeEditorsPanel } from './BackOfficeEditorsPanel';
 import { BackOfficeLanguagesPanel } from './BackOfficeLanguagesPanel';
@@ -73,7 +80,82 @@ const SHELL_COPY = {
     ar: 'تم النشر المباشر وتحديث المحتوى.',
     en: 'Published live and synced to the app.',
   },
+  otpVerifiedOk: {
+    he: 'האימות הדו־שלבי הושלם בהצלחה. ברוכים הבאים למערכת העריכה.',
+    ar: 'تم التحقق الثنائي بنجاح. أهلاً بك في لوحة الإدارة.',
+    en: 'Two-step email verification succeeded. Welcome to the Back Office.',
+  },
 };
+
+const INITIAL_OTP_STATE: OtpChallengeViewState = {
+  codeSent: false,
+  maskedEmail: null,
+  deliveryMode: null,
+  previewCode: null,
+  cooldownSec: 0,
+  expiresInSec: 300,
+  attemptsRemaining: null,
+};
+
+function formatSafeBannerError(err: unknown, language: LanguageCode): string {
+  if (err instanceof OtpApiError) {
+    if (err.code === 'invalid_code') {
+      return language === 'ar'
+        ? 'رمز التحقق غير صحيح. يرجى المحاولة مرة أخرى.'
+        : language === 'en'
+          ? 'Incorrect verification code. Please check your email and try again.'
+          : 'קוד האימות שגוי. בדקו את הקוד ונסו שוב.';
+    }
+    if (err.code === 'expired_or_missing') {
+      return language === 'ar'
+        ? 'انتهت صلاحية الرمز. يرجى طلب رمز جديد.'
+        : language === 'en'
+          ? 'This code has expired. Please request a new code.'
+          : 'תוקף הקוד פג או שלא נמצא קוד פעיל. בקשו קוד חדש.';
+    }
+    if (err.code === 'locked_out') {
+      const wait = err.retryAfterSec ? ` (${err.retryAfterSec}s)` : '';
+      return language === 'ar'
+        ? `تم إيقاف التحقق مؤقتاً بسبب محاولات خاطئة متعددة${wait}.`
+        : language === 'en'
+          ? `Too many failed attempts. Please wait before trying again${wait}.`
+          : `בוצעו יותר מדי ניסיונות שגויים. המתינו לפני ניסיון נוסף${wait}.`;
+    }
+    if (err.code === 'cooldown' || err.code === 'rate_limited') {
+      const wait = err.retryAfterSec ? ` (${err.retryAfterSec}s)` : '';
+      return language === 'ar'
+        ? `يرجى الانتظار قليلاً قبل طلب رمز جديد${wait}.`
+        : language === 'en'
+          ? `Please wait shortly before requesting another code${wait}.`
+          : `יש להמתין רגע לפני שליחת קוד נוסף${wait}.`;
+    }
+    if (err.code === 'email_not_configured') {
+      return language === 'ar'
+        ? 'لم يتم ضبط خدمة إرسال البريد على الخادم (RESEND_API_KEY أو SMTP).'
+        : language === 'en'
+          ? 'Email delivery is not configured on the server yet (RESEND_API_KEY or SMTP).'
+          : 'שליחת דוא״ל עדיין לא הוגדרה בשרת (יש להגדיר RESEND_API_KEY או SMTP).';
+    }
+    return err.message;
+  }
+
+  const raw = err instanceof Error ? err.message : String(err ?? '');
+  if (raw.startsWith('{') && raw.includes('"operationType"')) {
+    return language === 'ar'
+      ? 'تم رفض العملية بسبب قيود الصلاحيات. تأكد من نطاق اللغات والمحتوى الخاص بك.'
+      : language === 'en'
+        ? 'Action blocked by permission rules. Check your authorized languages and content scope.'
+        : 'הפעולה נחסמה לפי כללי ההרשאות. ודאו שהשפה וסוג התוכן נמצאים בתחום ההרשאה שלכם.';
+  }
+  if (/permission-denied|insufficient permissions/i.test(raw)) {
+    return language === 'ar'
+      ? 'ليست لديك صلاحية لتنفيذ هذا الإجراء.'
+      : language === 'en'
+        ? 'You do not have permission to perform this action.'
+        : 'אין הרשאה לבצע פעולה זו.';
+  }
+  return raw.slice(0, 240);
+}
 
 export function BackOfficeModal({
   language,
@@ -103,6 +185,11 @@ export function BackOfficeModal({
     ownRequest: null,
   });
 
+  // 2FA Email OTP session token kept strictly in React memory (never localStorage/sessionStorage)
+  const [otpSessionToken, setOtpSessionToken] = useState<string | null>(null);
+  const [otpState, setOtpState] = useState<OtpChallengeViewState>(INITIAL_OTP_STATE);
+  const activeUidRef = useRef<string | null>(isFirebaseReady ? auth.currentUser?.uid ?? null : null);
+
   const [drafts, setDrafts] = useState<ContentDraft[]>([]);
   const [editors, setEditors] = useState<EditorProfile[]>([]);
   const [invites, setInvites] = useState<EditorInvite[]>([]);
@@ -120,52 +207,77 @@ export function BackOfficeModal({
   };
 
   useEffect(() => {
+    if (otpState.cooldownSec <= 0) return;
+    const timer = window.setInterval(() => {
+      setOtpState((prev) =>
+        prev.cooldownSec > 0 ? { ...prev, cooldownSec: prev.cooldownSec - 1 } : prev,
+      );
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [otpState.cooldownSec]);
+
+  useEffect(() => {
     if (!isFirebaseReady) {
       setAuthReady(true);
       return;
     }
     const unsub = onAuthStateChanged(auth, (u) => {
+      const nextUid = u?.uid ?? null;
+      if (nextUid !== activeUidRef.current) {
+        activeUidRef.current = nextUid;
+        setOtpSessionToken(null);
+        setOtpState(INITIAL_OTP_STATE);
+        setDrafts([]);
+        setEditors([]);
+        setInvites([]);
+        setRequests([]);
+      }
       setFirebaseUser(u);
       setAuthReady(true);
     });
     return unsub;
   }, []);
 
+  const loadWorkspaceData = useCallback(async (resolved: EditorAccessState) => {
+    if (resolved.kind !== 'super_admin' && resolved.kind !== 'active_editor') return;
+    setLoadingData(true);
+    try {
+      const loadedDrafts = await fetchContentDrafts(resolved);
+      setDrafts(loadedDrafts);
+
+      if (resolved.kind === 'super_admin') {
+        const dirData = await fetchAdminEditorDirectory();
+        setEditors(dirData.editors);
+        setInvites(dirData.invites);
+        setRequests(dirData.requests);
+      }
+    } finally {
+      setLoadingData(false);
+    }
+  }, []);
+
   const loadAccessAndWorkspace = useCallback(
-    async (user: User | null) => {
+    async (user: User | null, hasVerifiedOtp: boolean) => {
       setBannerError(null);
       try {
         const langCodes = bundle.languages.map((l) => l.code);
         const resolved = await resolveEditorAccess(user, langCodes);
         setAccess(resolved);
 
-        if (resolved.kind === 'super_admin' || resolved.kind === 'active_editor') {
-          setLoadingData(true);
-          try {
-            const loadedDrafts = await fetchContentDrafts(resolved);
-            setDrafts(loadedDrafts);
-
-            if (resolved.kind === 'super_admin') {
-              const dirData = await fetchAdminEditorDirectory();
-              setEditors(dirData.editors);
-              setInvites(dirData.invites);
-              setRequests(dirData.requests);
-            }
-          } finally {
-            setLoadingData(false);
-          }
+        if (hasVerifiedOtp && (resolved.kind === 'super_admin' || resolved.kind === 'active_editor')) {
+          await loadWorkspaceData(resolved);
         }
       } catch (err) {
-        setBannerError(err instanceof Error ? err.message : String(err));
+        setBannerError(formatSafeBannerError(err, language));
       }
     },
-    [bundle.languages],
+    [bundle.languages, language, loadWorkspaceData],
   );
 
   useEffect(() => {
     if (!authReady) return;
-    void loadAccessAndWorkspace(firebaseUser);
-  }, [authReady, firebaseUser, loadAccessAndWorkspace]);
+    void loadAccessAndWorkspace(firebaseUser, Boolean(otpSessionToken));
+  }, [authReady, firebaseUser, otpSessionToken, loadAccessAndWorkspace]);
 
   const handleSignIn = async () => {
     setBusy(true);
@@ -173,7 +285,7 @@ export function BackOfficeModal({
     try {
       await signInWithGoogle();
     } catch (err) {
-      setBannerError(err instanceof Error ? err.message : String(err));
+      setBannerError(formatSafeBannerError(err, language));
     } finally {
       setBusy(false);
     }
@@ -182,7 +294,58 @@ export function BackOfficeModal({
   const handleSignOut = async () => {
     setBusy(true);
     try {
+      await logoutBackofficeOtp(firebaseUser, otpSessionToken);
+      setOtpSessionToken(null);
+      setOtpState(INITIAL_OTP_STATE);
       await signOutUser();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRequestOtp = async () => {
+    if (!firebaseUser) return;
+    setBusy(true);
+    setBannerError(null);
+    try {
+      const resp = await requestBackofficeOtp(firebaseUser, language);
+      setOtpState({
+        codeSent: true,
+        maskedEmail: resp.maskedEmail,
+        deliveryMode: resp.deliveryMode,
+        previewCode: resp.previewCode ?? null,
+        cooldownSec: resp.resendCooldownSec,
+        expiresInSec: resp.expiresInSec,
+        attemptsRemaining: null,
+      });
+    } catch (err) {
+      if (err instanceof OtpApiError && err.retryAfterSec) {
+        setOtpState((prev) => ({ ...prev, cooldownSec: err.retryAfterSec ?? prev.cooldownSec }));
+      }
+      setBannerError(formatSafeBannerError(err, language));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleVerifyOtp = async (code: string) => {
+    if (!firebaseUser) return;
+    setBusy(true);
+    setBannerError(null);
+    try {
+      const resp = await verifyBackofficeOtp(firebaseUser, code);
+      setOtpSessionToken(resp.sessionToken);
+      setOtpState(INITIAL_OTP_STATE);
+      flashOk(SHELL_COPY.otpVerifiedOk[language]);
+    } catch (err) {
+      if (err instanceof OtpApiError && typeof err.attemptsRemaining === 'number') {
+        setOtpState((prev) => ({
+          ...prev,
+          attemptsRemaining: err.attemptsRemaining ?? null,
+          ...(err.code === 'locked_out' ? { codeSent: false, previewCode: null } : {}),
+        }));
+      }
+      setBannerError(formatSafeBannerError(err, language));
     } finally {
       setBusy(false);
     }
@@ -194,10 +357,10 @@ export function BackOfficeModal({
     setBannerError(null);
     try {
       await claimEditorInvite(firebaseUser, access.pendingInvite);
-      await loadAccessAndWorkspace(firebaseUser);
+      await loadAccessAndWorkspace(firebaseUser, false);
       flashOk(SHELL_COPY.savedOk[language]);
     } catch (err) {
-      setBannerError(err instanceof Error ? err.message : String(err));
+      setBannerError(formatSafeBannerError(err, language));
     } finally {
       setBusy(false);
     }
@@ -214,17 +377,18 @@ export function BackOfficeModal({
     setBannerError(null);
     try {
       await submitEditorRequest(firebaseUser, input);
-      await loadAccessAndWorkspace(firebaseUser);
+      await loadAccessAndWorkspace(firebaseUser, false);
       flashOk(SHELL_COPY.savedOk[language]);
     } catch (err) {
-      setBannerError(err instanceof Error ? err.message : String(err));
+      setBannerError(formatSafeBannerError(err, language));
     } finally {
       setBusy(false);
     }
   };
 
-  const isAuthorized = access.kind === 'super_admin' || access.kind === 'active_editor';
-  const isSuperAdmin = access.kind === 'super_admin';
+  const isRoleAuthorized = access.kind === 'super_admin' || access.kind === 'active_editor';
+  const isFullyVerified = isRoleAuthorized && Boolean(otpSessionToken);
+  const isSuperAdmin = access.kind === 'super_admin' && Boolean(otpSessionToken);
   const pendingDraftsCount = drafts.filter((d) => d.status === 'pending_review').length;
   const pendingRequestsCount = requests.filter((r) => r.status === 'pending').length;
 
@@ -242,15 +406,15 @@ export function BackOfficeModal({
           <span className="font-display text-base sm:text-lg font-bold text-[#f8f3e8] whitespace-nowrap shrink-0">
             {SHELL_COPY.brand[language]}
           </span>
-          {isAuthorized && (
+          {isFullyVerified && (
             <span className="hidden md:inline text-xs text-stone-400 truncate">
               / {SHELL_COPY.sections[section][language]}
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
-          {isAuthorized && access.email && (
+        <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          {isFullyVerified && access.email && (
             <div className="hidden sm:flex items-center gap-2 text-xs text-stone-300">
               <span className="font-mono text-stone-400 truncate max-w-[180px]">
                 {access.email}
@@ -263,6 +427,8 @@ export function BackOfficeModal({
               </span>
             </div>
           )}
+
+          <HelpGuidanceButton topic="backoffice_shell" language={language} />
 
           {firebaseUser && (
             <button
@@ -287,7 +453,7 @@ export function BackOfficeModal({
       </header>
 
       {/* Main Workspace Area */}
-      {!isAuthorized ? (
+      {!isFullyVerified ? (
         <div className="flex-1 overflow-y-auto subtle-scroll">
           {access.kind === 'loading' ? (
             <div className="max-w-xl mx-auto py-16 px-6 space-y-3">
@@ -301,6 +467,10 @@ export function BackOfficeModal({
               availableLanguages={bundle.languages}
               busy={busy}
               errorMsg={bannerError}
+              requireOtpVerification={isRoleAuthorized && !otpSessionToken}
+              otpState={otpState}
+              onRequestOtpCode={() => void handleRequestOtp()}
+              onVerifyOtpCode={(code) => void handleVerifyOtp(code)}
               onSignInGoogle={() => void handleSignIn()}
               onSignOut={() => void handleSignOut()}
               onClaimInvite={() => void handleClaimInvite()}
@@ -445,7 +615,7 @@ export function BackOfficeModal({
                       setDrafts(updated);
                       flashOk(SHELL_COPY.savedOk[language]);
                     } catch (err) {
-                      setBannerError(err instanceof Error ? err.message : String(err));
+                      setBannerError(formatSafeBannerError(err, language));
                     } finally {
                       setBusy(false);
                     }
@@ -459,7 +629,7 @@ export function BackOfficeModal({
                       await refreshLiveContent();
                       flashOk(SHELL_COPY.publishedOk[language]);
                     } catch (err) {
-                      setBannerError(err instanceof Error ? err.message : String(err));
+                      setBannerError(formatSafeBannerError(err, language));
                     } finally {
                       setBusy(false);
                     }
@@ -475,7 +645,7 @@ export function BackOfficeModal({
                   catalogRecords={bundle.catalogRecords}
                   loading={loadingData}
                   busy={busy}
-                  onRefresh={() => void loadAccessAndWorkspace(firebaseUser)}
+                  onRefresh={() => void loadAccessAndWorkspace(firebaseUser, true)}
                   onApproveDraft={async (draft, reviewNote) => {
                     if (!firebaseUser) return;
                     setBusy(true);
@@ -484,11 +654,11 @@ export function BackOfficeModal({
                       await approveDraftAndPublish(firebaseUser, isSuperAdmin, draft, reviewNote);
                       await Promise.all([
                         refreshLiveContent(),
-                        loadAccessAndWorkspace(firebaseUser),
+                        loadAccessAndWorkspace(firebaseUser, true),
                       ]);
                       flashOk(SHELL_COPY.publishedOk[language]);
                     } catch (err) {
-                      setBannerError(err instanceof Error ? err.message : String(err));
+                      setBannerError(formatSafeBannerError(err, language));
                     } finally {
                       setBusy(false);
                     }
@@ -499,10 +669,10 @@ export function BackOfficeModal({
                     setBannerError(null);
                     try {
                       await rejectDraft(firebaseUser, draftId, reviewNote);
-                      await loadAccessAndWorkspace(firebaseUser);
+                      await loadAccessAndWorkspace(firebaseUser, true);
                       flashOk(SHELL_COPY.savedOk[language]);
                     } catch (err) {
-                      setBannerError(err instanceof Error ? err.message : String(err));
+                      setBannerError(formatSafeBannerError(err, language));
                     } finally {
                       setBusy(false);
                     }
@@ -512,10 +682,10 @@ export function BackOfficeModal({
                     setBannerError(null);
                     try {
                       await deleteOwnDraft(draftId);
-                      await loadAccessAndWorkspace(firebaseUser);
+                      await loadAccessAndWorkspace(firebaseUser, true);
                       flashOk(SHELL_COPY.savedOk[language]);
                     } catch (err) {
-                      setBannerError(err instanceof Error ? err.message : String(err));
+                      setBannerError(formatSafeBannerError(err, language));
                     } finally {
                       setBusy(false);
                     }
@@ -532,17 +702,17 @@ export function BackOfficeModal({
                   requests={requests}
                   loading={loadingData}
                   busy={busy}
-                  onRefresh={() => void loadAccessAndWorkspace(firebaseUser)}
+                  onRefresh={() => void loadAccessAndWorkspace(firebaseUser, true)}
                   onCreateInvite={async (input) => {
                     if (!access.email) return;
                     setBusy(true);
                     setBannerError(null);
                     try {
                       await createOrUpdateEditorInvite(access.email, input);
-                      await loadAccessAndWorkspace(firebaseUser);
+                      await loadAccessAndWorkspace(firebaseUser, true);
                       flashOk(SHELL_COPY.savedOk[language]);
                     } catch (err) {
-                      setBannerError(err instanceof Error ? err.message : String(err));
+                      setBannerError(formatSafeBannerError(err, language));
                     } finally {
                       setBusy(false);
                     }
@@ -552,10 +722,10 @@ export function BackOfficeModal({
                     setBannerError(null);
                     try {
                       await revokeEditorInvite(inviteId);
-                      await loadAccessAndWorkspace(firebaseUser);
+                      await loadAccessAndWorkspace(firebaseUser, true);
                       flashOk(SHELL_COPY.savedOk[language]);
                     } catch (err) {
-                      setBannerError(err instanceof Error ? err.message : String(err));
+                      setBannerError(formatSafeBannerError(err, language));
                     } finally {
                       setBusy(false);
                     }
@@ -566,10 +736,10 @@ export function BackOfficeModal({
                     setBannerError(null);
                     try {
                       await approveEditorRequest(access.email, req, config);
-                      await loadAccessAndWorkspace(firebaseUser);
+                      await loadAccessAndWorkspace(firebaseUser, true);
                       flashOk(SHELL_COPY.savedOk[language]);
                     } catch (err) {
-                      setBannerError(err instanceof Error ? err.message : String(err));
+                      setBannerError(formatSafeBannerError(err, language));
                     } finally {
                       setBusy(false);
                     }
@@ -579,10 +749,10 @@ export function BackOfficeModal({
                     setBannerError(null);
                     try {
                       await rejectEditorRequest(requesterId, reviewNote);
-                      await loadAccessAndWorkspace(firebaseUser);
+                      await loadAccessAndWorkspace(firebaseUser, true);
                       flashOk(SHELL_COPY.savedOk[language]);
                     } catch (err) {
-                      setBannerError(err instanceof Error ? err.message : String(err));
+                      setBannerError(formatSafeBannerError(err, language));
                     } finally {
                       setBusy(false);
                     }
@@ -593,10 +763,10 @@ export function BackOfficeModal({
                     setBannerError(null);
                     try {
                       await updateEditorPermissions(access.email, uid, patch);
-                      await loadAccessAndWorkspace(firebaseUser);
+                      await loadAccessAndWorkspace(firebaseUser, true);
                       flashOk(SHELL_COPY.savedOk[language]);
                     } catch (err) {
-                      setBannerError(err instanceof Error ? err.message : String(err));
+                      setBannerError(formatSafeBannerError(err, language));
                     } finally {
                       setBusy(false);
                     }
@@ -618,7 +788,7 @@ export function BackOfficeModal({
                       await refreshLiveContent();
                       flashOk(SHELL_COPY.savedOk[language]);
                     } catch (err) {
-                      setBannerError(err instanceof Error ? err.message : String(err));
+                      setBannerError(formatSafeBannerError(err, language));
                     } finally {
                       setBusy(false);
                     }

@@ -88,4 +88,23 @@ describe('contentMatrix', () => {
       expect(cue, `Missing dual learning cue for milestone ${milestone.id}`).toBeDefined();
     }
   });
+
+  it('orders timeline milestones strictly chronologically from negative BCE years to ascending positive CE years', () => {
+    expect(TIMELINE_MILESTONES.length).toBeGreaterThanOrEqual(16);
+    for (let i = 0; i < TIMELINE_MILESTONES.length; i += 1) {
+      const curr = TIMELINE_MILESTONES[i];
+      if (curr.era === 'bce') {
+        expect(curr.yearSort, `BCE milestone ${curr.id} must have negative yearSort`).toBeLessThan(0);
+      } else {
+        expect(curr.yearSort, `CE milestone ${curr.id} must have positive yearSort`).toBeGreaterThan(0);
+      }
+      if (i > 0) {
+        expect(
+          curr.yearSort,
+          `Milestone ${curr.id} (${curr.yearSort}) must come strictly after ${TIMELINE_MILESTONES[i - 1].id} (${TIMELINE_MILESTONES[i - 1].yearSort})`,
+        ).toBeGreaterThan(TIMELINE_MILESTONES[i - 1].yearSort);
+      }
+    }
+  });
 });
+

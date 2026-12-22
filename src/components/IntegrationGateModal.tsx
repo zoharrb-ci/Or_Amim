@@ -12,6 +12,7 @@ import type {
   ThreeFaithsStation,
   UnityTokenId,
 } from '../types';
+import { HelpGuidanceButton } from './HelpGuidanceButton';
 
 interface IntegrationGateModalProps {
   isOpen: boolean;
@@ -221,13 +222,16 @@ export const IntegrationGateModal: React.FC<IntegrationGateModalProps> = ({
               {CERTIFICATE_COPY.subtitle[language]}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="shrink-0 rounded-lg border border-stone-300 px-3 py-1.5 text-sm font-medium text-stone-800 hover:bg-stone-200 cursor-pointer"
-          >
-            {CERTIFICATE_COPY.closeBtn[language]}
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <HelpGuidanceButton topic="integration_gate" language={language} theme="light" />
+            <button
+              type="button"
+              onClick={onClose}
+              className="shrink-0 rounded-lg border border-stone-300 px-3 py-1.5 text-sm font-medium text-stone-800 hover:bg-stone-200 cursor-pointer"
+            >
+              {CERTIFICATE_COPY.closeBtn[language]}
+            </button>
+          </div>
         </div>
 
         {/* Trilingual Certificate Header visible on print */}

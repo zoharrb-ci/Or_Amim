@@ -12,6 +12,7 @@ import {
 import type { AgeTier, Gender, LanguageCode } from '../types';
 import { useReadingSupport } from '../hooks/ReadingSupportContext';
 import { HebrewJuniorReadingBar } from './HebrewJuniorReadingBar';
+import { HelpGuidanceButton } from './HelpGuidanceButton';
 
 interface WelcomeOverlayProps {
   language: LanguageCode;
@@ -96,6 +97,14 @@ export function WelcomeOverlay({
                 />
               ))}
             </div>
+            <HelpGuidanceButton
+              topic="welcome"
+              language={language}
+              onOpenFullGuide={() => {
+                prophetVoice.stop();
+                onOpenGuide('student');
+              }}
+            />
             <button
               type="button"
               onClick={() => {

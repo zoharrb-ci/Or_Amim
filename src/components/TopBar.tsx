@@ -1,4 +1,5 @@
 import { Award, Camera, Home, Info, Lock } from 'lucide-react';
+import { HelpGuidanceButton } from './HelpGuidanceButton';
 import { useLiveContent } from '../hooks/LiveContentContext';
 import {
   CAMERA_LABELS_I18N,
@@ -236,6 +237,13 @@ export function TopBar({
               <Camera className="w-3.5 h-3.5 text-amber-300 shrink-0" aria-hidden="true" />
               <span className="hidden sm:inline">{CAMERA_LABELS_I18N[cameraMode][language]}</span>
             </button>
+
+            <HelpGuidanceButton
+              topic="world_hud"
+              language={language}
+              onOpenFullGuide={onOpenGuide}
+              className="!rounded-xl !p-1.5"
+            />
 
             <button
               type="button"

@@ -36,6 +36,7 @@ import type {
   TimelineEra,
 } from '../types';
 import { HebrewJuniorReadingBar } from './HebrewJuniorReadingBar';
+import { HelpGuidanceButton } from './HelpGuidanceButton';
 import { TimelineParchmentScroll } from './TimelineParchmentScroll';
 
 type HallMainView = 'circle' | 'timeline' | 'symbols';
@@ -372,14 +373,20 @@ export function HallOfCommunitiesModal({
               {HALL_COPY.subtitle[language]}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={HALL_COPY.close[language]}
-            className="p-2 rounded-xl text-stone-300 hover:bg-white/10 hover:text-white transition-colors shrink-0 cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <HelpGuidanceButton
+              topic={mainView === 'timeline' ? 'timeline_scroll' : 'hall_communities'}
+              language={language}
+            />
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={HALL_COPY.close[language]}
+              className="p-2 rounded-xl text-stone-300 hover:bg-white/10 hover:text-white transition-colors shrink-0 cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </header>
 
         {/* Top-Level Main View Tabs */}

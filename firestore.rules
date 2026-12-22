@@ -23,6 +23,11 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
+    function isVerifiedGoogle() {
+      return isVerified() &&
+        request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -88,7 +93,7 @@ service cloud.firestore {
     }
 
     function isSuperAdmin() {
-      return isVerified() && (
+      return isVerifiedGoogle() && (
         authEmailLower() == 'zoharrb@gmail.com' ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
         (
@@ -107,17 +112,21 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/editors/$(request.auth.uid)).data;
     }
 
-    function isActiveEditorFor(langCode, contentType) {
-      return isVerified() &&
+    function isActiveEditorAccount() {
+      return isVerifiedGoogle() &&
         exists(/databases/$(database)/documents/editors/$(request.auth.uid)) &&
         editorData().status == 'active' &&
-        editorData().role in ['editor', 'reviewer', 'super_admin'] &&
+        editorData().role in ['editor', 'reviewer', 'super_admin'];
+    }
+
+    function isActiveEditorFor(langCode, contentType) {
+      return isActiveEditorAccount() &&
         langCode in editorData().allowedLanguages &&
         contentType in editorData().allowedContentTypes;
     }
 
     function isActiveReviewerFor(langCode, contentType) {
-      return isVerified() &&
+      return isVerifiedGoogle() &&
         exists(/databases/$(database)/documents/editors/$(request.auth.uid)) &&
         editorData().status == 'active' &&
         editorData().role in ['reviewer', 'super_admin'] &&
@@ -372,12 +381,14 @@ service cloud.firestore {
 
     function isClaimingOwnInvite(userId) {
       let invitePath = /databases/$(database)/documents/editorInvites/$(authEmailKey());
-      return isVerified() &&
+      return isVerifiedGoogle() &&
         isOwner(userId) &&
         exists(invitePath) &&
         get(invitePath).data.status == 'invited' &&
         get(invitePath).data.email == authEmailLower() &&
+        get(invitePath).data.role in ['editor', 'reviewer'] &&
         incoming().email == authEmailLower() &&
+        incoming().role in ['editor', 'reviewer'] &&
         incoming().role == get(invitePath).data.role &&
         incoming().status == 'active' &&
         incoming().allowedLanguages == get(invitePath).data.allowedLanguages &&
@@ -391,12 +402,12 @@ service cloud.firestore {
     // Collection Rules — Existing Collections
     // ------------------------------------------------------------------
     match /admins/{userId} {
-      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow get: if isValidId(userId) && ((isVerifiedGoogle() && isOwner(userId)) || isAdmin());
       allow list, create, update, delete: if false;
     }
 
     match /users/{userId} {
-      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow get: if isValidId(userId) && ((isVerified() && isOwner(userId)) || isAdmin());
       allow list: if isAdmin();
 
       allow create: if isVerified() &&
@@ -433,8 +444,8 @@ service cloud.firestore {
       allow delete: if isVerified() && isValidId(userId) && (isOwner(userId) || isAdmin());
 
       match /reflections/{reflectionId} {
-        allow get: if isValidId(userId) && isValidId(reflectionId) && (isOwner(userId) || isAdmin());
-        allow list: if isOwner(userId) || isAdmin();
+        allow get: if isValidId(userId) && isValidId(reflectionId) && ((isVerified() && isOwner(userId)) || isAdmin());
+        allow list: if (isVerified() && isOwner(userId)) || isAdmin();
 
         allow create: if isVerified() &&
           isValidId(userId) &&
@@ -452,8 +463,8 @@ service cloud.firestore {
     }
 
     match /submissions/{userId} {
-      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
-      allow list: if isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid);
+      allow get: if isValidId(userId) && ((isVerified() && isOwner(userId)) || isAdmin());
+      allow list: if isAdmin() || (isVerified() && existing().ownerId == request.auth.uid);
 
       allow create: if isVerified() &&
         isValidId(userId) &&
@@ -493,11 +504,11 @@ service cloud.firestore {
     // Collection Rules — Back Office RBAC, Languages & Editorial Content
     // ------------------------------------------------------------------
     match /editors/{userId} {
-      // Strict PII isolation: only the editor themselves or a super_admin
-      allow get: if isValidId(userId) && (isOwner(userId) || isSuperAdmin());
+      // Strict PII isolation: only the verified Google editor themselves or a super_admin
+      allow get: if isValidId(userId) && ((isVerifiedGoogle() && isOwner(userId)) || isSuperAdmin());
       allow list: if isSuperAdmin();
 
-      allow create: if isVerified() &&
+      allow create: if isVerifiedGoogle() &&
         isValidId(userId) &&
         isValidEditorProfile(incoming(), userId) &&
         incoming().keys().hasAll([
@@ -514,7 +525,7 @@ service cloud.firestore {
         incoming().updatedAt == request.time &&
         (isSuperAdmin() || isClaimingOwnInvite(userId));
 
-      allow update: if isVerified() &&
+      allow update: if isVerifiedGoogle() &&
         isValidId(userId) &&
         isValidEditorProfile(incoming(), userId) &&
         incoming().uid == existing().uid &&
@@ -527,20 +538,21 @@ service cloud.firestore {
           'allowedContentTypes', 'approvedBy', 'updatedAt'
         ]);
 
-      allow delete: if isVerified() && isValidId(userId) && isSuperAdmin();
+      allow delete: if isVerifiedGoogle() && isValidId(userId) && isSuperAdmin();
     }
 
     match /editorInvites/{inviteId} {
-      // Strict PII isolation: super_admin or matching verified Gmail owner
+      // Strict PII isolation: super_admin or matching verified Google Gmail owner
       allow get: if isValidId(inviteId) && (
         isSuperAdmin() ||
-        (isVerified() && inviteId == authEmailKey() && (resource == null || existing().email == authEmailLower()))
+        (isVerifiedGoogle() && inviteId == authEmailKey() && (resource == null || existing().email == authEmailLower()))
       );
       allow list: if isSuperAdmin();
 
-      allow create: if isVerified() &&
+      allow create: if isVerifiedGoogle() &&
         isValidId(inviteId) &&
         isValidEditorInvite(incoming()) &&
+        incoming().role in ['editor', 'reviewer'] &&
         inviteId == incoming().email.replace('[^a-z0-9]', '_') &&
         incoming().keys().hasAll([
           'email', 'displayName', 'role', 'allowedLanguages',
@@ -558,7 +570,7 @@ service cloud.firestore {
         incoming().updatedAt == request.time &&
         isSuperAdmin();
 
-      allow update: if isVerified() &&
+      allow update: if isVerifiedGoogle() &&
         isValidId(inviteId) &&
         isValidEditorInvite(incoming()) &&
         incoming().email == existing().email &&
@@ -567,6 +579,7 @@ service cloud.firestore {
         (
           (
             isSuperAdmin() &&
+            incoming().role in ['editor', 'reviewer'] &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'displayName', 'role', 'allowedLanguages', 'allowedContentTypes',
               'status', 'note', 'updatedAt'
@@ -574,6 +587,7 @@ service cloud.firestore {
           ) ||
           (
             existing().status == 'invited' &&
+            existing().role in ['editor', 'reviewer'] &&
             inviteId == authEmailKey() &&
             existing().email == authEmailLower() &&
             !exists(/databases/$(database)/documents/editors/$(request.auth.uid)) &&
@@ -584,15 +598,15 @@ service cloud.firestore {
           )
         );
 
-      allow delete: if isVerified() && isValidId(inviteId) && isSuperAdmin();
+      allow delete: if isVerifiedGoogle() && isValidId(inviteId) && isSuperAdmin();
     }
 
     match /editorRequests/{userId} {
-      // Strict PII isolation: requester or super_admin
-      allow get: if isValidId(userId) && (isOwner(userId) || isSuperAdmin());
+      // Strict PII isolation: verified Google requester or super_admin
+      allow get: if isValidId(userId) && ((isVerifiedGoogle() && isOwner(userId)) || isSuperAdmin());
       allow list: if isSuperAdmin();
 
-      allow create: if isVerified() &&
+      allow create: if isVerifiedGoogle() &&
         isValidId(userId) &&
         isOwner(userId) &&
         isValidEditorRequest(incoming(), request.auth.uid) &&
@@ -612,7 +626,7 @@ service cloud.firestore {
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
 
-      allow update: if isVerified() &&
+      allow update: if isVerifiedGoogle() &&
         isValidId(userId) &&
         isValidEditorRequest(incoming(), userId) &&
         incoming().requesterId == existing().requesterId &&
@@ -635,7 +649,7 @@ service cloud.firestore {
           )
         );
 
-      allow delete: if isVerified() && isValidId(userId) && (isOwner(userId) || isSuperAdmin());
+      allow delete: if isVerifiedGoogle() && isValidId(userId) && (isOwner(userId) || isSuperAdmin());
     }
 
     match /backofficeLanguages/{langCode} {
@@ -643,7 +657,7 @@ service cloud.firestore {
       allow get: if isValidLangCode(langCode);
       allow list: if existing().code is string;
 
-      allow create: if isVerified() &&
+      allow create: if isVerifiedGoogle() &&
         isValidLangCode(langCode) &&
         isValidBackofficeLanguage(incoming(), langCode) &&
         incoming().keys().hasAll([
@@ -660,7 +674,7 @@ service cloud.firestore {
         incoming().updatedAt == request.time &&
         isSuperAdmin();
 
-      allow update: if isVerified() &&
+      allow update: if isVerifiedGoogle() &&
         isValidLangCode(langCode) &&
         isValidBackofficeLanguage(incoming(), langCode) &&
         incoming().code == existing().code &&
@@ -672,7 +686,7 @@ service cloud.firestore {
           'fallbackLang', 'enabledInApp', 'enabledForEditing', 'updatedAt'
         ]);
 
-      allow delete: if isVerified() && isValidLangCode(langCode) && isSuperAdmin();
+      allow delete: if isVerifiedGoogle() && isValidLangCode(langCode) && isSuperAdmin();
     }
 
     match /publishedContent/{itemId} {
@@ -680,7 +694,7 @@ service cloud.firestore {
       allow get: if isValidId(itemId);
       allow list: if existing().itemId is string;
 
-      allow create: if isVerified() &&
+      allow create: if isVerifiedGoogle() &&
         isValidId(itemId) &&
         isValidPublishedContent(incoming(), itemId) &&
         incoming().keys().hasAll([
@@ -707,7 +721,7 @@ service cloud.firestore {
           )
         );
 
-      allow update: if isVerified() &&
+      allow update: if isVerifiedGoogle() &&
         isValidId(itemId) &&
         isValidPublishedContent(incoming(), itemId) &&
         incoming().itemId == existing().itemId &&
@@ -736,23 +750,24 @@ service cloud.firestore {
           )
         );
 
-      allow delete: if isVerified() && isValidId(itemId) && isSuperAdmin();
+      allow delete: if isVerifiedGoogle() && isValidId(itemId) && isSuperAdmin();
     }
 
     match /contentDrafts/{draftId} {
-      allow get: if isValidId(draftId) && isVerified() && (
+      // Suspended editors immediately lose access to read, list, or delete drafts
+      allow get: if isValidId(draftId) && isVerifiedGoogle() && (
         isSuperAdmin() ||
-        existing().authorId == request.auth.uid ||
+        (isActiveEditorAccount() && existing().authorId == request.auth.uid) ||
         isActiveReviewerFor(existing().languageCode, existing().contentType)
       );
 
-      allow list: if isVerified() && (
+      allow list: if isVerifiedGoogle() && (
         isSuperAdmin() ||
-        existing().authorId == request.auth.uid ||
+        (isActiveEditorAccount() && existing().authorId == request.auth.uid) ||
         isActiveReviewerFor(existing().languageCode, existing().contentType)
       );
 
-      allow create: if isVerified() &&
+      allow create: if isVerifiedGoogle() &&
         isValidId(draftId) &&
         isValidContentDraft(incoming(), draftId) &&
         incoming().keys().hasAll([
@@ -778,7 +793,7 @@ service cloud.firestore {
           isActiveEditorFor(incoming().languageCode, incoming().contentType)
         );
 
-      allow update: if isVerified() &&
+      allow update: if isVerifiedGoogle() &&
         isValidId(draftId) &&
         isValidContentDraft(incoming(), draftId) &&
         incoming().draftId == existing().draftId &&
@@ -824,9 +839,9 @@ service cloud.firestore {
           )
         );
 
-      allow delete: if isVerified() && isValidId(draftId) && (
+      allow delete: if isVerifiedGoogle() && isValidId(draftId) && (
         isSuperAdmin() ||
-        (existing().authorId == request.auth.uid && existing().status == 'draft')
+        (isActiveEditorAccount() && existing().authorId == request.auth.uid && existing().status == 'draft')
       );
     }
   }

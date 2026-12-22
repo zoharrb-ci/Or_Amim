@@ -782,6 +782,23 @@ export function buildLiveContentBundle(
     };
   });
 
+  const parseYearSortFromLabel = (label: string, fallback: number): number => {
+    const trimmed = label.trim();
+    if (!trimmed) return fallback;
+    const isBce = /(?:לפנה["״']?ס|\bbce\b|\bbc\b|ق\.?\s*م)/i.test(trimmed);
+    const signedMatch = trimmed.match(/([+-])\s*(\d{1,4})/);
+    if (signedMatch) {
+      const val = Number(signedMatch[2]);
+      if (Number.isFinite(val)) return signedMatch[1] === '-' ? -Math.abs(val) : Math.abs(val);
+    }
+    const numMatch = trimmed.match(/(\d{1,4})/);
+    if (numMatch) {
+      const val = Number(numMatch[1]);
+      if (Number.isFinite(val)) return isBce ? -Math.abs(val) : Math.abs(val);
+    }
+    return fallback;
+  };
+
   for (const ov of publishedItems) {
     if (ov.contentType !== 'timeline' || !ov.isCustom) continue;
     catalogRecords.push({
@@ -796,11 +813,27 @@ export function buildLiveContentBundle(
       publishedOverride: ov,
       mergedTranslations: { ...ov.translations },
     });
+    const yearLabelLocalized = buildCustomLocalizedText(
+      ov.translations,
+      activeLang,
+      fallbackLang,
+      'yearLabel',
+    );
+    const parsedYearSort = parseYearSortFromLabel(
+      yearLabelLocalized.en || yearLabelLocalized.he || yearLabelLocalized.ar,
+      2025,
+    );
+    const inferredEra: TimelineMilestone['era'] =
+      parsedYearSort < 0
+        ? 'bce'
+        : parsedYearSort < 1700
+          ? 'byzantine_islamic'
+          : 'modern';
     const customMilestone: TimelineMilestone = {
       id: ov.itemId,
-      era: 'modern',
-      yearSort: 2025,
-      yearLabel: buildCustomLocalizedText(ov.translations, activeLang, fallbackLang, 'yearLabel'),
+      era: inferredEra,
+      yearSort: parsedYearSort,
+      yearLabel: yearLabelLocalized,
       communityId: (ov.communityId === 'universal' ? 'judaism' : ov.communityId) as CommunityId,
       title: buildCustomLocalizedText(ov.translations, activeLang, fallbackLang, 'title'),
       description: buildCustomLocalizedText(ov.translations, activeLang, fallbackLang, 'description'),
@@ -819,6 +852,8 @@ export function buildLiveContentBundle(
       },
     };
   }
+
+  timelineMilestones.sort((a, b) => a.yearSort - b.yearSort);
 
   // Rebuild matrix overview rows dynamically from live merged datasets
   const matrixRows: MatrixOverviewRow[] = [

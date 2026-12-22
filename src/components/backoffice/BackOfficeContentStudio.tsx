@@ -1,4 +1,18 @@
-import { AlertTriangle, CheckCircle2, FileEdit, Plus, Save, Search, Send, ShieldAlert } from 'lucide-react';
+import {
+  AlertTriangle,
+  BookOpen,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  FileEdit,
+  Lightbulb,
+  Plus,
+  Save,
+  Search,
+  Send,
+  ShieldAlert,
+  Sparkles,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import {
   BACKOFFICE_LIMITS,
@@ -22,6 +36,7 @@ import {
 } from '../../data/contentMatrixTypes';
 import { evaluateRespectCheck } from '../../game/respectCheck';
 import type { LanguageCode } from '../../types';
+import { HelpGuidanceButton } from '../HelpGuidanceButton';
 
 interface BackOfficeContentStudioProps {
   uiLanguage: LanguageCode;
@@ -83,6 +98,202 @@ const STUDIO_COPY = {
   customBadge: { he: 'פריט מותאם', ar: 'عنصر مخصص', en: 'Custom' },
   overriddenBadge: { he: 'עודכן בענן', ar: 'محدّث سحابياً', en: 'Cloud Override' },
   builtInBadge: { he: 'מקור מובנה', ar: 'مضمّن', en: 'Built-in' },
+  examplesHeading: {
+    he: 'דוגמאות למילוי והדרכה לעריכת מושג',
+    ar: 'أمثلة للتعبئة وإرشاد تحرير المفهوم',
+    en: 'Writing Examples & Editing Guidance',
+  },
+  showExamples: { he: 'הצג דוגמאות', ar: 'عرض الأمثلة', en: 'Show Examples' },
+  hideExamples: { he: 'הסתר דוגמאות', ar: 'إخفاء الأمثلة', en: 'Hide Examples' },
+  fillFromExample: {
+    he: 'מלא שדות ריקים לפי הדוגמה',
+    ar: 'تعبئة الحقول الفارغة من المثال',
+    en: 'Fill Empty Fields From Example',
+  },
+  editorGuideLink: {
+    he: 'קישור להדרכת עריכה',
+    ar: 'دليل التحرير والإرشاد',
+    en: 'Editing Guide',
+  },
+  openAppGuideLink: {
+    he: 'פתח מדריך מלא (תלמיד/מורה)',
+    ar: 'افتح الدليل الكامل',
+    en: 'Open Full App Guide',
+  },
+};
+
+const EDITOR_EXAMPLES_BY_TYPE: Record<
+  BackofficeContentType,
+  Record<
+    LanguageCode,
+    {
+      tip: string;
+      sampleFields: Record<string, string>;
+    }
+  >
+> = {
+  concept: {
+    he: {
+      tip: 'כתבו בשפה בהירה וחמה לתלמידים: כותרת קצרה, משפט קצר ופשוט לגילאי 7–11, הרחבה ברורה ל־12+, רגע תרגול רגוע ושאלה מזמינה לשיחה.',
+      sampleFields: {
+        title: 'הקשבה בלב פתוח',
+        summaryJunior: 'כשמקשיבים לחבר עד הסוף, מרגישים שמכבדים אותנו ולומדים משהו חדש.',
+        summaryExplorer: 'הקשבה אקטיבית יוצרת גשר בין דעות שונות ומאפשרת להכיר מסורות אחרות מתוך סקרנות וכבוד.',
+        embodiedJunior: 'עצרו לרגע, הניחו יד על הלב ונשמו נשימה אחת איטית לפני שמגיבים.',
+        embodiedExplorer: 'שחררו כתפיים, קחו שלוש נשימות רגועות ושימו לב לטון הקול של האדם שמולכם.',
+        reflectionPrompt: 'מתי הרגשתם שמישהו באמת הקשיב לכם, ומה עזר לכם להקשיב לאחרים?',
+      },
+    },
+    ar: {
+      tip: 'اكتبوا بلغة دافئة وواضحة للطلاب: عنوان قصير، جملة بسيطة لعمر 7–11، توسيع واضح لعمر 12+، لحظة هدوء وسؤال حواري.',
+      sampleFields: {
+        title: 'الإصغاء بقلب منفتح',
+        summaryJunior: 'عندما نصغي لصديقنا حتى النهاية، يشعر بالاحترام ونتعلّم منه شيئاً جديداً.',
+        summaryExplorer: 'الإصغاء العميق يبني جسوراً بين الآراء المختلفة ويساعدنا على فهم التقاليد الأخرى باحترام.',
+        embodiedJunior: 'توقفوا لحظة، ضعوا اليد على القلب وخذوا نفساً هادئاً قبل الرد.',
+        embodiedExplorer: 'أرخوا الكتفين، خذوا ثلاثة أنفاس بطيئة ولاحظوا نبرة صوت من يتحدث أمامكم.',
+        reflectionPrompt: 'متى شعرتم أن أحداً أصغى إليكم حقاً، وما الذي ساعدكم على الإصغاء للآخرين؟',
+      },
+    },
+    en: {
+      tip: 'Write in warm, clear student language: a concise title, a simple sentence for ages 7–11, deeper context for 12+, a calm practice cue, and an open dialogue question.',
+      sampleFields: {
+        title: 'Listening With an Open Heart',
+        summaryJunior: 'When we listen to a friend all the way through, they feel respected and we learn something new.',
+        summaryExplorer: 'Active listening builds bridges across different perspectives and lets us meet other traditions with curiosity and care.',
+        embodiedJunior: 'Pause for a moment, rest a hand on your chest, and take one slow breath before replying.',
+        embodiedExplorer: 'Drop your shoulders, take three steady breaths, and notice the tone and pace of the speaker.',
+        reflectionPrompt: 'When have you felt truly heard, and what helps you listen well to someone else?',
+      },
+    },
+  },
+  card: {
+    he: {
+      tip: 'קלף שיח טוב מציג סיטואציה יומיומית קצרה ושאלה פתוחה שמעודדת הקשבה וכבוד הדדי.',
+      sampleFields: {
+        title: 'מקום ליד השולחן',
+        prompt: 'איך מקבלים ילד או ילדה חדשים בכיתה כדי שירגישו בבית כבר מהיום הראשון?',
+        body: 'בכל המסורות קבלת אורחים מתחילה בחיוך, בהזמנה ובשאלה מתעניינת.',
+      },
+    },
+    ar: {
+      tip: 'بطاقة الحوار الجيدة تعرض موقفاً يومياً قصيراً وسؤالاً مفتوحاً يشجّع الإصغاء والاحترام.',
+      sampleFields: {
+        title: 'مكان على المائدة',
+        prompt: 'كيف نرحّب بزميل جديد في الصف ليشعر بالانتماء منذ اليوم الأول؟',
+        body: 'في كل التقاليد تبدأ الضيافة بابتسامة ودعوة صادقة وسؤال لطيف.',
+      },
+    },
+    en: {
+      tip: 'A great dialogue card pairs a relatable everyday scenario with an open question that invites empathy.',
+      sampleFields: {
+        title: 'A Seat at the Table',
+        prompt: 'How can we welcome a new classmate so they feel at home from day one?',
+        body: 'Across traditions, hospitality begins with a warm greeting, an invitation, and genuine curiosity.',
+      },
+    },
+  },
+  source: {
+    he: {
+      tip: 'ציינו שם מקור מדויק, הסבר קצר ומכבד והקשר תרבותי או היסטורי ברור.',
+      sampleFields: {
+        title: 'פסיפס גפן ורימון עתיק',
+        description: 'עיטור אבן מסורתי המסמל ברכה, שפע וחיבור בין קהילות הארץ.',
+      },
+    },
+    ar: {
+      tip: 'اذكروا اسم المصدر بدقة مع وصف موجز ومحترم وسياق ثقافي أو تاريخي واضح.',
+      sampleFields: {
+        title: 'فسيفساء العنب والرمان القديمة',
+        description: 'زخرفة حجرية تراثية ترمز إلى البركة والوفرة والترابط بين المجتمعات.',
+      },
+    },
+    en: {
+      tip: 'Provide an accurate title, concise respectful description, and clear cultural or historical context.',
+      sampleFields: {
+        title: 'Ancient Vine & Pomegranate Mosaic',
+        description: 'Traditional stonework symbolizing blessing, abundance, and shared heritage.',
+      },
+    },
+  },
+  mission: {
+    he: {
+      tip: 'משימה טובה כוללת סיפור קצר, תרגול קצר וברור, ואתגר עם תשובה ברורה ללא הפחדה או פסילה.',
+      sampleFields: {
+        title: 'אתגר האירוח בגליל',
+        description: 'גלו כיצד כוס מים או קפה של כבוד פותחת דלת לשיחה טובה.',
+      },
+    },
+    ar: {
+      tip: 'المهمة الجيدة تتضمن قصة قصيرة وتمريناً هادئاً وتحدياً واضحاً دون عقوبة.',
+      sampleFields: {
+        title: 'تحدي الضيافة في الجليل',
+        description: 'اكتشفوا كيف يفتح كوب ماء أو فنجان قهوة باباً لحوار جميل.',
+      },
+    },
+    en: {
+      tip: 'A strong mission pairs a brief story, a calm practice, and an encouraging discovery challenge with no penalties.',
+      sampleFields: {
+        title: 'Galilee Hospitality Quest',
+        description: 'Discover how offering a simple cup of water or coffee opens the door to dialogue.',
+      },
+    },
+  },
+  character: {
+    he: {
+      tip: 'הציגו את הדמות בכבוד, תארו את תפקידה ההיסטורי או הקהילתי והוסיפו משפט פתיחה מזמין לתלמידים.',
+      sampleFields: {
+        name: 'דמות מארחת מהקהילה',
+        roleInGame: 'מספרת סיפורי אירוח ושכנות טובה',
+        greeting: 'שלום וברוכים הבאים! בואו לשמוע איך מכבדים אורח ומקשיבים לסיפור שלו.',
+      },
+    },
+    ar: {
+      tip: 'قدّموا الشخصية باحترام، واذكروا دورها التاريخي أو المجتمعي مع جملة ترحيبية دافئة للطلاب.',
+      sampleFields: {
+        name: 'شخصية مضيفة من المجتمع',
+        roleInGame: 'راوية قصص الضيافة وحسن الجوار',
+        greeting: 'أهلاً وسهلاً! تعالوا نكتشف معاً كيف نكرم الضيف ونصغي إلى قصته.',
+      },
+    },
+    en: {
+      tip: 'Introduce the figure respectfully, note their historical or community role, and add a warm greeting for learners.',
+      sampleFields: {
+        name: 'Community Host Figure',
+        roleInGame: 'Storyteller of Hospitality & Good Neighbors',
+        greeting: 'Welcome! Come hear how welcoming a guest starts with listening to their story.',
+      },
+    },
+  },
+  timeline: {
+    he: {
+      tip: 'לשנים לפני הספירה רשמו „לפנה״ס” או ערך שלילי (למשל -516); לשנים לספירה רשמו שנה חיובית (למשל 1967 לספירה).',
+      sampleFields: {
+        yearLabel: '516 לפנה״ס (או -516)',
+        title: 'תחנה היסטורית בציר הזמן',
+        description: 'תיאור קצר וברור של האירוע והקשר שלו לחיים המשותפים.',
+        unifyingValue: 'כבוד הדדי ושמירה על זיכרון משותף',
+      },
+    },
+    ar: {
+      tip: 'للسنوات قبل الميلاد اكتبوا «ق.م» أو قيمة سالبة (مثل -516)؛ وللسنوات الميلادية قيمة موجبة (مثل 1967 م).',
+      sampleFields: {
+        yearLabel: '516 ق.م (أو -516)',
+        title: 'محطة تاريخية على الخط الزمني',
+        description: 'وصف قصير وواضح للحدث وصلته بالعيش المشترك.',
+        unifyingValue: 'الاحترام المتبادل وحفظ الذاكرة المشتركة',
+      },
+    },
+    en: {
+      tip: 'For BCE years include "BCE" or a negative value (e.g., -516); for CE years use ascending positive years (e.g., 1967 CE).',
+      sampleFields: {
+        yearLabel: '516 BCE (or -516)',
+        title: 'Historical Milestone on the Scroll',
+        description: 'A brief, clear description of the event and its connection to shared heritage.',
+        unifyingValue: 'Mutual respect and preserving shared memory',
+      },
+    },
+  },
 };
 
 export function BackOfficeContentStudio({
@@ -130,6 +341,7 @@ export function BackOfficeContentStudio({
   const [dirty, setDirty] = useState(false);
   const [respectError, setRespectError] = useState<string | null>(null);
   const [respectWarn, setRespectWarn] = useState<string | null>(null);
+  const [showExamples, setShowExamples] = useState(true);
 
   useEffect(() => {
     if (!allowedTypes.includes(selectedType) && allowedTypes.length > 0) {
@@ -308,6 +520,20 @@ export function BackOfficeContentStudio({
     const refFields = editingRecord?.mergedTranslations[refLang] ?? {};
     const targetLangMeta = availableLanguages.find((l) => l.code === targetLang);
     const targetDir = targetLangMeta?.direction ?? 'ltr';
+    const typeExample = EDITOR_EXAMPLES_BY_TYPE[activeType][uiLanguage];
+
+    const handleFillEmptyFromExample = () => {
+      setFields((prev) => {
+        const next = { ...prev };
+        for (const sp of specs) {
+          if (!(next[sp.key] ?? '').trim() && typeExample.sampleFields[sp.key]) {
+            next[sp.key] = typeExample.sampleFields[sp.key];
+          }
+        }
+        return next;
+      });
+      setDirty(true);
+    };
 
     return (
       <div className="space-y-6">
@@ -342,6 +568,12 @@ export function BackOfficeContentStudio({
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
             {dirty && <span className="text-amber-300">{STUDIO_COPY.unsaved[uiLanguage]}</span>}
+            <HelpGuidanceButton
+              topic="backoffice_editor"
+              language={uiLanguage}
+              showLabel
+              customLabel={STUDIO_COPY.editorGuideLink[uiLanguage]}
+            />
             <label className="flex items-center gap-1.5 text-stone-300">
               <span>{STUDIO_COPY.refLang[uiLanguage]}:</span>
               <select
@@ -373,6 +605,75 @@ export function BackOfficeContentStudio({
               </select>
             </label>
           </div>
+        </div>
+
+        {/* Localized Writing Examples & Guidance Link Panel */}
+        <div className="rounded-xl border border-sky-400/30 bg-sky-950/25 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-sky-200">
+              <Lightbulb className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
+              <span>{STUDIO_COPY.examplesHeading[uiLanguage]}</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <HelpGuidanceButton
+                topic="backoffice_editor"
+                language={uiLanguage}
+                showLabel
+                customLabel={STUDIO_COPY.openAppGuideLink[uiLanguage]}
+                className="!py-1 !text-[11px]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowExamples((v) => !v)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border hairline-divider bg-[#0b111c] text-[11px] font-semibold text-stone-200 hover:bg-white/10 cursor-pointer"
+              >
+                {showExamples ? (
+                  <>
+                    <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{STUDIO_COPY.hideExamples[uiLanguage]}</span>
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{STUDIO_COPY.showExamples[uiLanguage]}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          <p className="text-xs text-stone-200 leading-relaxed flex items-start gap-2">
+            <BookOpen className="w-3.5 h-3.5 text-sky-300 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>{typeExample.tip}</span>
+          </p>
+
+          {showExamples && (
+            <div className="space-y-2.5 pt-1">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+                {Object.entries(typeExample.sampleFields).map(([fieldKey, sampleText]) => {
+                  const matchedSpec = specs.find((sp) => sp.key === fieldKey);
+                  const fieldTitle = matchedSpec ? matchedSpec.label[uiLanguage] : fieldKey;
+                  return (
+                    <div
+                      key={fieldKey}
+                      className="rounded-lg border hairline-divider bg-[#0d1422] px-3 py-2 space-y-0.5"
+                    >
+                      <p className="text-[11px] font-bold text-amber-200">{fieldTitle}</p>
+                      <p className="text-stone-300 leading-relaxed">{sampleText}</p>
+                    </div>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                onClick={handleFillEmptyFromExample}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/18 hover:bg-amber-500/30 border border-amber-400/40 text-amber-100 text-[11px] font-bold cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{STUDIO_COPY.fillFromExample[uiLanguage]}</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Metadata bar for Super-Admin or New Items */}
@@ -619,14 +920,22 @@ export function BackOfficeContentStudio({
             {targetLang.toUpperCase()}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openCreateNew}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
-        >
-          <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>{STUDIO_COPY.newItem[uiLanguage]}</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <HelpGuidanceButton
+            topic="backoffice_editor"
+            language={uiLanguage}
+            showLabel
+            customLabel={STUDIO_COPY.editorGuideLink[uiLanguage]}
+          />
+          <button
+            type="button"
+            onClick={openCreateNew}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>{STUDIO_COPY.newItem[uiLanguage]}</span>
+          </button>
+        </div>
       </div>
 
       {/* Content Type Segmented Bar (Scoped strictly to allowedContentTypes) */}

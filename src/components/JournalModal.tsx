@@ -10,6 +10,7 @@ import type {
   ThreeFaithsJournalEntry,
   ThreeFaithsStation,
 } from '../types';
+import { HelpGuidanceButton } from './HelpGuidanceButton';
 
 interface JournalModalProps {
   language: LanguageCode;
@@ -54,14 +55,17 @@ export function JournalModal({
               {UI_TRANSLATIONS.journalTitle[language]}
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={UI_TRANSLATIONS.close[language]}
-            className="p-2 rounded-lg text-stone-400 hover:text-white hover:bg-white/10 cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <HelpGuidanceButton topic="journal" language={language} />
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={UI_TRANSLATIONS.close[language]}
+              className="p-2 rounded-lg text-stone-400 hover:text-white hover:bg-white/10 cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Station filter bar */}

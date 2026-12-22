@@ -7,6 +7,7 @@ import { BackOfficeModal } from './components/backoffice/BackOfficeModal';
 import { BottomDock } from './components/BottomDock';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { GuideCompanionModal } from './components/GuideCompanionModal';
+import { GuidedTourProgressRail } from './components/GuidedTourProgressRail';
 import { GuideModal } from './components/GuideModal';
 import { HallOfCommunitiesModal } from './components/HallOfCommunitiesModal';
 import { HebrewJuniorReadingBar } from './components/HebrewJuniorReadingBar';
@@ -990,11 +991,40 @@ function InnerApp() {
             </div>
           )}
 
+          {/* Persistent Vertical Guided Tour Progress Bar */}
+          {!activeModal && (
+            <GuidedTourProgressRail
+              language={language}
+              completedStations={session.completedStations}
+              completedVirtues={session.completedVirtues}
+              canOpenIntegrationGate={canOpenIntegrationGate}
+              onOpenGuidedTour={() => {
+                setComicTipIndex(null);
+                setActiveModal('guide_companion');
+              }}
+              onNavigateToStation={(stationId) => {
+                engineRef.current?.teleportToThreeFaithsStation(stationId);
+              }}
+              onNavigateToVirtue={(virtueId) => {
+                engineRef.current?.teleportToVirtue(virtueId);
+              }}
+              onOpenGate={tryOpenGate}
+              onOpenFullGuide={() => handleOpenGuide('student')}
+            />
+          )}
+
           {/* Trilingual Guidance Strip anchored above bottom dock */}
           {!activeModal && (
             <div className="no-print fixed bottom-[86px] sm:bottom-[92px] inset-x-0 z-10 flex justify-center px-3 pointer-events-none">
               <div className="hud-surface pointer-events-auto max-w-2xl w-full rounded-2xl px-3.5 py-2 border border-sky-300/30 flex items-center justify-between gap-2.5 shadow-xl">
-                <div className="flex items-center gap-2 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setComicTipIndex(null);
+                    setActiveModal('guide_companion');
+                  }}
+                  className="flex items-center gap-2 min-w-0 text-start hover:opacity-90 cursor-pointer"
+                >
                   <span
                     className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-500/20 border border-amber-300/40 text-amber-200 shrink-0 text-xs font-bold"
                     aria-hidden="true"
@@ -1004,20 +1034,39 @@ function InnerApp() {
                   <p className="text-xs sm:text-[13px] text-stone-100 truncate leading-snug">
                     {guidedStripText}
                   </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => engineRef.current?.followProphet()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer shrink-0"
-                >
-                  <Footprints className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">
-                    {UI_TRANSLATIONS.followGuide[language]}
-                  </span>
-                  <span className="sm:hidden">
-                    {UI_TRANSLATIONS.followShort[language]}
-                  </span>
                 </button>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setComicTipIndex(null);
+                      setActiveModal('guide_companion');
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-100 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    <Compass className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">
+                      {language === 'ar'
+                        ? 'الجولة الموجّهة'
+                        : language === 'en'
+                          ? 'Guided Tour'
+                          : 'סיור מודרך'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => engineRef.current?.followProphet()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer shrink-0"
+                  >
+                    <Footprints className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">
+                      {UI_TRANSLATIONS.followGuide[language]}
+                    </span>
+                    <span className="sm:hidden">
+                      {UI_TRANSLATIONS.followShort[language]}
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
           )}
@@ -1276,6 +1325,7 @@ function InnerApp() {
             setActiveModal(null);
             engineRef.current?.followProphet();
           }}
+          onOpenFullGuide={() => handleOpenGuide('student')}
           onClose={() => setActiveModal(null)}
         />
       )}

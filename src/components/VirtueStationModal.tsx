@@ -4,6 +4,7 @@ import { useReadingSupport } from '../hooks/ReadingSupportContext';
 import { LANGUAGE_DIRECTION, UI_TRANSLATIONS } from '../i18n/translations';
 import type { AgeTier, ChallengeOption, LanguageCode, VirtueId, VirtueStation } from '../types';
 import { HebrewJuniorReadingBar } from './HebrewJuniorReadingBar';
+import { HelpGuidanceButton } from './HelpGuidanceButton';
 
 interface VirtueStationModalProps {
   virtue: VirtueStation;
@@ -146,14 +147,17 @@ export function VirtueStationModal({
             </h2>
             <p className="text-sm text-stone-600">{fmt(virtue.subtitle[language])}</p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={VIRTUE_COPY.close[language]}
-            className="p-1.5 rounded-lg border border-stone-300 text-stone-700 hover:bg-stone-200 cursor-pointer shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <HelpGuidanceButton topic="virtue_mission" language={language} theme="light" />
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={VIRTUE_COPY.close[language]}
+              className="p-1.5 rounded-lg border border-stone-300 text-stone-700 hover:bg-stone-200 cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* Hebrew 7–11 Reading Support Bar (Niqqud + Read-Aloud + 3 Speeds Turtle↔Rabbit) */}

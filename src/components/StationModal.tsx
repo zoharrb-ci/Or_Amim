@@ -9,6 +9,7 @@ import {
   UI_TRANSLATIONS,
 } from '../i18n/translations';
 import { HebrewJuniorReadingBar } from './HebrewJuniorReadingBar';
+import { HelpGuidanceButton } from './HelpGuidanceButton';
 import type {
   AgeTier,
   ChallengeOption,
@@ -229,13 +230,16 @@ export const StationModal: React.FC<StationModalProps> = ({
             </h2>
             <p className="text-sm text-stone-600">{fmt(station.subtitle[language])}</p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="shrink-0 rounded-lg border border-stone-300 px-3 py-1.5 text-sm font-medium text-stone-800 hover:bg-stone-200/70 cursor-pointer"
-          >
-            {fmt(MODAL_LABELS.close[language])}
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <HelpGuidanceButton topic="station_mission" language={language} theme="light" />
+            <button
+              type="button"
+              onClick={onClose}
+              className="shrink-0 rounded-lg border border-stone-300 px-3 py-1.5 text-sm font-medium text-stone-800 hover:bg-stone-200/70 cursor-pointer"
+            >
+              {fmt(MODAL_LABELS.close[language])}
+            </button>
+          </div>
         </div>
 
         {/* Hebrew 7–11 Reading Support Bar (Niqqud + Read-Aloud + 3 Speeds Turtle↔Rabbit) */}

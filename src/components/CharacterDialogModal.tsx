@@ -24,6 +24,7 @@ import { COMPENDIUM_CHARACTERS } from '../data/communitiesAndCharacters';
 import { LANGUAGE_DIRECTION } from '../i18n/translations';
 import type { AgeTier, CommunityId, HoshenHosenCharacterCard, LanguageCode } from '../types';
 import { HebrewJuniorReadingBar } from './HebrewJuniorReadingBar';
+import { HelpGuidanceButton } from './HelpGuidanceButton';
 import { ShofarNarrationButton } from './ShofarNarrationButton';
 
 interface CharacterDialogModalProps {
@@ -241,14 +242,17 @@ export function CharacterDialogModal({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="סגור חלון דמות"
-            className="p-2 rounded-xl text-stone-300 hover:bg-white/10 hover:text-white transition-colors shrink-0 cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <HelpGuidanceButton topic="character_dialog" language={language} />
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="סגור חלון דמות"
+              className="p-2 rounded-xl text-stone-300 hover:bg-white/10 hover:text-white transition-colors shrink-0 cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {catalogMode === 'compendium' ? (

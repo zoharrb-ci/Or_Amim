@@ -3,14 +3,66 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import express from 'express';
+import express, { type Request } from 'express';
 import { GoogleGenAI } from '@google/genai';
+import {
+  BackofficeOtpManager,
+  SlidingWindowRateLimiter,
+  sendBackofficeOtpEmail,
+  verifyFirebaseGoogleIdToken,
+  type SupportedOtpLanguage,
+  type VerifiedGoogleIdentity,
+} from './server/backofficeSecurity.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
+
+function loadFirebaseProjectId(): string {
+  try {
+    const configPath = path.resolve(__dirname, 'firebase-applet-config.json');
+    const raw = fs.readFileSync(configPath, 'utf8');
+    const parsed = JSON.parse(raw) as { projectId?: string };
+    return typeof parsed.projectId === 'string' ? parsed.projectId.trim() : '';
+  } catch {
+    return '';
+  }
+}
+
+const FIREBASE_PROJECT_ID = loadFirebaseProjectId();
+const otpManager = new BackofficeOtpManager(process.env.BACKOFFICE_SESSION_SECRET);
+const ttsIpLimiter = new SlidingWindowRateLimiter(30, 60_000, 1000);
+const otpIpLimiter = new SlidingWindowRateLimiter(20, 60_000, 1000);
+
+function getClientIp(req: Request): string {
+  return req.ip || req.socket.remoteAddress || 'unknown';
+}
+
+function maskEmailAddress(email: string): string {
+  const [local, domain] = email.split('@');
+  if (!local || !domain) return '***';
+  if (local.length <= 2) return `${local[0] ?? '*'}*@${domain}`;
+  return `${local[0]}${'*'.repeat(Math.min(5, local.length - 2))}${local[local.length - 1]}@${domain}`;
+}
+
+function normalizeOtpLanguage(raw: unknown): SupportedOtpLanguage {
+  if (raw === 'ar' || raw === 'en' || raw === 'he') return raw;
+  return 'he';
+}
+
+async function authenticateGoogleBearer(req: Request): Promise<VerifiedGoogleIdentity> {
+  if (!FIREBASE_PROJECT_ID) {
+    throw new Error('Firebase project configuration unavailable');
+  }
+  const authHeader = req.header('authorization') || '';
+  if (!authHeader.startsWith('Bearer ')) {
+    throw new Error('Missing authentication token');
+  }
+  const token = authHeader.slice(7).trim();
+  return verifyFirebaseGoogleIdToken(token, FIREBASE_PROJECT_ID);
+}
 
 // Dedicated v1beta client for Gemini 3.8 TTS
 const audioAi = process.env.GEMINI_API_KEY
@@ -65,9 +117,188 @@ function parseRateLimitError(err: unknown): {
 }
 
 const app = express();
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
 app.use(express.json({ limit: '16kb' }));
 
+// Baseline security headers (intentionally omitting X-Frame-Options for embedded preview compatibility)
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  if (req.path.startsWith('/api/')) {
+    res.setHeader('Cache-Control', 'no-store');
+  }
+  next();
+});
+
+// ------------------------------------------------------------------
+// Back Office 2FA — Email Verification Code (OTP) Endpoints
+// ------------------------------------------------------------------
+app.post('/api/backoffice/otp/request', async (req, res) => {
+  const ipLimit = otpIpLimiter.check(`req:${getClientIp(req)}`);
+  if (!ipLimit.allowed) {
+    res.status(429).json({
+      error: 'Too many requests. Please try again shortly.',
+      code: 'rate_limited',
+      retryAfterSec: ipLimit.retryAfterSec,
+    });
+    return;
+  }
+
+  let identity: VerifiedGoogleIdentity;
+  try {
+    identity = await authenticateGoogleBearer(req);
+  } catch {
+    res.status(401).json({
+      error: 'Valid Google sign-in is required before requesting a verification code.',
+      code: 'unauthorized',
+    });
+    return;
+  }
+
+  const language = normalizeOtpLanguage(req.body?.language);
+  const issued = otpManager.issueCode(identity.uid, identity.email);
+  if (!issued.ok) {
+    res.status(issued.status).json({
+      error:
+        issued.code === 'locked_out'
+          ? 'Too many incorrect attempts. Verification is temporarily paused.'
+          : issued.code === 'cooldown'
+            ? 'Please wait before requesting another verification code.'
+            : 'Too many verification code requests. Please try again later.',
+      code: issued.code,
+      retryAfterSec: issued.retryAfterSec,
+    });
+    return;
+  }
+
+  try {
+    const delivery = await sendBackofficeOtpEmail({
+      toEmail: identity.email,
+      code: issued.code,
+      language,
+      isProd: IS_PROD,
+    });
+
+    res.json({
+      ok: true,
+      maskedEmail: maskEmailAddress(identity.email),
+      deliveryMode: delivery.deliveryMode,
+      expiresInSec: issued.expiresInSec,
+      resendCooldownSec: issued.resendCooldownSec,
+      ...(delivery.previewCode && !IS_PROD ? { previewCode: delivery.previewCode } : {}),
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg === 'EMAIL_DELIVERY_NOT_CONFIGURED') {
+      res.status(503).json({
+        error: 'Email delivery is not configured on the server. Set RESEND_API_KEY or SMTP credentials.',
+        code: 'email_not_configured',
+      });
+      return;
+    }
+    console.warn('Back Office OTP email delivery failed:', msg);
+    res.status(502).json({
+      error: 'Unable to deliver verification email right now. Please try again shortly.',
+      code: 'delivery_failed',
+    });
+  }
+});
+
+app.post('/api/backoffice/otp/verify', async (req, res) => {
+  const ipLimit = otpIpLimiter.check(`ver:${getClientIp(req)}`);
+  if (!ipLimit.allowed) {
+    res.status(429).json({
+      error: 'Too many verification attempts. Please try again shortly.',
+      code: 'rate_limited',
+      retryAfterSec: ipLimit.retryAfterSec,
+    });
+    return;
+  }
+
+  let identity: VerifiedGoogleIdentity;
+  try {
+    identity = await authenticateGoogleBearer(req);
+  } catch {
+    res.status(401).json({
+      error: 'Valid Google sign-in is required to verify your code.',
+      code: 'unauthorized',
+    });
+    return;
+  }
+
+  const rawCode = typeof req.body?.code === 'string' ? req.body.code : '';
+  const result = otpManager.verifyCode(identity.uid, identity.email, rawCode);
+  if (!result.ok) {
+    const errorMessage =
+      result.code === 'invalid_format'
+        ? 'Enter a valid 6-digit numeric code.'
+        : result.code === 'locked_out'
+          ? 'Too many incorrect attempts. Please wait before requesting a new code.'
+          : result.code === 'expired_or_missing'
+            ? 'Verification code expired or not found. Please request a new code.'
+            : 'Incorrect verification code.';
+    res.status(result.status).json({
+      error: errorMessage,
+      code: result.code,
+      attemptsRemaining: result.attemptsRemaining,
+      retryAfterSec: result.retryAfterSec,
+    });
+    return;
+  }
+
+  res.json({
+    ok: true,
+    sessionToken: result.sessionToken,
+    expiresAtMs: result.expiresAtMs,
+  });
+});
+
+app.get('/api/backoffice/otp/status', async (req, res) => {
+  let identity: VerifiedGoogleIdentity;
+  try {
+    identity = await authenticateGoogleBearer(req);
+  } catch {
+    res.status(401).json({ verified: false });
+    return;
+  }
+
+  const sessionToken = req.header('x-backoffice-otp-token') || '';
+  const validation = otpManager.validateSessionToken(sessionToken, identity.uid, identity.email);
+  res.json(validation.valid ? { verified: true, expiresAtMs: validation.expiresAtMs } : { verified: false });
+});
+
+app.post('/api/backoffice/otp/logout', async (req, res) => {
+  const sessionToken = req.header('x-backoffice-otp-token') || '';
+  let uid: string | undefined;
+  try {
+    const identity = await authenticateGoogleBearer(req);
+    uid = identity.uid;
+  } catch {
+    // Allow best-effort revocation if token already expired on client sign-out
+  }
+  if (sessionToken) {
+    otpManager.revokeSessionToken(sessionToken, uid);
+  }
+  res.json({ ok: true });
+});
+
+// ------------------------------------------------------------------
+// Hebrew Narration TTS Proxy
+// ------------------------------------------------------------------
 app.post('/api/tts', async (req, res) => {
+  const ipLimit = ttsIpLimiter.check(getClientIp(req));
+  if (!ipLimit.allowed) {
+    res.status(429).json({
+      error: 'TTS request limit reached; using browser narration fallback',
+      code: 'rate_limit',
+      retryAfterSec: ipLimit.retryAfterSec,
+      fallback: true,
+    });
+    return;
+  }
+
   try {
     const rawText = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
     if (!rawText) {
@@ -165,7 +396,7 @@ app.post('/api/tts', async (req, res) => {
 
     console.warn('TTS unavailable:', parsed.message);
     res.status(502).json({
-      error: parsed.message,
+      error: 'TTS temporarily unavailable',
       fallback: true,
     });
   }

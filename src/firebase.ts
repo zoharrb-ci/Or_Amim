@@ -56,6 +56,7 @@ export const db = dbInstance as ReturnType<typeof getFirestore>;
 export const auth = authInstance as ReturnType<typeof getAuth>;
 export const isFirebaseReady = Boolean(app && dbInstance && authInstance);
 const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export function handleFirestoreError(
   error: unknown,
