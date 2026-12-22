@@ -1,9 +1,11 @@
 import {
+  ArrowRight,
   ChevronDown,
   ChevronRight,
   Clock,
   Compass,
   Eye,
+  EyeOff,
   HeartHandshake,
   Minimize2,
   ShieldAlert,
@@ -38,6 +40,16 @@ export interface StructuredCardTreeProps {
   missionBody: React.ReactNode;
   missionTitle?: string;
   somaticCue?: string;
+  /** Called when the user clicks "Next" on step 3. */
+  onFinishStep?: () => void;
+  finishButtonLabel?: string;
+  /** Optional controlled reading-focus blur toggle (defaults to internal state ON). */
+  focusBlurEnabled?: boolean;
+  onFocusBlurChange?: (enabled: boolean) => void;
+  /** When true, another frame outside the tree holds active reading/answer focus. */
+  dimEntireTree?: boolean;
+  /** Called whenever the user clicks a branch to bring focus back into the tree. */
+  onTreeFocus?: () => void;
   className?: string;
 }
 
@@ -51,6 +63,36 @@ const TREE_COPY = {
     he: 'פתח שלב הבא',
     ar: 'افتح الخطوة التالية',
     en: 'Open next step',
+  },
+  focusOn: {
+    he: 'מיקוד קריאה פעיל',
+    ar: 'تركيز القراءة مفعّل',
+    en: 'Reading focus on',
+  },
+  focusOff: {
+    he: 'הצג הכול חד',
+    ar: 'إظهار الكل',
+    en: 'Show all sharp',
+  },
+  readHereBadge: {
+    he: 'כאן קוראים / משיבים',
+    ar: 'هنا نقرأ / نجيب',
+    en: 'Read / answer here',
+  },
+  nextBtn: {
+    he: 'הבא',
+    ar: 'التالي',
+    en: 'Next',
+  },
+  doneReadingPrompt: {
+    he: 'סיימתם לקרוא? לחצו על „הבא”',
+    ar: 'انتهيتم من القراءة؟ اضغطوا «التالي»',
+    en: 'Finished reading? Click "Next"',
+  },
+  doneMissionPrompt: {
+    he: 'סיימתם לקרוא? לחצו על „הבא” למענה',
+    ar: 'انتهيتم من القراءة؟ اضغطوا «التالي» للإجابة',
+    en: 'Finished reading? Click "Next" to answer',
   },
   stepTitles: {
     1: {
@@ -108,10 +150,26 @@ export function StructuredCardTree({
   missionBody,
   missionTitle,
   somaticCue,
+  onFinishStep,
+  finishButtonLabel,
+  focusBlurEnabled: controlledFocusBlur,
+  onFocusBlurChange,
+  dimEntireTree = false,
+  onTreeFocus,
   className = '',
 }: StructuredCardTreeProps) {
   const dir = LANGUAGE_DIRECTION[language];
   const isLight = theme === 'light';
+
+  const [internalFocusBlur, setInternalFocusBlur] = useState(true);
+  const focusBlurEnabled = controlledFocusBlur ?? internalFocusBlur;
+  const setFocusBlur = (val: boolean) => {
+    setInternalFocusBlur(val);
+    onFocusBlurChange?.(val);
+  };
+
+  const [internalActiveStep, setInternalActiveStep] = useState<TreeStepIndex>(initialOpenStep);
+  const activeStep = controlledStep ?? internalActiveStep;
 
   const [openSet, setOpenSet] = useState<Set<TreeStepIndex>>(
     () => new Set<TreeStepIndex>([initialOpenStep]),
@@ -120,23 +178,47 @@ export function StructuredCardTree({
   // Sync controlled step into openSet so jumping from MissionPositionIndicator opens that branch.
   useEffect(() => {
     if (!controlledStep) return;
+    setInternalActiveStep(controlledStep);
     setOpenSet((prev) => {
+      if (focusBlurEnabled) {
+        return new Set<TreeStepIndex>([controlledStep]);
+      }
       if (prev.has(controlledStep)) return prev;
       const next = new Set(prev);
       next.add(controlledStep);
       return next;
     });
-  }, [controlledStep]);
+  }, [controlledStep, focusBlurEnabled]);
+
+  const activateStep = (step: TreeStepIndex) => {
+    onTreeFocus?.();
+    setInternalActiveStep(step);
+    setOpenSet((prev) => {
+      if (focusBlurEnabled) {
+        return new Set<TreeStepIndex>([step]);
+      }
+      const next = new Set(prev);
+      next.add(step);
+      return next;
+    });
+    onActiveStepChange?.(step);
+  };
 
   const toggleNode = (step: TreeStepIndex) => {
+    onTreeFocus?.();
     setOpenSet((prev) => {
-      const next = new Set(prev);
-      if (next.has(step)) {
+      if (prev.has(step) && (!focusBlurEnabled || activeStep === step)) {
+        const next = new Set(prev);
         next.delete(step);
-      } else {
-        next.add(step);
-        onActiveStepChange?.(step);
+        return next;
       }
+      setInternalActiveStep(step);
+      onActiveStepChange?.(step);
+      if (focusBlurEnabled) {
+        return new Set<TreeStepIndex>([step]);
+      }
+      const next = new Set(prev);
+      next.add(step);
       return next;
     });
   };
@@ -146,15 +228,13 @@ export function StructuredCardTree({
   };
 
   const handleOpenNext = () => {
-    const order: TreeStepIndex[] = [1, 2, 3];
-    const nextClosed = order.find((s) => !openSet.has(s));
-    const target: TreeStepIndex = nextClosed ?? (openSet.has(3) ? 3 : 1);
-    setOpenSet((prev) => {
-      const next = new Set(prev);
-      next.add(target);
-      return next;
-    });
-    onActiveStepChange?.(target);
+    if (activeStep < 3) {
+      activateStep((activeStep + 1) as TreeStepIndex);
+    } else if (onFinishStep) {
+      onFinishStep();
+    } else {
+      activateStep(1);
+    }
   };
 
   const nodes: Array<{
@@ -168,11 +248,7 @@ export function StructuredCardTree({
       step: 1,
       title: coreTitle ?? TREE_COPY.stepTitles[1][language],
       icon: <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />,
-      body: (
-        <div className="text-sm leading-relaxed line-clamp-3">
-          {coreSummary}
-        </div>
-      ),
+      body: <div className="text-sm leading-relaxed">{coreSummary}</div>,
     },
     {
       step: 2,
@@ -242,24 +318,58 @@ export function StructuredCardTree({
     },
   ];
 
-  const allOpen = openSet.size === 3;
+  const hasOpenNode = openSet.size > 0;
+  const shouldDimWhole = dimEntireTree && focusBlurEnabled;
 
   return (
-    <div dir={dir} className={`space-y-2.5 ${className}`}>
+    <div
+      dir={dir}
+      onClick={() => {
+        if (dimEntireTree) onTreeFocus?.();
+      }}
+      className={`space-y-2.5 transition-all duration-200 ${
+        shouldDimWhole ? 'opacity-45 blur-[1.5px] hover:opacity-85 hover:blur-0' : ''
+      } ${className}`}
+    >
       {/* Compact tree toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span
-          className={`text-[11px] ${
-            isLight ? 'text-stone-500' : 'text-stone-400'
-          }`}
-        >
+        <span className={`text-[11px] ${isLight ? 'text-stone-500' : 'text-stone-400'}`}>
           {TREE_COPY.optionalNote[language]}
         </span>
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
-            onClick={handleCollapseAll}
-            disabled={openSet.size === 0}
+            onClick={(e) => {
+              e.stopPropagation();
+              setFocusBlur(!focusBlurEnabled);
+            }}
+            aria-pressed={focusBlurEnabled}
+            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+              focusBlurEnabled
+                ? isLight
+                  ? 'border-amber-600/50 bg-amber-100 text-amber-950'
+                  : 'border-amber-400/50 bg-amber-500/20 text-amber-200'
+                : isLight
+                  ? 'border-stone-300 bg-white text-stone-600 hover:bg-stone-100'
+                  : 'border-white/15 bg-white/[0.04] text-stone-400 hover:bg-white/10'
+            }`}
+          >
+            {focusBlurEnabled ? (
+              <Eye className="w-3 h-3" aria-hidden="true" />
+            ) : (
+              <EyeOff className="w-3 h-3" aria-hidden="true" />
+            )}
+            <span>
+              {focusBlurEnabled ? TREE_COPY.focusOn[language] : TREE_COPY.focusOff[language]}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleCollapseAll();
+            }}
+            disabled={!hasOpenNode}
             className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer disabled:opacity-40 ${
               isLight
                 ? 'border-stone-300 bg-white text-stone-700 hover:bg-stone-100'
@@ -271,9 +381,11 @@ export function StructuredCardTree({
           </button>
           <button
             type="button"
-            onClick={handleOpenNext}
-            disabled={allOpen}
-            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer disabled:opacity-40 ${
+            onClick={(e) => {
+              e.stopPropagation();
+              handleOpenNext();
+            }}
+            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
               isLight
                 ? 'border-stone-900 bg-stone-900 text-amber-100 hover:bg-stone-800'
                 : 'border-amber-400/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
@@ -292,46 +404,75 @@ export function StructuredCardTree({
       >
         {nodes.map((node) => {
           const isOpen = openSet.has(node.step);
-          const isActive = controlledStep === node.step;
+          const isFocused = !dimEntireTree && isOpen && activeStep === node.step;
+          const isBlurredOther =
+            focusBlurEnabled && hasOpenNode && !dimEntireTree && !isFocused;
+
           return (
             <section
               key={node.step}
               data-tree-step={node.step}
-              className={`relative rounded-xl border transition-colors ${
-                isLight
-                  ? isActive
-                    ? 'bg-white border-stone-400 shadow-sm'
-                    : 'bg-white border-stone-200'
-                  : isActive
-                    ? 'bg-white/[0.06] border-amber-400/45'
+              data-focused={isFocused ? 'true' : 'false'}
+              className={`relative rounded-xl border transition-all duration-200 ${
+                isFocused
+                  ? isLight
+                    ? 'bg-white border-2 shadow-lg ring-4 ring-amber-400/25'
+                    : 'bg-[#142035] border-2 shadow-xl ring-4 ring-amber-400/20'
+                  : isLight
+                    ? 'bg-white border-stone-200'
                     : 'bg-white/[0.03] border-white/12'
+              } ${
+                isBlurredOther
+                  ? 'opacity-45 blur-[1.75px] hover:opacity-85 hover:blur-0'
+                  : ''
               }`}
+              style={isFocused ? { borderColor: accentColorHex } : undefined}
             >
               {/* Branch dot on connector */}
               <span
                 aria-hidden="true"
-                className="absolute -start-[21px] top-4 w-2.5 h-2.5 rounded-full border-2"
+                className="absolute -start-[21px] top-4 w-2.5 h-2.5 rounded-full border-2 transition-transform"
                 style={{
-                  borderColor: isOpen || isActive ? accentColorHex : isLight ? '#a8a29e' : '#57534e',
-                  backgroundColor: isOpen ? accentColorHex : isLight ? '#fafaf9' : '#0b111c',
+                  borderColor:
+                    isOpen || isFocused ? accentColorHex : isLight ? '#a8a29e' : '#57534e',
+                  backgroundColor: isFocused
+                    ? accentColorHex
+                    : isLight
+                      ? '#fafaf9'
+                      : '#0b111c',
+                  transform: isFocused ? 'scale(1.2)' : 'scale(1)',
                 }}
               />
 
               <button
                 type="button"
                 aria-expanded={isOpen}
-                onClick={() => toggleNode(node.step)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleNode(node.step);
+                }}
                 className={`w-full px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-start cursor-pointer rounded-xl ${
                   isLight ? 'hover:bg-stone-50' : 'hover:bg-white/[0.04]'
                 }`}
               >
                 <span
-                  className={`inline-flex items-center gap-2 text-xs sm:text-sm font-bold ${
+                  className={`inline-flex flex-wrap items-center gap-2 text-xs sm:text-sm font-bold ${
                     isLight ? 'text-stone-900' : 'text-stone-100'
                   }`}
                 >
                   <span style={{ color: accentColorHex }}>{node.icon}</span>
                   <span>{node.title}</span>
+                  {isFocused && (
+                    <span
+                      className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                        isLight
+                          ? 'bg-amber-100 text-amber-950 border border-amber-400/60'
+                          : 'bg-amber-400/20 text-amber-200 border border-amber-300/45'
+                      }`}
+                    >
+                      {TREE_COPY.readHereBadge[language]}
+                    </span>
+                  )}
                 </span>
                 <span className="inline-flex items-center gap-2 ms-auto">
                   {node.badge}
@@ -353,13 +494,60 @@ export function StructuredCardTree({
 
               {isOpen && (
                 <div
-                  className={`px-3.5 pb-3.5 pt-2 border-t ${
+                  className={`px-3.5 pb-3.5 pt-2.5 border-t space-y-3 ${
                     isLight
                       ? 'border-stone-200 text-stone-800'
                       : 'border-white/10 text-stone-200'
                   }`}
                 >
                   {node.body}
+
+                  {/* Guided "Finished reading? Click Next" footer prompt */}
+                  {isFocused && (
+                    <div
+                      className={`pt-2.5 border-t flex flex-wrap items-center justify-between gap-2 ${
+                        isLight ? 'border-amber-200/80' : 'border-amber-400/20'
+                      }`}
+                    >
+                      <span
+                        className={`text-xs font-semibold ${
+                          isLight ? 'text-stone-700' : 'text-amber-100/90'
+                        }`}
+                      >
+                        {node.step < 3
+                          ? TREE_COPY.doneReadingPrompt[language]
+                          : TREE_COPY.doneMissionPrompt[language]}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (node.step < 3) {
+                            activateStep((node.step + 1) as TreeStepIndex);
+                          } else if (onFinishStep) {
+                            onFinishStep();
+                          } else {
+                            handleCollapseAll();
+                          }
+                        }}
+                        className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-bold shadow transition cursor-pointer ${
+                          isLight
+                            ? 'bg-stone-900 text-amber-200 hover:bg-stone-800'
+                            : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
+                        }`}
+                      >
+                        <span>
+                          {node.step === 3 && finishButtonLabel
+                            ? finishButtonLabel
+                            : TREE_COPY.nextBtn[language]}
+                        </span>
+                        <ArrowRight
+                          className="w-3.5 h-3.5 rtl:rotate-180"
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </section>

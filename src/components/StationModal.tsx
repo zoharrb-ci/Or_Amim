@@ -117,8 +117,19 @@ export const StationModal: React.FC<StationModalProps> = ({
   const [subSelectedOptionId, setSubSelectedOptionId] = useState<string | null>(null);
   const [subShowHint, setSubShowHint] = useState(false);
   const [treeStep, setTreeStep] = useState<TreeStepIndex>(1);
+  const [focusZone, setFocusZone] = useState<'tree' | 'sub' | 'answer'>('tree');
+  const [focusBlurEnabled, setFocusBlurEnabled] = useState(true);
+  const answerFormRef = useRef<HTMLFormElement | null>(null);
+  const subSectionRef = useRef<HTMLElement | null>(null);
   const openedAtRef = useRef<number>(Date.now());
   const activeBand = complexityBandProp ?? normalizeComplexityBand(ageTier);
+
+  const jumpToAnswerZone = () => {
+    setFocusZone('answer');
+    window.setTimeout(() => {
+      answerFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  };
 
   const handleSelectBand = (band: ComplexityBand) => {
     if (onComplexityBandChange) {
@@ -130,6 +141,7 @@ export const StationModal: React.FC<StationModalProps> = ({
 
   useEffect(() => {
     setTreeStep(1);
+    setFocusZone('tree');
   }, [station?.id]);
 
   useEffect(() => {
@@ -323,7 +335,10 @@ export const StationModal: React.FC<StationModalProps> = ({
           totalSteps={3}
           completedCount={completedSubCount}
           totalCount={Math.max(subStations.length, 3)}
-          onJumpToStep={setTreeStep}
+          onJumpToStep={(step) => {
+            setFocusZone('tree');
+            setTreeStep(step);
+          }}
           className="mt-4"
         />
 
@@ -343,8 +358,23 @@ export const StationModal: React.FC<StationModalProps> = ({
           complexityBand={activeBand}
           accentColorHex={station.accentColorHex}
           activeStep={treeStep}
-          onActiveStepChange={setTreeStep}
+          onActiveStepChange={(step) => {
+            setFocusZone('tree');
+            setTreeStep(step);
+          }}
           initialOpenStep={1}
+          focusBlurEnabled={focusBlurEnabled}
+          onFocusBlurChange={setFocusBlurEnabled}
+          dimEntireTree={focusZone !== 'tree'}
+          onTreeFocus={() => setFocusZone('tree')}
+          onFinishStep={jumpToAnswerZone}
+          finishButtonLabel={
+            language === 'ar'
+              ? 'التالي: للإجابة'
+              : language === 'en'
+                ? 'Next: Answer'
+                : 'הבא: למענה'
+          }
           visibilityBadgeKind={isDruzeStation ? 'ethical_boundary' : 'public'}
           coreSummary={
             <div className="space-y-2">
@@ -465,11 +495,34 @@ export const StationModal: React.FC<StationModalProps> = ({
 
         {/* 3 Value Sub-Stations (Origin, Symbol, Unity) */}
         {subStations.length > 0 && activeSubStation && activeSubChallenge && (
-          <section className="mt-4 rounded-xl border border-stone-200 bg-white p-3.5 space-y-3">
+          <section
+            ref={subSectionRef}
+            onClick={() => setFocusZone('sub')}
+            data-focus-zone="sub"
+            className={`mt-4 rounded-xl border p-3.5 space-y-3 transition-all duration-200 ${
+              focusZone === 'sub'
+                ? 'bg-white border-2 ring-4 ring-amber-400/25 shadow-lg'
+                : focusBlurEnabled
+                  ? 'bg-white border-stone-200 opacity-45 blur-[1.75px] hover:opacity-85 hover:blur-0'
+                  : 'bg-white border-stone-200'
+            }`}
+            style={focusZone === 'sub' ? { borderColor: station.accentColorHex } : undefined}
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-bold text-stone-800">
-                {MODAL_LABELS.subStationsTitle[language]}
-              </p>
+              <div className="flex items-center gap-2">
+                <p className="text-xs font-bold text-stone-800">
+                  {MODAL_LABELS.subStationsTitle[language]}
+                </p>
+                {focusZone === 'sub' && (
+                  <span className="inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-950 border border-amber-400/60">
+                    {language === 'ar'
+                      ? 'هنا نقرأ / نجيب'
+                      : language === 'en'
+                        ? 'Read / answer here'
+                        : 'כאן קוראים / משיבים'}
+                  </span>
+                )}
+              </div>
               <span className="text-[11px] font-bold text-emerald-700 tabular-nums">
                 {completedSubCount} / {subStations.length}
               </span>
@@ -575,11 +628,56 @@ export const StationModal: React.FC<StationModalProps> = ({
                 )}
               </div>
             </div>
+
+            {focusZone === 'sub' && (
+              <div className="pt-2 border-t border-amber-200/80 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-stone-700">
+                  {language === 'ar'
+                    ? 'انتهيتم؟ اضغطوا «التالي» لإكمال المحطة'
+                    : language === 'en'
+                      ? 'Finished here? Click "Next" to answer'
+                      : 'סיימתם כאן? לחצו על „הבא” למענה הסופי'}
+                </span>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    jumpToAnswerZone();
+                  }}
+                  className="rounded-xl bg-stone-900 px-4 py-1.5 text-xs font-bold text-amber-200 hover:bg-stone-800 cursor-pointer"
+                >
+                  {language === 'ar' ? 'التالي' : language === 'en' ? 'Next' : 'הבא'}
+                </button>
+              </div>
+            )}
           </section>
         )}
 
-        <form onSubmit={handleConfirm} className="mt-5 space-y-5">
+        <form
+          ref={answerFormRef}
+          onSubmit={handleConfirm}
+          onClick={() => setFocusZone('answer')}
+          onFocus={() => setFocusZone('answer')}
+          data-focus-zone="answer"
+          className={`mt-5 rounded-2xl border p-4 space-y-5 transition-all duration-200 ${
+            focusZone === 'answer'
+              ? 'bg-white border-2 ring-4 ring-amber-400/30 shadow-xl'
+              : focusBlurEnabled
+                ? 'bg-stone-50 border-stone-200 opacity-45 blur-[1.75px] hover:opacity-90 hover:blur-0'
+                : 'bg-white border-stone-200'
+          }`}
+          style={focusZone === 'answer' ? { borderColor: station.accentColorHex } : undefined}
+        >
           <div>
+            {focusZone === 'answer' && (
+              <span className="inline-flex items-center rounded-md px-2 py-0.5 mb-2 text-[11px] font-bold bg-amber-100 text-amber-950 border border-amber-400/60">
+                {language === 'ar'
+                  ? 'هنا نختار الإجابة ونكمل'
+                  : language === 'en'
+                    ? 'Answer here'
+                    : 'כאן נדרש המענה'}
+              </span>
+            )}
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-base font-semibold text-stone-900">
                 {fmt(challenge.prompt[language])}
@@ -675,9 +773,15 @@ export const StationModal: React.FC<StationModalProps> = ({
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 pt-4">
             <span className="text-xs font-medium text-stone-600">
-              {isCompleted
-                ? fmt(MODAL_LABELS.completedBadge[language])
-                : fmt(UI_TRANSLATIONS.lockedGateHint[language])}
+              {canConfirm
+                ? language === 'ar'
+                  ? 'انتهيتم؟ اضغطوا لتأكيد المحطة وجمع المفتاح'
+                  : language === 'en'
+                    ? 'Finished? Click to confirm and collect your key'
+                    : 'סיימתם? לחצו על אישור התחנה ואיסוף המפתח'
+                : isCompleted
+                  ? fmt(MODAL_LABELS.completedBadge[language])
+                  : fmt(UI_TRANSLATIONS.lockedGateHint[language])}
             </span>
 
             <button
