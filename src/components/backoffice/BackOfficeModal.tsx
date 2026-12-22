@@ -48,6 +48,7 @@ import {
   type EditorRequest,
 } from '../../backoffice/types';
 import { auth, isFirebaseReady, signInWithGoogle, signOutUser } from '../../firebase';
+import { isStaticNoBackendHost } from '../../game/prophetTips';
 import { useLiveContent } from '../../hooks/LiveContentContext';
 import { LANGUAGE_DIRECTION } from '../../i18n/translations';
 import type { AnonymousTelemetryState, LanguageCode } from '../../types';
@@ -92,6 +93,11 @@ const SHELL_COPY = {
     he: 'האימות הדו־שלבי הושלם בהצלחה. ברוכים הבאים למערכת העריכה.',
     ar: 'تم التحقق الثنائي بنجاح. أهلاً بك في لوحة الإدارة.',
     en: 'Two-step email verification succeeded. Welcome to the Back Office.',
+  },
+  staticVerifiedOk: {
+    he: 'זיהוי Google אומת. ברוכים הבאים למערכת ה־Back Office.',
+    ar: 'تم التحقق من حساب Google. أهلاً بك في لوحة الإدارة.',
+    en: 'Google identity verified. Welcome to the Back Office.',
   },
 };
 
@@ -243,7 +249,10 @@ export function BackOfficeModal({
   });
 
   // 2FA Email OTP session token kept strictly in React memory (never localStorage/sessionStorage)
+  const isStaticHost =
+    typeof window !== 'undefined' && isStaticNoBackendHost(window.location.hostname);
   const [otpSessionToken, setOtpSessionToken] = useState<string | null>(null);
+  const [staticHostConfirmed, setStaticHostConfirmed] = useState(false);
   const [otpState, setOtpState] = useState<OtpChallengeViewState>(INITIAL_OTP_STATE);
   const activeUidRef = useRef<string | null>(isFirebaseReady ? auth.currentUser?.uid ?? null : null);
 
@@ -301,6 +310,7 @@ export function BackOfficeModal({
       if (nextUid !== activeUidRef.current) {
         activeUidRef.current = nextUid;
         setOtpSessionToken(null);
+        setStaticHostConfirmed(false);
         setOtpState(INITIAL_OTP_STATE);
         setDrafts([]);
         setEditors([]);
@@ -352,10 +362,13 @@ export function BackOfficeModal({
     [bundle.languages, language, loadWorkspaceData],
   );
 
+  const hasSessionVerification =
+    Boolean(otpSessionToken) || (isStaticHost && staticHostConfirmed);
+
   useEffect(() => {
     if (!authReady) return;
-    void loadAccessAndWorkspace(firebaseUser, Boolean(otpSessionToken));
-  }, [authReady, firebaseUser, otpSessionToken, loadAccessAndWorkspace]);
+    void loadAccessAndWorkspace(firebaseUser, hasSessionVerification);
+  }, [authReady, firebaseUser, hasSessionVerification, loadAccessAndWorkspace]);
 
   const handleSignIn = async () => {
     setBusy(true);
@@ -378,11 +391,19 @@ export function BackOfficeModal({
     try {
       await logoutBackofficeOtp(firebaseUser, otpSessionToken);
       setOtpSessionToken(null);
+      setStaticHostConfirmed(false);
       setOtpState(INITIAL_OTP_STATE);
       await signOutUser();
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleConfirmStaticAccess = () => {
+    if (!isStaticHost) return;
+    setBannerError(null);
+    setStaticHostConfirmed(true);
+    flashOk(SHELL_COPY.staticVerifiedOk[language]);
   };
 
   const handleRequestOtp = async () => {
@@ -469,8 +490,8 @@ export function BackOfficeModal({
   };
 
   const isRoleAuthorized = access.kind === 'super_admin' || access.kind === 'active_editor';
-  const isFullyVerified = isRoleAuthorized && Boolean(otpSessionToken);
-  const isSuperAdmin = access.kind === 'super_admin' && Boolean(otpSessionToken);
+  const isFullyVerified = isRoleAuthorized && hasSessionVerification;
+  const isSuperAdmin = access.kind === 'super_admin' && hasSessionVerification;
   const pendingDraftsCount = drafts.filter((d) => d.status === 'pending_review').length;
   const pendingRequestsCount = requests.filter((r) => r.status === 'pending').length;
 
@@ -550,8 +571,10 @@ export function BackOfficeModal({
               busy={busy}
               errorMsg={bannerError}
               authErrorCode={authErrorCode}
-              requireOtpVerification={isRoleAuthorized && !otpSessionToken}
+              isStaticHost={isStaticHost}
+              requireOtpVerification={isRoleAuthorized && !hasSessionVerification}
               otpState={otpState}
+              onConfirmStaticAccess={handleConfirmStaticAccess}
               onRequestOtpCode={() => void handleRequestOtp()}
               onVerifyOtpCode={(code) => void handleVerifyOtp(code)}
               onSignInGoogle={() => void handleSignIn()}

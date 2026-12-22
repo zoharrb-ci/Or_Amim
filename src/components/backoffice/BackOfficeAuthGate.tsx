@@ -45,8 +45,10 @@ interface BackOfficeAuthGateProps {
   busy: boolean;
   errorMsg: string | null;
   authErrorCode?: string | null;
+  isStaticHost?: boolean;
   requireOtpVerification?: boolean;
   otpState?: OtpChallengeViewState;
+  onConfirmStaticAccess?: () => void;
   onRequestOtpCode?: () => void;
   onVerifyOtpCode?: (code: string) => void;
   onSignInGoogle: () => void;
@@ -267,6 +269,31 @@ const GATE_COPY = {
     ar: 'ملاحظة: إذا لم تفتح نافذة Google، تأكدوا من السماح بالنوافذ المنبثقة لهذا الموقع.',
     en: 'Tip: If the Google sign-in window does not appear, allow popups for this site in your browser.',
   },
+  staticBadge: {
+    he: 'זיהוי Google הושלם · אירוח סטטי (GitHub Pages)',
+    ar: 'تم التحقق عبر Google · استضافة ثابتة (GitHub Pages)',
+    en: 'Google Verified · Static Hosting (GitHub Pages)',
+  },
+  staticTitle: {
+    he: 'כניסה ישירה עם חשבון Google מאומת',
+    ar: 'دخول مباشر بحساب Google موثّق',
+    en: 'Continue with Verified Google Sign-In',
+  },
+  staticDesc: {
+    he: 'זיהינו את חשבון ה־Gmail והרשאות העריכה שלך. מכיוון ש־GitHub Pages הוא אירוח סטטי ללא שרת דוא״ל לקוד חד־פעמי (OTP), הכניסה כאן מאובטחת ישירות באמצעות Google Sign-In וכללי ההרשאה של Firestore.',
+    ar: 'تم التحقق من حساب Gmail وصلاحيات التحرير الخاصة بك. نظراً لأن GitHub Pages استضافة ثابتة بدون خادم بريد لرمز التحقق (OTP)، يتم تأمين الدخول مباشرة عبر Google Sign-In وقواعد صلاحيات Firestore.',
+    en: 'Your Gmail account and editor permissions are verified. Because GitHub Pages is static hosting without an email OTP backend, access here is protected directly by verified Google Sign-In and Firestore RBAC security rules.',
+  },
+  staticEnterBtn: {
+    he: 'כניסה ל־Back Office',
+    ar: 'الدخول إلى لوحة الإدارة',
+    en: 'Enter Back Office',
+  },
+  staticNote: {
+    he: 'לאימות דו־שלבי מלא עם קוד דוא״ל חד־פעמי, פתחו את ה־Back Office משרת האפליקציה המלא.',
+    ar: 'للتحقق الثنائي الكامل عبر رمز البريد الإلكتروني، افتحوا لوحة الإدارة من خادم التطبيق الكامل.',
+    en: 'For full two-step email OTP verification, open the Back Office from the full-stack app server.',
+  },
 };
 
 export function BackOfficeAuthGate({
@@ -276,8 +303,10 @@ export function BackOfficeAuthGate({
   busy,
   errorMsg,
   authErrorCode = null,
+  isStaticHost = false,
   requireOtpVerification = false,
   otpState,
+  onConfirmStaticAccess,
   onRequestOtpCode,
   onVerifyOtpCode,
   onSignInGoogle,
@@ -377,7 +406,54 @@ export function BackOfficeAuthGate({
         </div>
       )}
 
-      {requireOtpVerification && (access.kind === 'super_admin' || access.kind === 'active_editor') && (
+      {requireOtpVerification &&
+        isStaticHost &&
+        (access.kind === 'super_admin' || access.kind === 'active_editor') && (
+          <div className="rounded-xl border border-emerald-400/35 bg-[#121a2a] p-6 space-y-5">
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300">
+                <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{GATE_COPY.staticBadge[language]}</span>
+              </div>
+              <h3 className="font-display text-lg font-bold text-[#f8f3e8]">
+                {GATE_COPY.staticTitle[language]}
+              </h3>
+              <p className="text-xs text-stone-300 leading-relaxed">
+                {GATE_COPY.staticDesc[language]}
+              </p>
+              <p className="text-xs text-stone-400 font-mono">
+                {access.email} · {access.role ? ROLE_LABELS[access.role][language] : ''}
+              </p>
+            </div>
+
+            <div className="border-t hairline-divider pt-4 flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={onConfirmStaticAccess}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-55 text-slate-950 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{GATE_COPY.staticEnterBtn[language]}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border hairline-divider hover:bg-white/10 text-xs font-medium text-stone-300 cursor-pointer whitespace-nowrap"
+              >
+                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{GATE_COPY.signOut[language]}</span>
+              </button>
+            </div>
+
+            <p className="text-[11px] text-stone-400">{GATE_COPY.staticNote[language]}</p>
+          </div>
+        )}
+
+      {requireOtpVerification &&
+        !isStaticHost &&
+        (access.kind === 'super_admin' || access.kind === 'active_editor') && (
         <div className="rounded-xl border border-amber-400/35 bg-[#121a2a] p-6 space-y-5">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300">
