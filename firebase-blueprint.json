@@ -710,6 +710,114 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "TrafficSession": {
+      "title": "Anonymous Traffic Session",
+      "description": "Privacy-safe, zero-PII, non-fingerprinting active session telemetry (no IP, no userAgent, no screen dimensions, no student text reflections).",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Random ephemeral tab session ID."
+        },
+        "visitorId": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Random daily-rotating anonymous visitor token (resets each UTC day; no cross-day fingerprinting)."
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "UTC date bucket (YYYY-MM-DD)."
+        },
+        "hostKind": {
+          "type": "string",
+          "enum": ["github_pages", "preview", "dev", "other"],
+          "description": "Deployment channel bucket without storing full hostnames or URLs."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["he", "ar", "en"],
+          "description": "Active interface language."
+        },
+        "ageTier": {
+          "type": "string",
+          "enum": ["junior", "explorer"],
+          "description": "Active age tier."
+        },
+        "activeSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 14400,
+          "description": "Monotonic count of visible active seconds in this session (capped at 4h)."
+        },
+        "lastSection": {
+          "type": "string",
+          "enum": [
+            "welcome",
+            "world_3d",
+            "station_temple_mount",
+            "station_dome_of_the_rock",
+            "station_church_of_the_holy_sepulchre",
+            "station_nabi_shuayb_covenant",
+            "virtue_pause",
+            "virtue_diversity",
+            "virtue_balance",
+            "virtue_peace",
+            "hall",
+            "explorer",
+            "journal",
+            "guide",
+            "guide_companion",
+            "gate"
+          ],
+          "description": "Most recent game section visited."
+        },
+        "sectionsVisited": {
+          "type": "array",
+          "description": "Allowlisted list (1-16) of unique game sections visited."
+        },
+        "sectionSeconds": {
+          "type": "object",
+          "description": "Allowlisted map (1-16 keys) of active seconds spent per game section."
+        },
+        "isAutomated": {
+          "type": "boolean",
+          "description": "True when navigator.webdriver is true so CI/bot checks are separated from student traffic."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-activity timestamp."
+        }
+      },
+      "required": [
+        "sessionId",
+        "visitorId",
+        "dateKey",
+        "hostKind",
+        "language",
+        "ageTier",
+        "activeSeconds",
+        "lastSection",
+        "sectionsVisited",
+        "sectionSeconds",
+        "isAutomated",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -719,7 +827,7 @@
     },
     "/users/{userId}/reflections/{reflectionId}": {
       "schema": { "$ref": "ReflectionEntry" },
-      "description": "Learner reflection journal entries."
+      "description": "Learner reflection journal entries (kept local-only by default unless explicitly approved for a course/pilot)."
     },
     "/submissions/{userId}": {
       "schema": { "$ref": "SubmissionSummary" },
@@ -752,6 +860,10 @@
     "/contentDrafts/{draftId}": {
       "schema": { "$ref": "ContentDraft" },
       "description": "Single-language editorial drafts and pending review proposals."
+    },
+    "/trafficSessions/{sessionId}": {
+      "schema": { "$ref": "TrafficSession" },
+      "description": "Privacy-safe, zero-PII, daily-rotating anonymous session traffic logs. Public create/update strictly bounded; read/list/delete restricted to super_admin."
     }
   }
 }

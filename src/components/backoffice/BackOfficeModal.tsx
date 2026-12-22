@@ -1,5 +1,6 @@
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
+  Activity,
   BarChart3,
   BookOpenCheck,
   CheckSquare,
@@ -9,6 +10,11 @@ import {
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  deleteTrafficSessionForAdmin,
+  fetchTrafficSessionsForAdmin,
+} from '../../analytics/trafficService';
+import type { TrafficSessionRecord } from '../../analytics/trafficTypes';
 import {
   approveDraftAndPublish,
   approveEditorRequest,
@@ -52,8 +58,9 @@ import { BackOfficeContentStudio } from './BackOfficeContentStudio';
 import { BackOfficeEditorsPanel } from './BackOfficeEditorsPanel';
 import { BackOfficeLanguagesPanel } from './BackOfficeLanguagesPanel';
 import { BackOfficeReviewQueue } from './BackOfficeReviewQueue';
+import { BackOfficeTrafficPanel } from './BackOfficeTrafficPanel';
 
-type BackOfficeSection = 'content' | 'queue' | 'editors' | 'languages' | 'metrics';
+type BackOfficeSection = 'content' | 'queue' | 'editors' | 'languages' | 'traffic' | 'metrics';
 
 interface BackOfficeModalProps {
   language: LanguageCode;
@@ -70,6 +77,7 @@ const SHELL_COPY = {
     queue: { he: 'תור אישורים וטיוטות', ar: 'المراجعة والمسودات', en: 'Review Queue' },
     editors: { he: 'עורכים והרשאות', ar: 'المحررون والصلاحيات', en: 'Editors & RBAC' },
     languages: { he: 'שפות בינלאומיות', ar: 'اللغات الدولية', en: 'Languages' },
+    traffic: { he: 'ניטור תנועה', ar: 'مراقبة الزيارات', en: 'Traffic Monitor' },
     metrics: { he: 'מדדים פדגוגיים', ar: 'مؤشرات تربوية', en: 'Anonymous Metrics' },
   },
   returnToWorld: { he: 'חזרה לעולם התלת־ממד', ar: 'العودة للعالم ثلاثي الأبعاد', en: 'Return to 3D World' },
@@ -194,11 +202,28 @@ export function BackOfficeModal({
   const [editors, setEditors] = useState<EditorProfile[]>([]);
   const [invites, setInvites] = useState<EditorInvite[]>([]);
   const [requests, setRequests] = useState<EditorRequest[]>([]);
+  const [trafficSessions, setTrafficSessions] = useState<TrafficSessionRecord[]>([]);
+  const [trafficLoaded, setTrafficLoaded] = useState(false);
+  const [loadingTraffic, setLoadingTraffic] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
   const [busy, setBusy] = useState(false);
   const [bannerError, setBannerError] = useState<string | null>(null);
   const [bannerOk, setBannerOk] = useState<string | null>(null);
   const [showMetricsModal, setShowMetricsModal] = useState(false);
+
+  const loadTrafficSessions = useCallback(async () => {
+    setLoadingTraffic(true);
+    setBannerError(null);
+    try {
+      const loaded = await fetchTrafficSessionsForAdmin(500);
+      setTrafficSessions(loaded);
+      setTrafficLoaded(true);
+    } catch (err) {
+      setBannerError(formatSafeBannerError(err, language));
+    } finally {
+      setLoadingTraffic(false);
+    }
+  }, [language]);
 
   const flashOk = (msg: string) => {
     setBannerError(null);
@@ -231,6 +256,8 @@ export function BackOfficeModal({
         setEditors([]);
         setInvites([]);
         setRequests([]);
+        setTrafficSessions([]);
+        setTrafficLoaded(false);
       }
       setFirebaseUser(u);
       setAuthReady(true);
@@ -554,6 +581,26 @@ export function BackOfficeModal({
                     {bundle.languages.length}
                   </span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSection('traffic');
+                    if (!trafficLoaded && !loadingTraffic) {
+                      void loadTrafficSessions();
+                    }
+                  }}
+                  className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                    section === 'traffic'
+                      ? 'bg-amber-500/15 text-amber-200 border border-amber-400/35 font-semibold'
+                      : 'text-stone-300 hover:bg-white/5 hover:text-white'
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    <Activity className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>{SHELL_COPY.sections.traffic[language]}</span>
+                  </span>
+                </button>
               </>
             )}
 
@@ -792,6 +839,33 @@ export function BackOfficeModal({
                     } finally {
                       setBusy(false);
                     }
+                  }}
+                />
+              )}
+
+              {section === 'traffic' && isSuperAdmin && (
+                <BackOfficeTrafficPanel
+                  language={language}
+                  sessions={trafficSessions}
+                  loading={loadingTraffic}
+                  busy={busy}
+                  onRefresh={() => void loadTrafficSessions()}
+                  onDeleteSession={(sessionId) => {
+                    void (async () => {
+                      setBusy(true);
+                      setBannerError(null);
+                      try {
+                        await deleteTrafficSessionForAdmin(sessionId);
+                        setTrafficSessions((prev) =>
+                          prev.filter((item) => item.sessionId !== sessionId),
+                        );
+                        flashOk(SHELL_COPY.savedOk[language]);
+                      } catch (err) {
+                        setBannerError(formatSafeBannerError(err, language));
+                      } finally {
+                        setBusy(false);
+                      }
+                    })();
                   }}
                 />
               )}

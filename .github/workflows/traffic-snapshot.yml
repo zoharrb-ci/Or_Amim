@@ -1,0 +1,51 @@
+name: Archive GitHub Traffic Snapshot
+
+on:
+  schedule:
+    # Runs daily at 03:17 UTC to preserve GitHub's rolling 14-day traffic window
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Export GitHub traffic & Actions runs to CSV
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TRAFFIC_GITHUB_TOKEN: ${{ secrets.TRAFFIC_GITHUB_TOKEN }}
+        run: node scripts/export-github-traffic.mjs
+
+      - name: Upload CSV snapshot artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: github-traffic-csv-snapshots
+          path: docs/traffic/*.csv
+          if-no-files-found: ignore
+          retention-days: 90
+
+      - name: Commit updated CSV snapshots
+        run: |
+          if [ -n "$(git status --porcelain docs/traffic)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add docs/traffic/*.csv
+            git commit -m "chore(traffic): archive daily GitHub traffic & Actions snapshot"
+            git push
+          else
+            echo "No traffic CSV changes to commit."
+          fi

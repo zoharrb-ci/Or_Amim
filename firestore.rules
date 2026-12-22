@@ -379,6 +379,65 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidTrafficId(id) {
+      return id is string &&
+        id.size() >= 12 &&
+        id.size() <= 64 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function allowedTrafficSections() {
+      return [
+        'welcome',
+        'world_3d',
+        'station_temple_mount',
+        'station_dome_of_the_rock',
+        'station_church_of_the_holy_sepulchre',
+        'station_nabi_shuayb_covenant',
+        'virtue_pause',
+        'virtue_diversity',
+        'virtue_balance',
+        'virtue_peace',
+        'hall',
+        'explorer',
+        'journal',
+        'guide',
+        'guide_companion',
+        'gate'
+      ];
+    }
+
+    function isValidTrafficSession(data, expectedSessionId) {
+      return isValidTrafficId(data.sessionId) &&
+        data.sessionId == expectedSessionId &&
+        isValidTrafficId(data.visitorId) &&
+        data.dateKey is string &&
+        data.dateKey.size() == 10 &&
+        data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.hostKind is string &&
+        data.hostKind in ['github_pages', 'preview', 'dev', 'other'] &&
+        data.language is string &&
+        data.language in ['he', 'ar', 'en'] &&
+        data.ageTier is string &&
+        data.ageTier in ['junior', 'explorer'] &&
+        data.activeSeconds is int &&
+        data.activeSeconds >= 0 &&
+        data.activeSeconds <= 14400 &&
+        data.lastSection is string &&
+        data.lastSection in allowedTrafficSections() &&
+        data.sectionsVisited is list &&
+        data.sectionsVisited.size() >= 1 &&
+        data.sectionsVisited.size() <= 16 &&
+        data.sectionsVisited.hasOnly(allowedTrafficSections()) &&
+        data.sectionSeconds is map &&
+        data.sectionSeconds.size() >= 1 &&
+        data.sectionSeconds.size() <= 16 &&
+        data.sectionSeconds.keys().hasOnly(allowedTrafficSections()) &&
+        data.isAutomated is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     function isClaimingOwnInvite(userId) {
       let invitePath = /databases/$(database)/documents/editorInvites/$(authEmailKey());
       return isVerifiedGoogle() &&
@@ -843,6 +902,47 @@ service cloud.firestore {
         isSuperAdmin() ||
         (isActiveEditorAccount() && existing().authorId == request.auth.uid && existing().status == 'draft')
       );
+    }
+
+    // Privacy-safe anonymous traffic logs (Ministry of Education friendly):
+    // - Zero IP, zero userAgent, zero screen/browser fingerprinting, zero student text.
+    // - visitorId is a random daily-rotating anonymous token (resets each UTC day).
+    // - Public create/update strictly bounded to prevent abuse; read/list/delete restricted to super_admin.
+    match /trafficSessions/{sessionId} {
+      allow get, list, delete: if isSuperAdmin();
+
+      allow create: if isValidTrafficId(sessionId) &&
+        isValidTrafficSession(incoming(), sessionId) &&
+        incoming().keys().hasAll([
+          'sessionId', 'visitorId', 'dateKey', 'hostKind', 'language',
+          'ageTier', 'activeSeconds', 'lastSection', 'sectionsVisited',
+          'sectionSeconds', 'isAutomated', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'sessionId', 'visitorId', 'dateKey', 'hostKind', 'language',
+          'ageTier', 'activeSeconds', 'lastSection', 'sectionsVisited',
+          'sectionSeconds', 'isAutomated', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().activeSeconds >= 0 &&
+        incoming().activeSeconds <= 600 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidTrafficId(sessionId) &&
+        isValidTrafficSession(incoming(), sessionId) &&
+        incoming().sessionId == existing().sessionId &&
+        incoming().visitorId == existing().visitorId &&
+        incoming().dateKey == existing().dateKey &&
+        incoming().hostKind == existing().hostKind &&
+        incoming().isAutomated == existing().isAutomated &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().activeSeconds >= existing().activeSeconds &&
+        incoming().activeSeconds <= existing().activeSeconds + 600 &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'language', 'ageTier', 'activeSeconds', 'lastSection',
+          'sectionsVisited', 'sectionSeconds', 'updatedAt'
+        ]);
     }
   }
 }

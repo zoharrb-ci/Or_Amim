@@ -1,5 +1,7 @@
 import { Compass, Footprints } from 'lucide-react';
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { PrivacySafeTrafficTracker } from './analytics/trafficTracker';
+import type { TrafficSectionId } from './analytics/trafficTypes';
 import { prophetVoice } from './audio/prophetVoice';
 import { SpatialAudioEngine } from './audio/spatialAudio';
 import { AdminDashboardModal } from './components/AdminDashboardModal';
@@ -426,6 +428,63 @@ function InnerApp() {
   useEffect(() => {
     engineRef.current?.setPaused(activeModal !== null || zoomedSource !== null);
   }, [activeModal, zoomedSource]);
+
+  // Privacy-safe anonymous traffic tracker (no IP, no fingerprinting, no student text).
+  const trafficTrackerRef = useRef<PrivacySafeTrafficTracker | null>(null);
+  useEffect(() => {
+    const tracker = new PrivacySafeTrafficTracker({
+      language,
+      ageTier,
+      section: 'welcome',
+    });
+    if (
+      typeof window !== 'undefined' &&
+      window.location.hash.toLowerCase() === '#backoffice'
+    ) {
+      tracker.setContext({ language, ageTier, section: null });
+    }
+    tracker.start();
+    trafficTrackerRef.current = tracker;
+    return () => {
+      tracker.stop();
+      trafficTrackerRef.current = null;
+    };
+    // Initialize once per page load
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const tracker = trafficTrackerRef.current;
+    if (!tracker) return;
+
+    let section: TrafficSectionId | null;
+    if (activeModal === 'backoffice' || activeModal === 'admin') {
+      // Never log manager editing or dashboard reviews as student traffic.
+      section = null;
+    } else if (!started) {
+      section = 'welcome';
+    } else if (activeModal === 'station' && activeStationId) {
+      section = `station_${activeStationId}` as TrafficSectionId;
+    } else if (activeModal === 'virtue' && activeVirtueId) {
+      section = `virtue_${activeVirtueId}` as TrafficSectionId;
+    } else if (activeModal === 'hall') {
+      section = 'hall';
+    } else if (activeModal === 'explorer') {
+      section = 'explorer';
+    } else if (activeModal === 'journal') {
+      section = 'journal';
+    } else if (activeModal === 'guide') {
+      section = 'guide';
+    } else if (activeModal === 'guide_companion') {
+      section = 'guide_companion';
+    } else if (activeModal === 'gate') {
+      section = 'gate';
+    } else {
+      section = 'world_3d';
+    }
+
+    tracker.setContext({ language, ageTier, section });
+  }, [started, activeModal, activeStationId, activeVirtueId, language, ageTier]);
 
   // Mirror play state on <body> for accessibility & verification
   useEffect(() => {
