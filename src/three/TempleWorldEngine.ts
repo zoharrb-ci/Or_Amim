@@ -289,6 +289,7 @@ export class TempleWorldEngine {
 
   // Loop state
   private frameId = 0;
+  private resizeObserver: ResizeObserver | null = null;
   private disposed = false;
   private prevTime = 0;
   private elapsed = 0;
@@ -307,8 +308,8 @@ export class TempleWorldEngine {
       LIGHTING_PRESETS[0].fogFar,
     );
 
-    const w = Math.max(1, container.clientWidth);
-    const h = Math.max(1, container.clientHeight);
+    const w = Math.max(1, container.clientWidth || window.innerWidth || 1024);
+    const h = Math.max(1, container.clientHeight || window.innerHeight || 768);
     this.camera = new THREE.PerspectiveCamera(56, w / h, 0.2, 260);
     const startPos = this.introPosCurve.getPoint(0);
     const startLook = this.introLookCurve.getPoint(0);
@@ -2824,8 +2825,8 @@ export class TempleWorldEngine {
 
   private handleResize = (): void => {
     if (this.disposed) return;
-    const w = Math.max(1, this.container.clientWidth);
-    const h = Math.max(1, this.container.clientHeight);
+    const w = Math.max(1, this.container.clientWidth || window.innerWidth || 1024);
+    const h = Math.max(1, this.container.clientHeight || window.innerHeight || 768);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
@@ -2861,10 +2862,17 @@ export class TempleWorldEngine {
     dom.addEventListener('contextmenu', this.handleContextMenu);
     dom.addEventListener('webglcontextlost', this.handleContextLost);
     dom.addEventListener('webglcontextrestored', this.handleContextRestored);
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => this.handleResize());
+      this.resizeObserver.observe(this.container);
+    }
+    window.requestAnimationFrame(() => this.handleResize());
   }
 
   public dispose(): void {
     this.disposed = true;
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     this.clearSimonTimeouts();
     if (this.arcadeFailTimeout !== null) window.clearTimeout(this.arcadeFailTimeout);
     window.cancelAnimationFrame(this.frameId);

@@ -1,10 +1,15 @@
 import { Compass, Footprints } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { prophetVoice } from './audio/prophetVoice';
 import { SpatialAudioEngine } from './audio/spatialAudio';
 import { AdminDashboardModal } from './components/AdminDashboardModal';
-import { BackOfficeModal } from './components/backoffice/BackOfficeModal';
 import { BottomDock } from './components/BottomDock';
+
+const BackOfficeModal = lazy(() =>
+  import('./components/backoffice/BackOfficeModal').then((m) => ({
+    default: m.BackOfficeModal,
+  })),
+);
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { GuideCompanionModal } from './components/GuideCompanionModal';
 import { GuidedTourProgressRail } from './components/GuidedTourProgressRail';
@@ -360,6 +365,7 @@ function InnerApp() {
     } catch (err) {
       console.error('Failed to initialize 3D engine:', err);
       setContextLost(true);
+      setIntroPhase((prev) => (prev === 'flyover' ? 'title' : prev));
     }
 
     return () => {
@@ -1227,13 +1233,21 @@ function InnerApp() {
 
       {/* International Back Office CMS & Multi-Role Editor Management */}
       {activeModal === 'backoffice' && (
-        <BackOfficeModal
-          language={language}
-          telemetry={session.telemetry}
-          selectedTourIds={session.selectedTourIds}
-          onResetTelemetry={resetTelemetry}
-          onClose={handleCloseBackOffice}
-        />
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-50 bg-[#0b111c] flex items-center justify-center text-amber-200 text-sm">
+              Loading Back Office...
+            </div>
+          }
+        >
+          <BackOfficeModal
+            language={language}
+            telemetry={session.telemetry}
+            selectedTourIds={session.selectedTourIds}
+            onResetTelemetry={resetTelemetry}
+            onClose={handleCloseBackOffice}
+          />
+        </Suspense>
       )}
 
       {activeModal === 'explorer' && (

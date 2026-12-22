@@ -27,6 +27,7 @@ jobs:
           node-version: "22"
 
       - name: Setup Pages
+        id: pages
         uses: actions/configure-pages@v5
 
       - name: Install dependencies
@@ -42,10 +43,14 @@ jobs:
         run: npm run test:unit
 
       - name: Build
+        env:
+          VITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}/
         run: npm run build
 
-      - name: Ensure .nojekyll in dist
-        run: touch ./dist/.nojekyll
+      - name: Ensure SPA fallback and .nojekyll in dist
+        run: |
+          cp ./dist/index.html ./dist/404.html
+          touch ./dist/.nojekyll
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

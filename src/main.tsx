@@ -2,9 +2,22 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 
+declare global {
+  interface Window {
+    __OR_AMIM_MOUNTED__?: boolean;
+  }
+}
+
 function showFatalFallback(message: string) {
+  if (window.__OR_AMIM_MOUNTED__) return;
   const root = document.getElementById('root');
-  if (!root || root.childElementCount > 0) return;
+  if (!root) return;
+  const existingSplash = document.getElementById('or-amim-boot-splash');
+  if (existingSplash) {
+    existingSplash.remove();
+  } else if (root.childElementCount > 0) {
+    return;
+  }
   const wrap = document.createElement('div');
   wrap.setAttribute('dir', 'rtl');
   wrap.style.cssText =
@@ -42,5 +55,6 @@ window.addEventListener('unhandledrejection', (e) => {
 
 const rootEl = document.getElementById('root');
 if (rootEl) {
+  window.__OR_AMIM_MOUNTED__ = true;
   createRoot(rootEl).render(<App />);
 }

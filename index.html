@@ -21,17 +21,97 @@
       href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;600;700&family=Heebo:wght@300;400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <style>
+      @keyframes orAmimSpin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
   </head>
   <body
     style="background-color:#0d1421;color:#f5f0e6;"
     class="bg-[#0d1421] text-[#f5f0e6] antialiased selection:bg-amber-500/30 selection:text-amber-100 overflow-hidden"
   >
-    <div id="root"></div>
+    <div id="root">
+      <div
+        id="or-amim-boot-splash"
+        dir="rtl"
+        style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at 50% 35%, #18253c 0%, #0d1421 72%);color:#f5f0e6;font-family:Heebo,system-ui,-apple-system,sans-serif;text-align:center;"
+      >
+        <div style="max-width:440px;width:100%;">
+          <div
+            id="or-amim-boot-spinner"
+            style="width:42px;height:42px;margin:0 auto 18px;border-radius:9999px;border:3px solid rgba(251,191,36,0.25);border-top-color:#fbbf24;animation:orAmimSpin 0.9s linear infinite;"
+          ></div>
+          <h1 style="margin:0 0 6px;font-size:28px;font-weight:700;color:#f9f1de;font-family:'Frank Ruhl Libre',Georgia,serif;">
+            אור עמים
+          </h1>
+          <p style="margin:0 0 14px;font-size:14px;color:#9ae2dd;">
+            نور الأمم · Light of Nations
+          </p>
+          <p id="or-amim-boot-status" style="margin:0;font-size:13px;color:#cbd5e1;line-height:1.6;">
+            טוען את המרחב התלת־ממדי... / Loading 3D experience...
+          </p>
+          <div id="or-amim-boot-error" style="display:none;margin-top:16px;padding:14px;border-radius:12px;background:rgba(15,23,42,0.85);border:1px solid rgba(245,158,11,0.4);text-align:right;font-size:12px;color:#fde68a;line-height:1.6;"></div>
+        </div>
+      </div>
+    </div>
     <noscript>
       <div dir="rtl" style="padding:2rem;text-align:center;font-family:sans-serif;color:#f5f0e6;">
         יש להפעיל JavaScript כדי להריץ את חדר הבריחה «אור עמים».
       </div>
     </noscript>
+    <script>
+      (function () {
+        function showBootIssue(reason) {
+          if (window.__OR_AMIM_MOUNTED__) return;
+          var spinner = document.getElementById('or-amim-boot-spinner');
+          var status = document.getElementById('or-amim-boot-status');
+          var box = document.getElementById('or-amim-boot-error');
+          if (spinner) spinner.style.display = 'none';
+          if (status) status.textContent = 'הטעינה נתקעה / App failed to start';
+          if (box) {
+            box.style.display = 'block';
+            var isGitHub = /github\.io$/i.test(window.location.hostname || '');
+            box.textContent =
+              (isGitHub
+                ? 'אם האתר רץ ב־GitHub Pages, ודאו ש־Settings → Pages → Source מוגדר ל־GitHub Actions (ולא Deploy from a branch) וש־workflow הבנייה הסתיים בהצלחה. '
+                : 'אירעה שגיאה בטעינת קבצי האפליקציה. ') +
+              (reason ? '(' + reason + ')' : '');
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = 'טעינה מחדש / Reload';
+            btn.style.cssText =
+              'display:inline-block;margin-top:12px;background:#f59e0b;color:#0f172a;border:0;border-radius:10px;padding:8px 16px;font-weight:700;cursor:pointer;';
+            btn.onclick = function () {
+              window.location.reload();
+            };
+            box.appendChild(document.createElement('br'));
+            box.appendChild(btn);
+          }
+        }
+        window.addEventListener(
+          'error',
+          function (ev) {
+            if (!window.__OR_AMIM_MOUNTED__) {
+              var target = ev && ev.target;
+              if (target && target.tagName === 'SCRIPT') {
+                showBootIssue('Script load failed: ' + (target.src || 'module'));
+              } else if (ev && ev.message) {
+                showBootIssue(ev.message);
+              }
+            }
+          },
+          true
+        );
+        window.setTimeout(function () {
+          if (!window.__OR_AMIM_MOUNTED__) {
+            showBootIssue('Startup timed out');
+          }
+        }, 12000);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
