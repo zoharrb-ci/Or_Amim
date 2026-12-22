@@ -28,15 +28,20 @@ import {
 } from '../data/newContent';
 import { useLiveContent } from '../hooks/LiveContentContext';
 import { LANGUAGE_DIRECTION } from '../i18n/translations';
+import { normalizeComplexityBand } from '../game/complexity';
 import type {
   AgeTier,
   CommunityId,
   CommunityProfile,
+  ComplexityBand,
   LanguageCode,
+  LastTreePosition,
   TimelineEra,
 } from '../types';
 import { HebrewJuniorReadingBar } from './HebrewJuniorReadingBar';
 import { HelpGuidanceButton } from './HelpGuidanceButton';
+import { MissionPositionIndicator } from './MissionPositionIndicator';
+import { StructuredCardTree, type TreeStepIndex } from './StructuredCardTree';
 import { TimelineParchmentScroll } from './TimelineParchmentScroll';
 
 type HallMainView = 'circle' | 'timeline' | 'symbols';
@@ -45,11 +50,13 @@ type HallSubTab = 'dialogue' | 'community' | 'tour';
 interface HallOfCommunitiesModalProps {
   language: LanguageCode;
   ageTier: AgeTier;
+  complexityBand?: ComplexityBand;
   selectedTourIds: string[];
   initialCommunityId?: CommunityId | null;
   initialMainView?: HallMainView;
   completedSymbolMissions?: Record<string, boolean>;
   onCompleteSymbolMission?: (missionId: string) => void;
+  onTreePositionChange?: (pos: LastTreePosition) => void;
   onToggleTour: (tourId: string) => void;
   onPlayMusicCue: (communityId: CommunityId) => void;
   onOpenCompendiumForCommunity: (communityId: CommunityId) => void;
@@ -296,11 +303,13 @@ function TourProposalCard({
 export function HallOfCommunitiesModal({
   language,
   ageTier,
+  complexityBand: complexityBandProp,
   selectedTourIds,
   initialCommunityId = null,
   initialMainView = 'circle',
   completedSymbolMissions = {},
   onCompleteSymbolMission,
+  onTreePositionChange,
   onToggleTour,
   onPlayMusicCue,
   onOpenCompendiumForCommunity,
@@ -309,6 +318,7 @@ export function HallOfCommunitiesModal({
 }: HallOfCommunitiesModalProps) {
   const { bundle } = useLiveContent();
   const direction = LANGUAGE_DIRECTION[language];
+  const activeBand = complexityBandProp ?? normalizeComplexityBand(ageTier);
   const [mainView, setMainView] = useState<HallMainView>(initialMainView);
   const [selectedId, setSelectedId] = useState<CommunityId>(
     initialCommunityId && HALL_COMMUNITIES.some((c) => c.id === initialCommunityId)
@@ -316,6 +326,7 @@ export function HallOfCommunitiesModal({
       : 'judaism',
   );
   const [subTab, setSubTab] = useState<HallSubTab>('dialogue');
+  const [treeStep, setTreeStep] = useState<TreeStepIndex>(1);
   const [eraFilter, setEraFilter] = useState<'all' | TimelineEra>('all');
   const [symbolAnswers, setSymbolAnswers] = useState<Record<string, string>>({});
 
@@ -331,6 +342,17 @@ export function HallOfCommunitiesModal({
 
   const activeCommunity =
     HALL_COMMUNITIES.find((c) => c.id === selectedId) ?? HALL_COMMUNITIES[0];
+
+  useEffect(() => {
+    if (!onTreePositionChange) return;
+    onTreePositionChange({
+      spaceLabel: HALL_COPY.title[language],
+      branchLabel: activeCommunity.name[language],
+      stepIndex: treeStep,
+      totalSteps: 3,
+      updatedAt: Date.now(),
+    });
+  }, [activeCommunity, treeStep, language, onTreePositionChange]);
   const compendiumCountForCommunity = COMPENDIUM_CHARACTERS.filter(
     (ch) => ch.communityId === activeCommunity.id,
   ).length;
@@ -587,65 +609,72 @@ export function HallOfCommunitiesModal({
               {/* Sub-tab Body */}
               {subTab === 'dialogue' && (
                 <div className="space-y-3">
-                  <div className="rounded-xl bg-amber-500/10 border border-amber-400/30 p-4 space-y-2">
-                    <p className="text-xs font-bold text-amber-200 flex items-center gap-1.5">
-                      <MessageCircle className="w-4 h-4" aria-hidden="true" />
-                      <span>{activeCommunity.representativeTitle[language]}</span>
-                    </p>
-                    <blockquote className="text-sm sm:text-base text-stone-100 leading-relaxed font-medium">
-                      „{activeCommunity.openingQuote[language]}”
-                    </blockquote>
-                  </div>
+                  <MissionPositionIndicator
+                    language={language}
+                    spaceLabel={activeCommunity.name[language]}
+                    branchLabel={HALL_COPY.tabs.dialogue[language]}
+                    currentStep={treeStep}
+                    totalSteps={3}
+                    completedCount={totalSymbolsCompleted}
+                    totalCount={COMMUNITY_SYMBOL_MISSIONS.length}
+                    onJumpToStep={setTreeStep}
+                  />
 
-                  {ageTier !== 'junior' && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="rounded-xl bg-white/[0.04] border hairline-divider p-3.5 space-y-1">
-                        <p className="text-[11px] font-bold text-amber-300">
-                          {HALL_COPY.attireLabel[language]}
-                        </p>
-                        <p className="text-xs text-stone-200 leading-relaxed">
-                          {activeCommunity.attireAndTraits[language]}
-                        </p>
+                  <StructuredCardTree
+                    language={language}
+                    complexityBand={activeBand}
+                    accentColorHex={activeCommunity.accentColorHex}
+                    activeStep={treeStep}
+                    onActiveStepChange={setTreeStep}
+                    initialOpenStep={1}
+                    visibilityBadgeKind={
+                      activeCommunity.id === 'druze' ? 'ethical_boundary' : 'public'
+                    }
+                    coreSummary={
+                      <blockquote className="text-sm sm:text-base text-stone-100 leading-relaxed font-medium">
+                        „{activeCommunity.openingQuote[language]}”
+                      </blockquote>
+                    }
+                    contextBody={
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="rounded-xl bg-white/[0.04] border hairline-divider p-3 space-y-1">
+                          <p className="text-[11px] font-bold text-amber-300">
+                            {HALL_COPY.attireLabel[language]}
+                          </p>
+                          <p className="text-xs text-stone-200 leading-relaxed">
+                            {activeCommunity.attireAndTraits[language]}
+                          </p>
+                        </div>
+                        <div className="rounded-xl bg-white/[0.04] border hairline-divider p-3 space-y-1">
+                          <p className="text-[11px] font-bold text-sky-300">
+                            {HALL_COPY.musicCueLabel[language]}
+                          </p>
+                          <p className="text-xs text-stone-200 leading-relaxed">
+                            {activeCommunity.musicCue[language]}
+                          </p>
+                        </div>
+                        <div className="sm:col-span-2 rounded-xl bg-emerald-500/10 border border-emerald-400/25 p-3 text-xs text-emerald-100">
+                          {activeCommunity.redLineRule[language]}
+                        </div>
                       </div>
-                      <div className="rounded-xl bg-white/[0.04] border hairline-divider p-3.5 space-y-1">
-                        <p className="text-[11px] font-bold text-sky-300">
-                          {HALL_COPY.musicCueLabel[language]}
+                    }
+                    missionBody={
+                      <div className="space-y-2">
+                        <p className="text-xs sm:text-sm text-stone-100 leading-relaxed">
+                          {activeCommunity.tourProposal.reflectionPrompt[language]}
                         </p>
-                        <p className="text-xs text-stone-200 leading-relaxed">
-                          {activeCommunity.musicCue[language]}
-                        </p>
+                        {compendiumCountForCommunity > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenCompendiumForCommunity(activeCommunity.id)}
+                            className="w-full py-2.5 px-4 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/15 text-amber-200 text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+                          >
+                            {HALL_COPY.openFigures[language]} ({compendiumCountForCommunity})
+                          </button>
+                        )}
                       </div>
-                    </div>
-                  )}
-
-                  <div className="rounded-xl bg-white/[0.04] border hairline-divider p-3.5 space-y-1.5">
-                    <p className="text-[11px] font-bold text-emerald-300">
-                      {ageTier === 'junior'
-                        ? language === 'ar'
-                          ? 'سؤال للحوار (7–11)'
-                          : language === 'en'
-                            ? 'Dialogue Prompt (Ages 7–11)'
-                            : 'שאלת היכרות (גילאי 7–11)'
-                        : language === 'ar'
-                          ? 'سؤال للتعمّق (12+)'
-                          : language === 'en'
-                            ? 'Inquiry Prompt (Ages 12+)'
-                            : 'שאלת עומק (גילאי 12+)'}
-                    </p>
-                    <p className="text-xs sm:text-sm text-stone-100 leading-relaxed">
-                      {activeCommunity.tourProposal.reflectionPrompt[language]}
-                    </p>
-                  </div>
-
-                  {compendiumCountForCommunity > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => onOpenCompendiumForCommunity(activeCommunity.id)}
-                      className="w-full py-2.5 px-4 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/15 text-amber-200 text-xs sm:text-sm font-bold transition-colors cursor-pointer"
-                    >
-                      {HALL_COPY.openFigures[language]} ({compendiumCountForCommunity})
-                    </button>
-                  )}
+                    }
+                  />
                 </div>
               )}
 

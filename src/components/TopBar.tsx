@@ -1,5 +1,11 @@
 import { Award, Camera, Home, Info, Lock } from 'lucide-react';
 import { HelpGuidanceButton } from './HelpGuidanceButton';
+import {
+  COMPLEXITY_BANDS,
+  COMPLEXITY_BAND_SHORT_LABELS,
+  complexityBandToLegacyTier,
+  normalizeComplexityBand,
+} from '../game/complexity';
 import { useLiveContent } from '../hooks/LiveContentContext';
 import {
   CAMERA_LABELS_I18N,
@@ -11,6 +17,7 @@ import {
 import type {
   AgeTier,
   CameraMode,
+  ComplexityBand,
   LanguageCode,
   ThreeFaithsStation,
   UnityTokenId,
@@ -19,6 +26,7 @@ import type {
 interface TopBarProps {
   language: LanguageCode;
   ageTier: AgeTier;
+  complexityBand?: ComplexityBand;
   completedStations: ThreeFaithsStation['id'][];
   collectedTokens: UnityTokenId[];
   integrationGateUnlocked: boolean;
@@ -26,6 +34,7 @@ interface TopBarProps {
   onCycleCamera: () => void;
   onLanguageChange: (lang: LanguageCode) => void;
   onAgeTierChange: (tier: AgeTier) => void;
+  onComplexityBandChange?: (band: ComplexityBand) => void;
   onOpenGate: () => void;
   onOpenGuide: () => void;
   onReturnToStart: () => void;
@@ -40,6 +49,7 @@ const LANG_OPTIONS: Array<{ code: LanguageCode; short: string; label: string }> 
 export function TopBar({
   language,
   ageTier,
+  complexityBand: complexityBandProp,
   completedStations,
   collectedTokens,
   integrationGateUnlocked,
@@ -47,12 +57,21 @@ export function TopBar({
   onCycleCamera,
   onLanguageChange,
   onAgeTierChange,
+  onComplexityBandChange,
   onOpenGate,
   onOpenGuide,
   onReturnToStart,
 }: TopBarProps) {
   const { activeLanguageCode, setActiveLanguageCode, enabledAppLanguages } = useLiveContent();
   const dir = LANGUAGE_DIRECTION[language];
+  const activeBand = complexityBandProp ?? normalizeComplexityBand(ageTier);
+  const handleSelectBand = (band: ComplexityBand) => {
+    if (onComplexityBandChange) {
+      onComplexityBandChange(band);
+    } else {
+      onAgeTierChange(complexityBandToLegacyTier(band));
+    }
+  };
   const dynamicLangOptions =
     enabledAppLanguages.length > 0
       ? enabledAppLanguages.map((l) => ({
@@ -180,36 +199,27 @@ export function TopBar({
               ))}
             </div>
 
-            {/* Age Tier Switcher */}
+            {/* 3-Tier Complexity Band Switcher */}
             <div
               role="group"
               aria-label={UI_TRANSLATIONS.ageTierLabel[language]}
               className="inline-flex items-center gap-0.5 rounded-xl bg-slate-950/70 p-0.5 border border-white/10"
             >
-              <button
-                type="button"
-                onClick={() => onAgeTierChange('junior')}
-                aria-pressed={ageTier === 'junior'}
-                className={`rounded-lg px-2 py-1 text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                  ageTier === 'junior'
-                    ? 'bg-sky-400 text-slate-950'
-                    : 'text-stone-300 hover:text-white'
-                }`}
-              >
-                7–11
-              </button>
-              <button
-                type="button"
-                onClick={() => onAgeTierChange('explorer')}
-                aria-pressed={ageTier === 'explorer'}
-                className={`rounded-lg px-2 py-1 text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                  ageTier === 'explorer'
-                    ? 'bg-sky-400 text-slate-950'
-                    : 'text-stone-300 hover:text-white'
-                }`}
-              >
-                12+
-              </button>
+              {COMPLEXITY_BANDS.map((band) => (
+                <button
+                  key={band}
+                  type="button"
+                  onClick={() => handleSelectBand(band)}
+                  aria-pressed={activeBand === band}
+                  className={`rounded-lg px-2 py-1 text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                    activeBand === band
+                      ? 'bg-sky-400 text-slate-950'
+                      : 'text-stone-300 hover:text-white'
+                  }`}
+                >
+                  {COMPLEXITY_BAND_SHORT_LABELS[band][language]}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -315,24 +325,19 @@ export function TopBar({
             </div>
 
             <div className="inline-flex items-center gap-0.5 rounded-lg bg-slate-950/70 p-0.5 border border-white/10">
-              <button
-                type="button"
-                onClick={() => onAgeTierChange('junior')}
-                className={`rounded px-1.5 py-0.5 text-[10px] font-bold cursor-pointer ${
-                  ageTier === 'junior' ? 'bg-sky-400 text-slate-950' : 'text-stone-300'
-                }`}
-              >
-                7–11
-              </button>
-              <button
-                type="button"
-                onClick={() => onAgeTierChange('explorer')}
-                className={`rounded px-1.5 py-0.5 text-[10px] font-bold cursor-pointer ${
-                  ageTier === 'explorer' ? 'bg-sky-400 text-slate-950' : 'text-stone-300'
-                }`}
-              >
-                12+
-              </button>
+              {COMPLEXITY_BANDS.map((band) => (
+                <button
+                  key={band}
+                  type="button"
+                  onClick={() => handleSelectBand(band)}
+                  aria-pressed={activeBand === band}
+                  className={`rounded px-1.5 py-0.5 text-[10px] font-bold cursor-pointer whitespace-nowrap ${
+                    activeBand === band ? 'bg-sky-400 text-slate-950' : 'text-stone-300'
+                  }`}
+                >
+                  {band === 'under_9' ? '<9' : band === '9_14' ? '9–14' : '14+'}
+                </button>
+              ))}
             </div>
           </div>
         </div>

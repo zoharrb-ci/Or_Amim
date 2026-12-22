@@ -8,13 +8,24 @@ import {
   TOKEN_LABELS,
   UI_TRANSLATIONS,
 } from '../i18n/translations';
+import {
+  COMPLEXITY_BANDS,
+  COMPLEXITY_BAND_SHORT_LABELS,
+  complexityBandToLegacyTier,
+  normalizeComplexityBand,
+  resolveTieredContent,
+} from '../game/complexity';
 import { HebrewJuniorReadingBar } from './HebrewJuniorReadingBar';
 import { HelpGuidanceButton } from './HelpGuidanceButton';
+import { MissionPositionIndicator } from './MissionPositionIndicator';
+import { StructuredCardTree, type TreeStepIndex } from './StructuredCardTree';
 import type {
   AgeTier,
   ChallengeOption,
   CommunityId,
+  ComplexityBand,
   LanguageCode,
+  LastTreePosition,
   RespectCheckResult,
   StationId,
   ThreeFaithsStation,
@@ -24,10 +35,13 @@ interface StationModalProps {
   station: ThreeFaithsStation | null;
   language: LanguageCode;
   ageTier: AgeTier;
+  complexityBand?: ComplexityBand;
   isCompleted: boolean;
   completedSubStations?: string[];
   onCompleteSubStation?: (subStationId: string) => void;
   onAgeTierChange?: (tier: AgeTier) => void;
+  onComplexityBandChange?: (band: ComplexityBand) => void;
+  onTreePositionChange?: (pos: LastTreePosition) => void;
   onPlayMusicCue?: (communityId: CommunityId) => void;
   onRecordDwell?: (stationId: StationId, seconds: number) => void;
   onRespectEvent?: (kind: 'warn' | 'block') => void;
@@ -82,10 +96,13 @@ export const StationModal: React.FC<StationModalProps> = ({
   station,
   language,
   ageTier,
+  complexityBand: complexityBandProp,
   isCompleted,
   completedSubStations = [],
   onCompleteSubStation,
   onAgeTierChange,
+  onComplexityBandChange,
+  onTreePositionChange,
   onPlayMusicCue,
   onRecordDwell,
   onRespectEvent,
@@ -99,7 +116,50 @@ export const StationModal: React.FC<StationModalProps> = ({
   const [activeSubIdx, setActiveSubIdx] = useState<number>(0);
   const [subSelectedOptionId, setSubSelectedOptionId] = useState<string | null>(null);
   const [subShowHint, setSubShowHint] = useState(false);
+  const [treeStep, setTreeStep] = useState<TreeStepIndex>(1);
   const openedAtRef = useRef<number>(Date.now());
+  const activeBand = complexityBandProp ?? normalizeComplexityBand(ageTier);
+
+  const handleSelectBand = (band: ComplexityBand) => {
+    if (onComplexityBandChange) {
+      onComplexityBandChange(band);
+    } else if (onAgeTierChange) {
+      onAgeTierChange(complexityBandToLegacyTier(band));
+    }
+  };
+
+  useEffect(() => {
+    setTreeStep(1);
+  }, [station?.id]);
+
+  useEffect(() => {
+    if (!station || !onTreePositionChange) return;
+    const branchLabel =
+      treeStep === 1
+        ? language === 'ar'
+          ? 'خلاصة بصرية'
+          : language === 'en'
+            ? 'Visual Core'
+            : 'תמצית חזותית'
+        : treeStep === 2
+          ? language === 'ar'
+            ? 'الخط الزمني والسياق'
+            : language === 'en'
+              ? 'Timeline & Context'
+              : 'ציר זמן והקשר'
+          : language === 'ar'
+            ? 'مهمة مركّزة'
+            : language === 'en'
+              ? 'Focused Mission'
+              : 'משימה ממוקדת';
+    onTreePositionChange({
+      spaceLabel: station.title[language],
+      branchLabel,
+      stepIndex: treeStep,
+      totalSteps: 3,
+      updatedAt: Date.now(),
+    });
+  }, [station, treeStep, language, onTreePositionChange]);
 
   useEffect(() => {
     setSelectedOptionId(null);
@@ -198,30 +258,23 @@ export const StationModal: React.FC<StationModalProps> = ({
               >
                 {station.order} / 4 · {TOKEN_LABELS[station.unityToken][language]}
               </span>
-              {onAgeTierChange && (
+              {(onAgeTierChange || onComplexityBandChange) && (
                 <div className="inline-flex items-center rounded-lg border border-stone-300 bg-stone-100 p-0.5 text-[11px]">
-                  <button
-                    type="button"
-                    onClick={() => onAgeTierChange('junior')}
-                    className={`rounded-md px-2 py-0.5 font-semibold transition cursor-pointer ${
-                      ageTier === 'junior'
-                        ? 'bg-stone-900 text-white'
-                        : 'text-stone-600 hover:text-stone-900'
-                    }`}
-                  >
-                    {UI_TRANSLATIONS.juniorMode[language]}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onAgeTierChange('explorer')}
-                    className={`rounded-md px-2 py-0.5 font-semibold transition cursor-pointer ${
-                      ageTier === 'explorer'
-                        ? 'bg-stone-900 text-white'
-                        : 'text-stone-600 hover:text-stone-900'
-                    }`}
-                  >
-                    {UI_TRANSLATIONS.explorerMode[language]}
-                  </button>
+                  {COMPLEXITY_BANDS.map((band) => (
+                    <button
+                      key={band}
+                      type="button"
+                      onClick={() => handleSelectBand(band)}
+                      aria-pressed={activeBand === band}
+                      className={`rounded-md px-2 py-0.5 font-semibold transition cursor-pointer whitespace-nowrap ${
+                        activeBand === band
+                          ? 'bg-stone-900 text-white'
+                          : 'text-stone-600 hover:text-stone-900'
+                      }`}
+                    >
+                      {COMPLEXITY_BAND_SHORT_LABELS[band][language]}
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
@@ -242,83 +295,173 @@ export const StationModal: React.FC<StationModalProps> = ({
           </div>
         </div>
 
-        {/* Hebrew 7–11 Reading Support Bar (Niqqud + Read-Aloud + 3 Speeds Turtle↔Rabbit) */}
+        {/* Visual Mission Position Stepper (Free jumping, self-paced) */}
+        <MissionPositionIndicator
+          theme="light"
+          language={language}
+          spaceLabel={station.title[language]}
+          branchLabel={
+            treeStep === 1
+              ? language === 'ar'
+                ? 'خلاصة بصرية'
+                : language === 'en'
+                  ? 'Visual Core'
+                  : 'תמצית חזותית'
+              : treeStep === 2
+                ? language === 'ar'
+                  ? 'الخط الزمني والسياق'
+                  : language === 'en'
+                    ? 'Timeline & Context'
+                    : 'ציר זמן והקשר'
+                : language === 'ar'
+                  ? 'مهمة مركّزة'
+                  : language === 'en'
+                    ? 'Focused Mission'
+                    : 'משימה ממוקדת'
+          }
+          currentStep={treeStep}
+          totalSteps={3}
+          completedCount={completedSubCount}
+          totalCount={Math.max(subStations.length, 3)}
+          onJumpToStep={setTreeStep}
+          className="mt-4"
+        />
+
+        {/* Hebrew 7–11 / Under 9 Reading Support Bar (Niqqud + Read-Aloud + 3 Speeds Turtle↔Rabbit) */}
         <HebrewJuniorReadingBar
           variant="inline"
           theme="light"
           narrationId={`station_${station.id}_${ageTier}`}
           narrationText={stationNarration}
-          className="mt-4"
+          className="mt-3"
         />
 
-        <p className="mt-4 leading-relaxed text-stone-800">
-          {fmt(station.narrative[language])}
-        </p>
-
-        <blockquote
-          className="mt-4 rounded-xl border p-3.5 text-sm font-medium italic text-stone-900"
-          style={{
-            borderColor: `${station.accentColorHex}55`,
-            backgroundColor: `${station.accentColorHex}14`,
-          }}
-        >
-          „{fmt(station.unityQuote[language])}“
-        </blockquote>
-
-        {/* Companion, Hospitality Table & Music Cue Cards */}
-        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          <div className="rounded-xl border border-stone-200 bg-white p-3 space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-bold text-stone-800">
-                {MODAL_LABELS.companionLabel[language]}
-              </span>
-              {onPlayMusicCue && (
-                <button
-                  type="button"
-                  onClick={() => onPlayMusicCue(station.tradition)}
-                  className="inline-flex items-center gap-1 rounded-lg bg-stone-900 px-2 py-1 text-[11px] font-semibold text-amber-200 hover:bg-stone-800 cursor-pointer"
-                  title={station.musicCueLabel[language]}
-                >
-                  <Music2 className="w-3 h-3" aria-hidden="true" />
-                  <span>{MODAL_LABELS.musicCueButton[language]}</span>
-                </button>
-              )}
+        {/* 3-Stage Structured Card Tree (Visual Core -> Timeline/Context -> Focused Mission) */}
+        <StructuredCardTree
+          theme="light"
+          language={language}
+          complexityBand={activeBand}
+          accentColorHex={station.accentColorHex}
+          activeStep={treeStep}
+          onActiveStepChange={setTreeStep}
+          initialOpenStep={1}
+          visibilityBadgeKind={isDruzeStation ? 'ethical_boundary' : 'public'}
+          coreSummary={
+            <div className="space-y-2">
+              <p className="leading-relaxed text-stone-800">{fmt(station.narrative[language])}</p>
+              <blockquote
+                className="rounded-lg border px-3 py-2 text-xs font-medium italic text-stone-900"
+                style={{
+                  borderColor: `${station.accentColorHex}55`,
+                  backgroundColor: `${station.accentColorHex}14`,
+                }}
+              >
+                „{fmt(station.unityQuote[language])}“
+              </blockquote>
             </div>
-            <p className="font-semibold text-stone-900">{fmt(station.companionRole[language])}</p>
-            <p className="text-stone-600">{fmt(station.companionAttire[language])}</p>
-            <p className="text-[11px] text-stone-500">{fmt(station.musicCueLabel[language])}</p>
-          </div>
+          }
+          contextBody={
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div className="rounded-xl border border-stone-200 bg-stone-50 p-3 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-stone-800">
+                      {MODAL_LABELS.companionLabel[language]}
+                    </span>
+                    {onPlayMusicCue && (
+                      <button
+                        type="button"
+                        onClick={() => onPlayMusicCue(station.tradition)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-stone-900 px-2 py-1 text-[11px] font-semibold text-amber-200 hover:bg-stone-800 cursor-pointer"
+                        title={station.musicCueLabel[language]}
+                      >
+                        <Music2 className="w-3 h-3" aria-hidden="true" />
+                        <span>{MODAL_LABELS.musicCueButton[language]}</span>
+                      </button>
+                    )}
+                  </div>
+                  <p className="font-semibold text-stone-900">
+                    {fmt(station.companionRole[language])}
+                  </p>
+                  <p className="text-stone-600">{fmt(station.companionAttire[language])}</p>
+                  <p className="text-[11px] text-stone-500">
+                    {fmt(station.musicCueLabel[language])}
+                  </p>
+                </div>
 
-          <div className="rounded-xl border border-stone-200 bg-white p-3 space-y-1.5">
-            <p className="font-bold text-stone-800 flex items-center gap-1.5">
-              <Utensils className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />
-              <span>{fmt(MODAL_LABELS.hospitalityLabel[language])}</span>
-            </p>
-            <p className="text-stone-700 leading-relaxed">{fmt(station.hospitalityFood[language])}</p>
-          </div>
-        </div>
+                <div className="rounded-xl border border-stone-200 bg-stone-50 p-3 space-y-1.5">
+                  <p className="font-bold text-stone-800 flex items-center gap-1.5">
+                    <Utensils className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />
+                    <span>{fmt(MODAL_LABELS.hospitalityLabel[language])}</span>
+                  </p>
+                  <p className="text-stone-700 leading-relaxed">
+                    {fmt(station.hospitalityFood[language])}
+                  </p>
+                </div>
+              </div>
 
-        {/* Ethical Boundary & Red-Line Safeguard */}
-        <div
-          className={`mt-3 rounded-xl border p-3 text-xs flex items-start gap-2 leading-relaxed ${
-            isDruzeStation
-              ? 'border-emerald-600/45 bg-emerald-50 text-emerald-950'
-              : 'border-amber-500/35 bg-amber-50/70 text-stone-800'
-          }`}
-        >
-          <ShieldAlert
-            className={`w-4 h-4 shrink-0 mt-0.5 ${
-              isDruzeStation ? 'text-emerald-700' : 'text-amber-700'
-            }`}
-            aria-hidden="true"
-          />
-          <div>
-            <p className="font-bold">
-              {MODAL_LABELS.ethicalBoundaryLabel[language]}: {station.ethicalBoundary[language]}
+              <div
+                className={`rounded-xl border p-3 text-xs flex items-start gap-2 leading-relaxed ${
+                  isDruzeStation
+                    ? 'border-emerald-600/45 bg-emerald-50 text-emerald-950'
+                    : 'border-amber-500/35 bg-amber-50/70 text-stone-800'
+                }`}
+              >
+                <ShieldAlert
+                  className={`w-4 h-4 shrink-0 mt-0.5 ${
+                    isDruzeStation ? 'text-emerald-700' : 'text-amber-700'
+                  }`}
+                  aria-hidden="true"
+                />
+                <div>
+                  <p className="font-bold">
+                    {MODAL_LABELS.ethicalBoundaryLabel[language]}:{' '}
+                    {station.ethicalBoundary[language]}
+                  </p>
+                  <p className="mt-0.5">{station.redLineRule[language]}</p>
+                </div>
+              </div>
+            </>
+          }
+          somaticCue={resolveTieredContent(
+            {
+              under_9:
+                language === 'ar'
+                  ? 'خذ نفساً عميقاً ببطء وضع يدك على قلبك قبل الإجابة.'
+                  : language === 'en'
+                    ? 'Take one slow breath and place a hand on your heart before answering.'
+                    : 'קְחוּ נְשִׁימָה אַחַת אִטִּית וְשִׂימוּ יָד עַל הַלֵּב לִפְנֵי הַבְּחִירָה.',
+              '9_14':
+                language === 'ar'
+                  ? 'توقف لثانيتين، وتخيّل أنك تصغي لضيفة أو ضيف في هذا الموقع.'
+                  : language === 'en'
+                    ? 'Pause for two seconds and imagine listening to a host at this site.'
+                    : 'עצרו לשתי שניות ודמיינו שאתם מקשיבים למארח/ת במקום הזה.',
+              '14_plus':
+                language === 'ar'
+                  ? 'تأمّل الحد الأخلاقي للمكان قبل صياغة موقفك الشخصي.'
+                  : language === 'en'
+                    ? 'Notice where public dialogue ends and private faith boundaries begin.'
+                    : 'בחנו איפה עובר הגבול בין שיח ציבורי משותף לבין קדושה פנימית של הקהילה.',
+            },
+            activeBand,
+          )}
+          missionBody={
+            <p className="text-xs leading-relaxed text-stone-700">
+              {fmt(
+                resolveTieredContent(
+                  {
+                    under_9: challenge.hint[language],
+                    '9_14': challenge.prompt[language],
+                    '14_plus': `${challenge.prompt[language]} — ${challenge.reflectionQuestion[language]}`,
+                  },
+                  activeBand,
+                ),
+              )}
             </p>
-            <p className="mt-0.5">{station.redLineRule[language]}</p>
-          </div>
-        </div>
+          }
+          className="mt-4"
+        />
 
         {/* 3 Value Sub-Stations (Origin, Symbol, Unity) */}
         {subStations.length > 0 && activeSubStation && activeSubChallenge && (

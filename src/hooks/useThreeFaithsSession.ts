@@ -4,9 +4,12 @@ import {
   applySubStationCompletion,
   applySymbolMissionCompletion,
   applyVirtueCompletion,
+  complexityBandToLegacyTier,
   createInitialTelemetry,
   createInitialThreeFaithsState,
   migrateSessionState,
+  normalizeComplexityBand,
+  shouldDefaultNiqqud,
 } from '../game/progression';
 import { prophetVoice } from '../audio/prophetVoice';
 import {
@@ -15,8 +18,10 @@ import {
 } from '../i18n/translations';
 import type {
   AgeTier,
+  ComplexityBand,
   GameSessionState,
   LanguageCode,
+  LastTreePosition,
   SessionPhase,
   SpeechSpeed,
   StationId,
@@ -79,9 +84,14 @@ export function useThreeFaithsSession() {
   }, []);
 
   const setAgeTier = useCallback((ageTier: AgeTier) => {
+    const complexityBand = normalizeComplexityBand(ageTier);
     setSession((prev) => ({
       ...prev,
       ageTier,
+      complexityBand,
+      niqqudEnabled: shouldDefaultNiqqud(complexityBand, prev.language)
+        ? true
+        : prev.niqqudEnabled,
       telemetry: {
         ...prev.telemetry,
         ageTierCounts: {
@@ -90,6 +100,40 @@ export function useThreeFaithsSession() {
         },
       },
     }));
+  }, []);
+
+  const setComplexityBand = useCallback((complexityBand: ComplexityBand) => {
+    const legacyTier = complexityBandToLegacyTier(complexityBand);
+    setSession((prev) => ({
+      ...prev,
+      complexityBand,
+      ageTier: legacyTier,
+      niqqudEnabled: shouldDefaultNiqqud(complexityBand, prev.language)
+        ? true
+        : prev.niqqudEnabled,
+      telemetry: {
+        ...prev.telemetry,
+        ageTierCounts: {
+          ...prev.telemetry.ageTierCounts,
+          [legacyTier]: (prev.telemetry.ageTierCounts[legacyTier] ?? 0) + 1,
+        },
+      },
+    }));
+  }, []);
+
+  const setLastTreePosition = useCallback((pos: LastTreePosition | null) => {
+    setSession((prev) => {
+      if (
+        prev.lastTreePosition &&
+        pos &&
+        prev.lastTreePosition.spaceLabel === pos.spaceLabel &&
+        prev.lastTreePosition.branchLabel === pos.branchLabel &&
+        prev.lastTreePosition.stepIndex === pos.stepIndex
+      ) {
+        return prev;
+      }
+      return { ...prev, lastTreePosition: pos };
+    });
   }, []);
 
   const setPhase = useCallback((phase: SessionPhase) => {
@@ -263,16 +307,24 @@ export function useThreeFaithsSession() {
     [session.language],
   );
 
+  const complexityBand: ComplexityBand = normalizeComplexityBand(
+    session.complexityBand ?? session.ageTier,
+  );
+
   return {
     session,
     language: session.language,
     direction,
     ageTier: session.ageTier,
+    complexityBand,
+    lastTreePosition: session.lastTreePosition ?? null,
     stations: THREE_FAITHS_STATIONS,
     progressRatio,
     integrationGateUnlocked: session.integrationGateUnlocked,
     setLanguage,
     setAgeTier,
+    setComplexityBand,
+    setLastTreePosition,
     setPhase,
     completeStation,
     completeVirtue,

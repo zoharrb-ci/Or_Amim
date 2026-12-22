@@ -10,7 +10,23 @@ import type {
   UnityTokenId,
   VirtueId,
 } from '../types';
+import {
+  complexityBandToLegacyTier,
+  normalizeComplexityBand,
+  shouldDefaultNiqqud,
+} from './complexity';
 import { evaluateRespectCheck } from './respectCheck';
+
+export {
+  COMPLEXITY_BANDS,
+  COMPLEXITY_BAND_FULL_LABELS,
+  COMPLEXITY_BAND_SHORT_LABELS,
+  complexityBandToLegacyTier,
+  normalizeComplexityBand,
+  resolveTieredContent,
+  shouldDefaultNiqqud,
+  type TieredContentMap,
+} from './complexity';
 
 export type GuidedTargetKind = 'station' | 'gate' | 'celebration';
 
@@ -68,9 +84,12 @@ export function createInitialThreeFaithsState(
   language: LanguageCode = 'he',
   ageTier: AgeTier = 'explorer',
 ): GameSessionState {
+  const complexityBand = normalizeComplexityBand(ageTier);
   return {
     language,
     ageTier,
+    complexityBand,
+    lastTreePosition: null,
     phase: 'WELCOME',
     completedStations: [],
     completedVirtues: [],
@@ -86,7 +105,7 @@ export function createInitialThreeFaithsState(
     closingListeningSentence: '',
     anonymousClassShare: false,
     reducedMotion: false,
-    niqqudEnabled: false,
+    niqqudEnabled: shouldDefaultNiqqud(complexityBand, language),
     speechSpeed: 'normal',
     telemetry: createInitialTelemetry(language, ageTier),
   };
@@ -102,7 +121,13 @@ export function migrateSessionState(
     raw?.language === 'he' || raw?.language === 'ar' || raw?.language === 'en'
       ? raw.language
       : 'he';
-  const ageTier: AgeTier = raw?.ageTier === 'junior' ? 'junior' : 'explorer';
+  const complexityBand = normalizeComplexityBand(raw?.complexityBand ?? raw?.ageTier);
+  const ageTier: AgeTier =
+    raw?.complexityBand !== undefined
+      ? complexityBandToLegacyTier(complexityBand)
+      : raw?.ageTier === 'junior'
+        ? 'junior'
+        : 'explorer';
   const fallback = createInitialThreeFaithsState(language, ageTier);
   if (!raw || typeof raw !== 'object') return fallback;
 
@@ -173,10 +198,29 @@ export function migrateSessionState(
   const baseTelemetry = createInitialTelemetry(language, ageTier);
   const savedTel = raw.telemetry;
 
+  const lastTreePosition =
+    raw.lastTreePosition &&
+    typeof raw.lastTreePosition === 'object' &&
+    typeof raw.lastTreePosition.spaceLabel === 'string' &&
+    typeof raw.lastTreePosition.branchLabel === 'string' &&
+    (raw.lastTreePosition.stepIndex === 1 ||
+      raw.lastTreePosition.stepIndex === 2 ||
+      raw.lastTreePosition.stepIndex === 3)
+      ? {
+          spaceLabel: raw.lastTreePosition.spaceLabel,
+          branchLabel: raw.lastTreePosition.branchLabel,
+          stepIndex: raw.lastTreePosition.stepIndex,
+          totalSteps: 3 as const,
+          updatedAt: Number(raw.lastTreePosition.updatedAt ?? Date.now()),
+        }
+      : null;
+
   return {
     ...fallback,
     language,
     ageTier,
+    complexityBand,
+    lastTreePosition,
     phase: raw.phase ?? 'WELCOME',
     completedStations,
     completedVirtues,
@@ -194,7 +238,10 @@ export function migrateSessionState(
       typeof raw.closingListeningSentence === 'string' ? raw.closingListeningSentence : '',
     anonymousClassShare: Boolean(raw.anonymousClassShare),
     reducedMotion: Boolean(raw.reducedMotion),
-    niqqudEnabled: Boolean(raw.niqqudEnabled),
+    niqqudEnabled:
+      raw.niqqudEnabled !== undefined
+        ? Boolean(raw.niqqudEnabled)
+        : shouldDefaultNiqqud(complexityBand, language),
     speechSpeed: (raw.speechSpeed === 'slow' || raw.speechSpeed === 'fast'
       ? raw.speechSpeed
       : 'normal') as SpeechSpeed,

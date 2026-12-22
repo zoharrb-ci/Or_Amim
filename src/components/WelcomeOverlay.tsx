@@ -9,7 +9,13 @@ import {
   UI_TRANSLATIONS,
   WELCOME_CARDS_I18N,
 } from '../i18n/translations';
-import type { AgeTier, Gender, LanguageCode } from '../types';
+import {
+  COMPLEXITY_BANDS,
+  COMPLEXITY_BAND_SHORT_LABELS,
+  complexityBandToLegacyTier,
+  normalizeComplexityBand,
+} from '../game/complexity';
+import type { AgeTier, ComplexityBand, Gender, LanguageCode } from '../types';
 import { useReadingSupport } from '../hooks/ReadingSupportContext';
 import { HebrewJuniorReadingBar } from './HebrewJuniorReadingBar';
 import { HelpGuidanceButton } from './HelpGuidanceButton';
@@ -17,10 +23,12 @@ import { HelpGuidanceButton } from './HelpGuidanceButton';
 interface WelcomeOverlayProps {
   language: LanguageCode;
   ageTier: AgeTier;
+  complexityBand?: ComplexityBand;
   gender: Gender;
   isReturning?: boolean;
   onLanguageChange: (lang: LanguageCode) => void;
   onAgeTierChange: (tier: AgeTier) => void;
+  onComplexityBandChange?: (band: ComplexityBand) => void;
   onGenderChange: (g: Gender) => void;
   onOpenGuide: (tab?: GuideTab) => void;
   onOpenHall?: () => void;
@@ -36,10 +44,12 @@ const PAGER_COPY = {
 export function WelcomeOverlay({
   language,
   ageTier,
+  complexityBand: complexityBandProp,
   gender,
   isReturning = false,
   onLanguageChange,
   onAgeTierChange,
+  onComplexityBandChange,
   onGenderChange,
   onOpenGuide,
   onOpenHall,
@@ -48,6 +58,14 @@ export function WelcomeOverlay({
 }: WelcomeOverlayProps) {
   const [cardIdx, setCardIdx] = useState(0);
   const { formatHebrew } = useReadingSupport();
+  const activeBand = complexityBandProp ?? normalizeComplexityBand(ageTier);
+  const handleSelectBand = (band: ComplexityBand) => {
+    if (onComplexityBandChange) {
+      onComplexityBandChange(band);
+    } else {
+      onAgeTierChange(complexityBandToLegacyTier(band));
+    }
+  };
   const dir = LANGUAGE_DIRECTION[language];
   const card = WELCOME_CARDS_I18N[cardIdx];
   const isFirst = cardIdx === 0;
@@ -148,31 +166,22 @@ export function WelcomeOverlay({
             <span className="block text-[11px] font-semibold text-stone-400">
               {UI_TRANSLATIONS.ageTierLabel[language]}
             </span>
-            <div className="grid grid-cols-2 gap-1">
-              <button
-                type="button"
-                onClick={() => onAgeTierChange('junior')}
-                aria-pressed={ageTier === 'junior'}
-                className={`rounded-xl py-1.5 px-2 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                  ageTier === 'junior'
-                    ? 'bg-sky-400 text-slate-950'
-                    : 'bg-slate-950/60 text-stone-300 hover:text-white'
-                }`}
-              >
-                {UI_TRANSLATIONS.juniorMode[language]}
-              </button>
-              <button
-                type="button"
-                onClick={() => onAgeTierChange('explorer')}
-                aria-pressed={ageTier === 'explorer'}
-                className={`rounded-xl py-1.5 px-2 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                  ageTier === 'explorer'
-                    ? 'bg-sky-400 text-slate-950'
-                    : 'bg-slate-950/60 text-stone-300 hover:text-white'
-                }`}
-              >
-                {UI_TRANSLATIONS.explorerMode[language]}
-              </button>
+            <div className="grid grid-cols-3 gap-1">
+              {COMPLEXITY_BANDS.map((band) => (
+                <button
+                  key={band}
+                  type="button"
+                  onClick={() => handleSelectBand(band)}
+                  aria-pressed={activeBand === band}
+                  className={`rounded-xl py-1.5 px-1.5 text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                    activeBand === band
+                      ? 'bg-sky-400 text-slate-950'
+                      : 'bg-slate-950/60 text-stone-300 hover:text-white'
+                  }`}
+                >
+                  {COMPLEXITY_BAND_SHORT_LABELS[band][language]}
+                </button>
+              ))}
             </div>
           </div>
         </div>

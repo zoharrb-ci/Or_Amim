@@ -1,6 +1,17 @@
 export type LanguageCode = 'he' | 'ar' | 'en';
 export type TextDirection = 'rtl' | 'ltr';
 export type AgeTier = 'junior' | 'explorer';
+export type ComplexityBand = 'under_9' | '9_14' | '14_plus';
+export type AnyAgeTier = AgeTier | ComplexityBand;
+
+export interface LastTreePosition {
+  spaceLabel: string;
+  branchLabel: string;
+  stepIndex: 1 | 2 | 3;
+  totalSteps: 3;
+  updatedAt: number;
+}
+
 export type SpeechSpeed = 'slow' | 'normal' | 'fast';
 export type TraditionId = 'judaism' | 'islam' | 'christianity' | 'druze';
 export type CommunityId =
@@ -231,6 +242,8 @@ export interface AnonymousTelemetryState {
 export interface GameSessionState {
   language: LanguageCode;
   ageTier: AgeTier;
+  complexityBand?: ComplexityBand;
+  lastTreePosition?: LastTreePosition | null;
   phase: SessionPhase;
   completedStations: StationId[];
   completedVirtues: VirtueId[];

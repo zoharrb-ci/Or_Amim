@@ -4,6 +4,10 @@ import {
 } from '../data/communitiesAndCharacters';
 import { COMMUNITY_SYMBOL_MISSIONS } from '../data/newContent';
 import {
+  COMPLEXITY_BAND_FULL_LABELS,
+  normalizeComplexityBand,
+} from '../game/complexity';
+import {
   LANGUAGE_DIRECTION,
   UI_TRANSLATIONS,
 } from '../i18n/translations';
@@ -111,6 +115,23 @@ export function PrintableJournal({
           {UI_TRANSLATIONS.keysCollected[language]}: {collectedTokens.length}/4 ·{' '}
           {completedStations.length}/4 · {completedVirtues.length}/4 ·{' '}
           {symbolDoneCount}/{COMMUNITY_SYMBOL_MISSIONS.length}
+        </p>
+        <p className="text-[11px] text-slate-700 mt-1">
+          <strong>
+            {language === 'ar'
+              ? 'مستوى التعقيد:'
+              : language === 'en'
+                ? 'Level:'
+                : 'רמת מורכבות:'}
+          </strong>{' '}
+          {COMPLEXITY_BAND_FULL_LABELS[normalizeComplexityBand(session.complexityBand ?? ageTier)][language]}
+          {session.lastTreePosition && (
+            <>
+              {' · '}
+              {session.lastTreePosition.spaceLabel} › {session.lastTreePosition.branchLabel} (
+              {session.lastTreePosition.stepIndex}/{session.lastTreePosition.totalSteps})
+            </>
+          )}
         </p>
         {anonymousClassShare && (
           <p className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-300 rounded px-2 py-1 mt-2 inline-block">

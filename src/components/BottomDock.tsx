@@ -23,12 +23,22 @@ import {
   LIGHTING_LABELS_I18N,
   UI_TRANSLATIONS,
 } from '../i18n/translations';
-import type { AgeTier, CameraMode, LanguageCode, LightingMode } from '../types';
+import type {
+  AgeTier,
+  CameraMode,
+  LanguageCode,
+  LastTreePosition,
+  LightingMode,
+} from '../types';
+import { MissionPositionIndicator } from './MissionPositionIndicator';
 import { ShofarIcon } from './ShofarIcon';
 
 interface BottomDockProps {
   language: LanguageCode;
   ageTier?: AgeTier;
+  lastTreePosition?: LastTreePosition | null;
+  completedStationsCount?: number;
+  totalStationsCount?: number;
   collapsed: boolean;
   onToggleCollapsed: () => void;
   cameraMode: CameraMode;
@@ -73,6 +83,9 @@ function ShofarMuteGlyph({ muted }: { muted: boolean }) {
 export function BottomDock({
   language,
   ageTier = 'explorer',
+  lastTreePosition = null,
+  completedStationsCount,
+  totalStationsCount,
   collapsed,
   onToggleCollapsed,
   cameraMode,
@@ -181,6 +194,18 @@ export function BottomDock({
         }`}
       >
         <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto subtle-scroll">
+          {lastTreePosition && (
+            <MissionPositionIndicator
+              variant="pill"
+              language={language}
+              spaceLabel={lastTreePosition.spaceLabel}
+              branchLabel={lastTreePosition.branchLabel}
+              currentStep={lastTreePosition.stepIndex}
+              totalSteps={lastTreePosition.totalSteps}
+              completedCount={completedStationsCount}
+              totalCount={totalStationsCount}
+            />
+          )}
           {!isJunior && (
             <>
               <button

@@ -6,16 +6,27 @@ import {
   TOKEN_LABELS,
   UI_TRANSLATIONS,
 } from '../i18n/translations';
+import {
+  COMPLEXITY_BAND_SHORT_LABELS,
+  normalizeComplexityBand,
+} from '../game/complexity';
 import type {
+  AgeTier,
+  ComplexityBand,
   LanguageCode,
+  LastTreePosition,
   StationId,
   ThreeFaithsStation,
   UnityTokenId,
   VirtueId,
 } from '../types';
+import { MissionPositionIndicator } from './MissionPositionIndicator';
 
 interface RiddlesMapModalProps {
   language: LanguageCode;
+  ageTier?: AgeTier;
+  complexityBand?: ComplexityBand;
+  lastTreePosition?: LastTreePosition | null;
   completedStations: StationId[];
   completedVirtues?: VirtueId[];
   collectedTokens: UnityTokenId[];
@@ -57,6 +68,9 @@ const MAP_COPY = {
 
 export function RiddlesMapModal({
   language,
+  ageTier = 'explorer',
+  complexityBand: complexityBandProp,
+  lastTreePosition = null,
   completedStations,
   completedVirtues = [],
   collectedTokens,
@@ -69,6 +83,7 @@ export function RiddlesMapModal({
   onClose,
 }: RiddlesMapModalProps) {
   const dir = LANGUAGE_DIRECTION[language];
+  const activeBand = complexityBandProp ?? normalizeComplexityBand(ageTier);
   const templeStation = THREE_FAITHS_STATIONS[0];
   const domeStation = THREE_FAITHS_STATIONS[1];
   const churchStation = THREE_FAITHS_STATIONS[2];
@@ -123,6 +138,7 @@ export function RiddlesMapModal({
           <div>
             <p className="text-xs text-cyan-300 tabular-nums">
               {UI_TRANSLATIONS.keysCollected[language]}: {collectedTokens.length}/4 ·{' '}
+              {COMPLEXITY_BAND_SHORT_LABELS[activeBand][language]} ·{' '}
               {integrationGateUnlocked
                 ? UI_TRANSLATIONS.gateReady[language]
                 : UI_TRANSLATIONS.lockedGateHint[language]}
@@ -130,6 +146,19 @@ export function RiddlesMapModal({
             <h2 className="font-display text-2xl font-bold text-[#f8f3e8]">
               {UI_TRANSLATIONS.mapTitle[language]}
             </h2>
+            {lastTreePosition && (
+              <div className="mt-2">
+                <MissionPositionIndicator
+                  language={language}
+                  spaceLabel={lastTreePosition.spaceLabel}
+                  branchLabel={lastTreePosition.branchLabel}
+                  currentStep={lastTreePosition.stepIndex}
+                  totalSteps={lastTreePosition.totalSteps}
+                  completedCount={completedStations.length}
+                  totalCount={4}
+                />
+              </div>
+            )}
           </div>
           <div className="flex items-center gap-2 shrink-0">
             {onOpenHallOfCommunities && (

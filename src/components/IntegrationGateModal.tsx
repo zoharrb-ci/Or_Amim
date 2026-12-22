@@ -13,6 +13,7 @@ import type {
   UnityTokenId,
 } from '../types';
 import { HelpGuidanceButton } from './HelpGuidanceButton';
+import { MissionPositionIndicator } from './MissionPositionIndicator';
 
 interface IntegrationGateModalProps {
   isOpen: boolean;
@@ -233,6 +234,42 @@ export const IntegrationGateModal: React.FC<IntegrationGateModalProps> = ({
             </button>
           </div>
         </div>
+
+        <MissionPositionIndicator
+          theme="light"
+          language={language}
+          spaceLabel={
+            language === 'ar'
+              ? 'بوابة الوحدة'
+              : language === 'en'
+                ? 'Unity Gate'
+                : 'שער האחדות'
+          }
+          branchLabel={
+            canPrintCertificate
+              ? language === 'ar'
+                ? 'الشهادة جاهزة'
+                : language === 'en'
+                  ? 'Certificate Ready'
+                  : 'תעודה מוכנה'
+              : quizPassed
+                ? language === 'ar'
+                  ? 'دائرة الختام'
+                  : language === 'en'
+                    ? 'Closing Circle'
+                    : 'סבב סגירה'
+                : language === 'ar'
+                  ? 'فحص الاحترام'
+                  : language === 'en'
+                    ? 'Respect Check'
+                    : 'בקרת כבוד'
+          }
+          currentStep={canPrintCertificate ? 3 : quizPassed ? 2 : 1}
+          totalSteps={3}
+          completedCount={completedStations.length}
+          totalCount={4}
+          className="mt-4 print:hidden"
+        />
 
         {/* Trilingual Certificate Header visible on print */}
         <div className="hidden print:block text-center border-b border-amber-400/70 pb-4 mb-4">

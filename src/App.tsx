@@ -133,10 +133,14 @@ function InnerApp() {
     language,
     direction,
     ageTier,
+    complexityBand,
+    lastTreePosition,
     stations,
     integrationGateUnlocked,
     setLanguage,
     setAgeTier,
+    setComplexityBand,
+    setLastTreePosition,
     setPhase,
     completeStation,
     completeVirtue,
@@ -905,6 +909,7 @@ function InnerApp() {
     <ReadingSupportProvider
       language={language}
       ageTier={ageTier}
+      complexityBand={complexityBand}
       niqqudEnabled={session.niqqudEnabled}
       speechSpeed={session.speechSpeed}
       setNiqqudEnabled={setNiqqudEnabled}
@@ -999,10 +1004,12 @@ function InnerApp() {
         <WelcomeOverlay
           language={language}
           ageTier={ageTier}
+          complexityBand={complexityBand}
           gender={gender}
           isReturning={hasEnteredWorld}
           onLanguageChange={setLanguage}
           onAgeTierChange={setAgeTier}
+          onComplexityBandChange={setComplexityBand}
           onGenderChange={handleGenderChange}
           onOpenGuide={handleOpenGuide}
           onOpenHall={() => {
@@ -1028,6 +1035,7 @@ function InnerApp() {
           <TopBar
             language={language}
             ageTier={ageTier}
+            complexityBand={complexityBand}
             completedStations={session.completedStations}
             collectedTokens={session.collectedTokens}
             integrationGateUnlocked={canOpenIntegrationGate}
@@ -1035,6 +1043,7 @@ function InnerApp() {
             onCycleCamera={handleCycleCamera}
             onLanguageChange={setLanguage}
             onAgeTierChange={setAgeTier}
+            onComplexityBandChange={setComplexityBand}
             onOpenGate={tryOpenGate}
             onOpenGuide={() => handleOpenGuide('student')}
             onReturnToStart={handleReturnToFramingStory}
@@ -1157,6 +1166,9 @@ function InnerApp() {
           <BottomDock
             language={language}
             ageTier={ageTier}
+            lastTreePosition={lastTreePosition}
+            completedStationsCount={session.completedStations.length}
+            totalStationsCount={stations.length}
             collapsed={dockCollapsed}
             onToggleCollapsed={() => setDockCollapsed((c) => !c)}
             cameraMode={cameraMode}
@@ -1210,10 +1222,13 @@ function InnerApp() {
           station={activeStation}
           language={language}
           ageTier={ageTier}
+          complexityBand={complexityBand}
           isCompleted={session.completedStations.includes(activeStation.id)}
           completedSubStations={session.completedSubStations}
           onCompleteSubStation={completeSubStation}
           onAgeTierChange={setAgeTier}
+          onComplexityBandChange={setComplexityBand}
+          onTreePositionChange={setLastTreePosition}
           onPlayMusicCue={handlePlayMusicCue}
           onRecordDwell={recordStationDwell}
           onRespectEvent={recordRespectEvent}
@@ -1252,11 +1267,13 @@ function InnerApp() {
         <HallOfCommunitiesModal
           language={language}
           ageTier={ageTier}
+          complexityBand={complexityBand}
           selectedTourIds={session.selectedTourIds}
           initialCommunityId={hallInitialCommunityId}
           initialMainView={hallInitialMainView}
           completedSymbolMissions={session.completedSymbolMissions}
           onCompleteSymbolMission={completeSymbolMission}
+          onTreePositionChange={setLastTreePosition}
           onToggleTour={toggleTourSelection}
           onPlayMusicCue={handlePlayMusicCue}
           onOpenCompendiumForCommunity={(communityId) => {
