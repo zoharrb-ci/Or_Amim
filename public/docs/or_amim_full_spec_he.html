@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>אור עמים — אפיון טכני מלא (מעודכן דצמבר 2026)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+Hebrew:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-dark: #0f1724;
+      --ink: #1e2430;
+      --muted: #525d70;
+      --accent: #d99b1e;
+      --accent-soft: #fdf6e6;
+      --border: #dfe4ec;
+      --surface: #f7f9fc;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; font-family: 'Noto Sans Hebrew', system-ui, sans-serif; color: var(--ink); background: #e8edf3; line-height: 1.55; }
+    .toolbar {
+      position: sticky; top: 0; z-index: 20;
+      background: #0f1724; color: #f4f1ea;
+      padding: 10px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .toolbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #fff;
+      padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none;
+    }
+    .btn-primary { background: #f5b027; color: #0f1724; border-color: #f5b027; }
+    .page {
+      width: 210mm; min-height: 297mm; margin: 18px auto; background: #fff;
+      box-shadow: 0 12px 36px rgba(15,23,36,0.14); position: relative;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .cover {
+      background: var(--bg-dark); color: #f8f5ee; padding: 48mm 22mm 24mm;
+      justify-content: flex-start;
+    }
+    .cover-kicker { color: #f5b027; font-size: 11.5px; font-weight: 700; margin-bottom: 14px; }
+    .cover h1 { font-size: 48px; font-weight: 800; margin: 0 0 18px; }
+    .cover-sub { font-size: 16.5px; color: #d3d9e3; max-width: 148mm; margin: 0 0 26px; line-height: 1.6; }
+    .cover-rule { width: 42mm; height: 4px; background: #f5b027; border-radius: 2px; margin-bottom: 24px; }
+    .cover-box {
+      border: 1px solid rgba(245,176,39,0.35); border-radius: 10px;
+      padding: 18px 22px; background: rgba(255,255,255,0.03); max-width: 162mm;
+      font-size: 13.5px; line-height: 1.9;
+    }
+    .cover-box strong { color: #f5b027; }
+    .cover-badge {
+      display: inline-block; margin-top: 26px; padding: 6px 12px; border-radius: 6px;
+      background: rgba(245,176,39,0.14); border: 1px solid rgba(245,176,39,0.4);
+      color: #f8d483; font-size: 11px; font-weight: 700;
+    }
+    .content-page { padding: 15mm 18mm 18mm; }
+    .running-head {
+      display: flex; justify-content: space-between; font-size: 10px; color: #6c778a;
+      border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-bottom: 16px;
+    }
+    .running-foot {
+      margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border);
+      text-align: center; font-size: 10px; color: #6c778a;
+    }
+    h2 {
+      font-size: 17px; font-weight: 800; color: #0f1724; margin: 16px 0 8px;
+      padding-bottom: 5px; border-bottom: 2px solid var(--accent);
+    }
+    h2:first-of-type { margin-top: 4px; }
+    h3 { font-size: 12.5px; font-weight: 700; color: #162133; margin: 10px 0 5px; }
+    p, li { font-size: 10.7px; color: var(--ink); margin: 0 0 5px; }
+    ul, ol { margin: 0 0 8px; padding-inline-start: 18px; }
+    ul ul { margin-top: 3px; }
+    code {
+      font-family: 'JetBrains Mono', monospace; font-size: 9px; direction: ltr; unicode-bidi: isolate;
+      background: #eef2f7; padding: 1px 4px; border-radius: 4px; color: #162844;
+    }
+    .ltr { direction: ltr; unicode-bidi: isolate; }
+    .callout {
+      background: var(--accent-soft); border-inline-start: 3px solid var(--accent);
+      padding: 8px 12px; border-radius: 6px; margin: 8px 0 10px; font-size: 10.3px;
+    }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 10px; }
+    .mini-card {
+      border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: var(--surface);
+      font-size: 9.8px; line-height: 1.5;
+    }
+    .mini-card strong { display: block; font-size: 10.6px; color: #0f1724; margin-bottom: 3px; }
+    .arch-box {
+      direction: ltr; text-align: left;
+      background: #0f1724; color: #e8eef7; border-radius: 8px; padding: 12px 14px;
+      font-family: 'JetBrains Mono', monospace; font-size: 8.6px; line-height: 1.5;
+      white-space: pre; overflow-x: auto; margin: 8px 0 12px;
+    }
+    table { width: 100%; border-collapse: collapse; margin: 8px 0 10px; font-size: 9.2px; }
+    th { background: #141e30; color: #fff; text-align: right; padding: 6px 8px; font-weight: 700; }
+    td { padding: 5.5px 8px; border-bottom: 1px solid var(--border); vertical-align: top; text-align: right; }
+    tr:nth-child(even) td { background: #f8fafc; }
+    .new-tag {
+      display: inline-block; font-size: 7.5px; font-weight: 800; color: #0f1724;
+      background: #f5b027; padding: 1px 4px; border-radius: 3px; margin-inline-start: 4px; vertical-align: middle;
+    }
+    @page { size: A4; margin: 0; }
+    @media print {
+      body { background: #fff; }
+      .toolbar { display: none !important; }
+      .page { margin: 0; box-shadow: none; page-break-after: always; }
+      .page:last-of-type { page-break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <span style="font-size:12px;font-weight:700;">אור עמים — אפיון טכני מלא (עברית · דצמבר 2026)</span>
+    <div class="toolbar-actions">
+      <a class="btn" href="./or_amim_full_spec_en.html">English (LTR)</a>
+      <button class="btn btn-primary" onclick="window.print()">הדפסה / שמירה כ־PDF</button>
+    </div>
+  </div>
+
+  <!-- PAGE 1: COVER -->
+  <section class="page cover">
+    <div class="cover-kicker">מסמך הקדמה, עולם המשחק ואפיון טכני מלא</div>
+    <h1>אור עמים</h1>
+    <p class="cover-sub">
+      סביבת למידה חווייתית, רב־תרבותית ורב־לשונית המשלבת חקר, עיצוב,
+      ניטור תנועה שומר־פרטיות וניהול תוכן בינלאומי
+    </p>
+    <div class="cover-rule"></div>
+    <div class="cover-box">
+      <div><strong>יוצרים:</strong> זוהר רבינוביץ ופז רוזן</div>
+      <div><strong>קורס:</strong> טכנולוגיות ובינה מלאכותית בהוראה, למידה והערכה</div>
+      <div><strong>תוכנית:</strong> תואר שני בטכנולוגיות למידה וחדשנות</div>
+      <div><strong>מוסד:</strong> המכללה האקדמית גורדון, חיפה, ישראל</div>
+      <div><strong>מאגר קוד:</strong> <code>https://github.com/zoharrb-ci/Or_Amim</code></div>
+    </div>
+    <span class="cover-badge">מהדורה מעודכנת · דצמבר 2026 · דירוג תלת־שכבתי · מיקוד קריאה · ניטור אנונימי · Back Office 2FA</span>
+  </section>
+
+  <!-- PAGE 2: WORLD, FLOW, 3-TIER COMPLEXITY & READING FOCUS -->
+  <section class="page content-page">
+    <div class="running-head">
+      <span>אור עמים · מסמך הקדמה ואפיון טכני מלא</span>
+      <span>זוהר רבינוביץ ופז רוזן · מכללת גורדון</span>
+    </div>
+
+    <h2>1. הקדמה: מהות המשחק והציר המרחבי</h2>
+    <p><strong>אור עמים</strong> הוא משחק למידה וחקר רב־תרבותי, רב־גילאי ורב־לשוני. המרחב התלת־ממדי בנוי סביב ציר מרכזי פתוח ושוויוני, שבו ארבעת האתרים המרכזיים פונים פנימה אל מרכז משותף.</p>
+    <ul>
+      <li><strong>היכל העדות (המרכז):</strong> מבנה כיפתי פתוח המארח מעגל שוויוני של <strong>7 קהילות</strong> (יהדות, אסלאם, נצרות, דרוזים, בדואים, צ׳רקסים ובהאים) סביב אבן־המרכז <em>„אריג האור”</em>. בהיכל משולבים <strong>21 משימות סמלים</strong> (3 לכל קהילה), גלילת הזמן ההיסטורית של <strong>10 קהילות וזרמים</strong> ו<strong>שער האחדות והסיום</strong>.</li>
+      <li><strong>ארבעת האתרים המרכזיים (סביב ההיכל):</strong>
+        <ul>
+          <li><strong>צפון — בית המקדש (הר המוריה):</strong> מפתח <em>„אבן האחדות”</em>.</li>
+          <li><strong>מערב — כיפת הסלע:</strong> מפתח <em>„כיפת האור”</em>.</li>
+          <li><strong>מזרח — כנסיית הקבר:</strong> מפתח <em>„נר התקווה”</em>.</li>
+          <li><strong>דרום — מקאם נבי שועייב:</strong> מפתח <em>„אבן הברית”</em> (תכנים ציבוריים ומכבדים בלבד; אכיפת <code>RespectCheck</code> ותגית גבול אתי).</li>
+          <li>לכל אתר <strong>3 תתי־תחנות</strong> (מקור, סמל, אחדות), שולחן אירוח, מנגינה מייצגת וכללי כבוד.</li>
+        </ul>
+      </li>
+      <li><strong>ארבע תחנות הסגולה:</strong> האטה ושקט פנימי, שונות, איזון ושלום — השלמת כל תחנה מדליקה טבעת אור קבועה בכיפת ההיכל.</li>
+      <li><strong>הדמויות במרחב:</strong> הנביא המדריך בגלימה הלבנה, <strong>10</strong> דמויות מקדש תלת־ממדיות ו־<strong>30</strong> דמויות מהעדות והקהילות (<strong>40 דמויות סה״כ</strong>). תגיות השם מופיעות רק בהתקרבות או במעבר עכבר.</li>
+    </ul>
+
+    <h2>2. זרימת המשחק, דירוג תלת־שכבתי ותמיכת קריאה</h2>
+    <ul>
+      <li><strong>רצף הכניסה:</strong> מסך כותרת עם שלושת הסמלים ובחירת שפה ← מסך סיפור קצר ובחירת שכבת מורכבות ודמות ← סיור פתיחה אווירי מעל המתחם ← כניסה חופשית למרחב.</li>
+    </ul>
+
+    <div class="grid-3">
+      <div class="mini-card">
+        <strong><code>under_9</code> · מתחת לגיל 9 <span class="new-tag">חדש</span></strong>
+        משפטים קצרים, ניקוד עברי פעיל כברירת מחדל, מיקוד בסמל אחד ובפעולה גופנית קצרה.
+      </div>
+      <div class="mini-card">
+        <strong><code>9_14</code> · גילאי 9–14 <span class="new-tag">חדש</span></strong>
+        הקשר היסטורי־תרבותי מדורג, שאלת בחירה או גשר בין קהילות.
+      </div>
+      <div class="mini-card">
+        <strong><code>14_plus</code> · גילאי 14+ <span class="new-tag">חדש</span></strong>
+        ניתוח אתי, גבולות סודיות (ציבורי בלבד בעדה הדרוזית), השוואת פרספקטיבות וסינתזה.
+      </div>
+    </div>
+    <p style="font-size:9.6px;color:var(--muted);">תאימות לאחור מלאה: מיפוי אוטומטי מ־<code>junior</code> ← <code>under_9</code> ומ־<code>explorer</code> ← <code>14_plus</code> באמצעות <code>normalizeComplexityBand()</code>, <code>complexityBandToLegacyTier()</code> ו־<code>resolveTieredContent()</code>.</p>
+
+    <ul>
+      <li><strong>עץ כרטיסיות מבני וכרונולוגי (<code>StructuredCardTree</code>): <span class="new-tag">חדש</span></strong> כל כרטיסייה (דמות, סמל, מקור, דיאלוג, משימה) מתפצלת ל־3 צמתים נפתחים: <strong>(1) תמצית חזותית</strong> ← <strong>(2) ציר זמן והקשר קהילתי</strong> (עם תג <em>„גלוי / ציבורי”</em> או <em>„גבול אתי (ציבורי בלבד)”</em>) ← <strong>(3) משימה ממוקדת לרמה הנבחרת</strong> (כולל פעולה גופנית אופציונלית, ללא חובת השלמת כל הענפים). כולל כפתורי <em>„צמצם הכל”</em> ו־<em>„פתח שלב הבא”</em>.</li>
+      <li><strong>מצב מיקוד קריאה והנחיית „הבא”: <span class="new-tag">חדש</span></strong> המסגרת הפעילה שבה נדרשת הקריאה או המענה מודגשת בגבול עבה, הילה עדינה ותגית (<em>„כאן קוראים / משיבים”</em> או <em>„כאן נדרש המענה”</em>). שאר הטקסט מיטשטש ודוהה בעדינות בזמן קריאה (<code>opacity-45 blur-[1.75px]</code>, חד בריחוף או לחיצה), עם מתג <em>„מיקוד קריאה פעיל” / „הצג הכול חד”</em>. בתחתית כל שלב פעיל מופיעה הנחיה וכפתור <strong>„הבא”</strong> המקדם ברצף <code>1 → 2 → 3 → מענה / אישור</code>.</li>
+      <li><strong>חיווי מיקום חזותי במשימה (<code>MissionPositionIndicator</code>): <span class="new-tag">חדש</span></strong> פס התקדמות ממוספר וקומפקטי (<code>[מרחב/עדה] › [צומת בעץ] › [שלב X/3]</code>) עם מונה השלמה בקצב אישי וקפיצה חופשית ללא ענישה. משולב ב־<code>TopBar</code>, <code>BottomDock</code>, <code>StationModal</code>, <code>HallOfCommunitiesModal</code> ו־<code>IntegrationGateModal</code>, ומוצג גם ב־<code>RiddlesMapModal</code> וב־<code>PrintableJournal</code>.</li>
+      <li><strong>הפרדת שפה והקראה:</strong> שפה חמה ונגישה לתלמידים (כולל ניקוד עברי אופציונלי והקראה קולית ב־3 מהירויות); רציונל פדגוגי ומפתח תשובות במדריך למורה בלבד.</li>
+      <li><strong>סרגלי ניווט קבועים:</strong> סרגל עליון (4 מפתחות האחדות, שער הסיום, בורר שפות, בורר 3 שכבות מורכבות, תגית מיקום, מצלמה, מדריך ובית) וסרגל תחתון מתקפל (תאורה, שמע, היכל העדות, מרכז התוכן, יומן, לוח תובנות ו־Back Office).</li>
+    </ul>
+
+    <div class="running-foot">עמוד 2 מתוך 4</div>
+  </section>
+
+  <!-- PAGE 3: HUB, ARCHITECTURE & BACK OFFICE AUTH -->
+  <section class="page content-page">
+    <div class="running-head">
+      <span>אור עמים · מרכז התוכן, ארכיטקטורה ו־Back Office</span>
+      <span>זוהר רבינוביץ ופז רוזן · מכללת גורדון</span>
+    </div>
+
+    <h2>3. מרכז התוכן המאוחד ומטריצת הנתונים</h2>
+    <p>חלון מרכזי אחד מאחד את כל חומרי המשחק תחת מנוע סינון משולש המקשר כל פריט לקהילה/עדה, לערך משותף / רעיון אוניברסלי (<strong>7 ערכים</strong>) ולמקום במרחב (<strong>8 אתרים ואזורים</strong>):</p>
+    <ol>
+      <li><strong>מקורות ומילון:</strong> כרטיסיות מידע, תמונות להגדלה, עצי כרטיסיות מובנים והסברים מדורגים לפי גיל.</li>
+      <li><strong>דמויות:</strong> תקופה, סיפור, מנגינה, שאלה לשיחה וקפיצה ישירה לדמות בעולם התלת־ממדי.</li>
+      <li><strong>כרטיסי שיח:</strong> סיפור קצר, ציטוט ושאלה פתוחה לשיח כיתתי או אישי.</li>
+      <li><strong>מפה ומשימות:</strong> מפה מרחבית קבועה (צפון/דרום/מזרח/מערב/מרכז), רשימת משימות ומיקום אחרון בעץ.</li>
+      <li><strong>נשימה והקשבה:</strong> 8 תרגילים קצרים בגוף (ב־3 שלבי בחירה ללא פסילות) ו־4 משימות חקר מורחבות.</li>
+      <li><strong>מבט כולל (מטריצת תוכן):</strong> טבלה מרכזית הניתנת להרחבה, סינון וייצוא.</li>
+    </ol>
+
+    <h2>4. ארכיטקטורה טכנית והתחברות ל־Back Office</h2>
+    <div class="arch-box">Browser (React 19 + TypeScript + Vite + Three.js)
+├── Learners App (3D World · Card Trees · Reading Focus · Unified Hub · Timeline)
+│     ├── Live Content Merge &lt;── /backofficeLanguages &amp; /publishedContent
+│     └── Privacy-Safe Tracker ──&gt; /trafficSessions (zero IP, no fingerprint, daily UTC token)
+└── Back Office (#backoffice)
+      ├── Layer 1: Firebase Auth (Google Popup) + Authorized-Domain Fix Helper
+      ├── Layer 2 (Full-Stack Server): 6-Digit Email OTP (/api/backoffice/otp/* · Resend/SMTP)
+      ├── Layer 2 (Static GitHub Pages): Verified Google Sign-In + Firestore RBAC entry
+      └── Workspace: Content Library · Review Queue · Editors · Languages · Traffic Monitor
+
+Express Server (server.ts) &amp; GitHub Actions (.github/workflows/traffic-snapshot.yml)
+├── /api/backoffice/otp/{request,verify,status,logout}  (in-memory tokens, 5m TTL, cooldown)
+└── Daily CSV export (TRAFFIC_GITHUB_TOKEN) ──&gt; docs/traffic/{views,clones,actions_runs}.csv
+
+Firebase Cloud (Project: forward-wall-sxq1s)
+└── Firestore DB: ai-studio-remix-8959fc45-a944-4759-aefb-c3500dc2dbd2 + Hardened Security Rules</div>
+
+    <h3>כניסה מאובטחת ועמידות אירוח ב־Back Office <span class="new-tag">מעודכן</span></h3>
+    <ul>
+      <li><strong>מדריך כניסה מובנה ב־3 שלבים (<code>BackOfficeAuthGate.tsx</code>):</strong> כניסה עם חשבון Google (Gmail), שלב אימות/אישור גישה, וטופס בקשת הצטרפות עצמית לעורכים חדשים (בחירת שפות וסוגי תכנים לאישור המנהל).</li>
+      <li><strong>אימות דו־שלבי (Email OTP) בשרת המלא:</strong> קוד חד־פעמי בן 6 ספרות לדוא״ל (באמצעות <code>RESEND_API_KEY</code> או SMTP, תוקף 5 דק׳, השהיית שליחה חוזרת ונעילה לאחר ניסיונות שגויים; קוד תצוגה מקדימה במצב פיתוח).</li>
+      <li><strong>תאימות מלאה לאירוח סטטי (<code>GitHub Pages *.github.io</code>):</strong> זיהוי אוטומטי של אירוח ללא שרת Node; לאחר זיהוי Google ואימות ההרשאות ב־Firestore מופיע כפתור <em>„כניסה ל־Back Office”</em> המוגן ישירות ע״י Google Sign-In וכללי RBAC ב־Firestore.</li>
+      <li><strong>הודעות שגיאה מותאמות וכרטיס <code>auth/unauthorized-domain</code>:</strong> תרגום מלא לעברית/ערבית/אנגלית, וכרטיס פתרון שנפתח אוטומטית עם הדומיין הנוכחי, כפתור <strong>העתק</strong> וקישור ישיר ל־Firebase Authentication Settings.</li>
+      <li><strong>ממשל ואבטחה:</strong> הזמנות מראש ובקשות הצטרפות, תפקידי <code>editor</code> / <code>reviewer</code> / <code>super_admin</code>, שפות דינמיות עם Fallback, סרגל צד 256px, אכיפת <code>email_verified</code>, ולידציית סכימה, <code>request.time</code>, בידוד PII, שאילתות תחומות ב־<code>limit()</code> ושמירה מפורשת ללא כתיבה בכל הקשה.</li>
+      <li><strong>יציבות React:</strong> תוקן עדכון מצב בתוך ה־updater של <code>StructuredCardTree.toggleNode()</code> למניעת אזהרות רינדור ב־<code>HallOfCommunitiesModal</code>.</li>
+    </ul>
+
+    <div class="running-foot">עמוד 3 מתוך 4</div>
+  </section>
+
+  <!-- PAGE 4: DATA MODEL & PRIVACY-SAFE TRAFFIC -->
+  <section class="page content-page">
+    <div class="running-head">
+      <span>אור עמים · מודל נתונים וניטור תנועה שומר־פרטיות</span>
+      <span>זוהר רבינוביץ ופז רוזן · מכללת גורדון</span>
+    </div>
+
+    <h2>5. מודל נתונים ב־Firestore (11 אוספים)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:24%;">אוסף</th>
+          <th style="width:36%;">תפקיד ומידע מרכזי</th>
+          <th style="width:18%;">קריאה</th>
+          <th style="width:22%;">כתיבה</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>editors/{uid}</code></td><td>פרופיל עורך, תפקיד, סטטוס, שפות מורשות (≤20) וסוגים (≤6).</td><td>בעלים / <code>super_admin</code></td><td><code>super_admin</code> / הפעלה אטומית</td></tr>
+        <tr><td><code>editorInvites/{emailKey}</code></td><td>הזמנה לפי Gmail מנורמל, הרשאות וסטטוס <code>invited/claimed/revoked</code>.</td><td><code>super_admin</code> / מוזמן</td><td><code>super_admin</code> (נעילת <code>claimed</code>)</td></tr>
+        <tr><td><code>editorRequests/{uid}</code></td><td>בקשת הצטרפות עצמית (שם, דוא״ל מאומת, שפות, הערה).</td><td>מבקש / <code>super_admin</code></td><td>יצירה ע״י מבקש; הכרעה ע״י מנהל</td></tr>
+        <tr><td><code>backofficeLanguages/{code}</code></td><td>קוד ISO, שמות, כיווניות (<code>rtl/ltr</code>), שפת גיבוי ודגלי הפעלה.</td><td>כלל המשתמשים</td><td><code>super_admin</code> בלבד</td></tr>
+        <tr><td><code>publishedContent/{itemId}</code></td><td>תוכן חי מפורסם (דריסה או פריט חדש), שיוך, תרגומים וגרסה.</td><td>כלל המשתמשים</td><td><code>super_admin</code> / מבקר מורשה</td></tr>
+        <tr><td><code>contentDrafts/{draftId}</code></td><td>טיוטות והצעות לשפה בודדת (<code>draft/pending_review/approved/rejected</code>).</td><td>יוצר, מנהל, מבקר</td><td>עורך מורשה; הכרעה ע״י מנהל</td></tr>
+        <tr><td><code>trafficSessions/{sessionId}</code> <span class="new-tag">חדש</span></td><td>יומן תנועה אנונימי ללא PII: <code>visitorId</code> יומי UTC, <code>hostKind</code>, <code>activeSeconds</code> (≤14400), 16 אזורים, <code>isAutomated</code>.</td><td><code>super_admin</code> בלבד</td><td>יצירה/עדכון תחום; מחיקה <code>super_admin</code></td></tr>
+        <tr><td><code>users/{userId}</code></td><td>התקדמות אישית, אווטאר, תאורה, תחנות וחידות שהושלמו.</td><td>בעלים / מנהל</td><td>בעלים</td></tr>
+        <tr><td><code>users/{userId}/reflections/{id}</code></td><td>רפלקציות תלמידים (מקומיות כברירת מחדל אלא אם אושר לפיילוט).</td><td>בעלים / מנהל</td><td>בעלים</td></tr>
+        <tr><td><code>submissions/{userId}</code></td><td>מסמך סיכום קומפקטי ללוח המרצה.</td><td>בעלים / מנהל</td><td>בעלים</td></tr>
+        <tr><td><code>admins/{userId}</code></td><td>סמן הרשאת מנהל־על.</td><td>בעלים / מנהל</td><td>קריאה בלבד מהלקוח</td></tr>
+      </tbody>
+    </table>
+
+    <h2>6. ניטור תנועה שומר־פרטיות וגיבוי היסטורי מ־GitHub <span class="new-tag">חדש</span></h2>
+    <div class="callout">
+      <strong>התאמה לפרטיות בתי ספר ומשרד החינוך:</strong> ללא שמירת כתובות IP, ללא טביעת אצבע של הדפדפן/מכשיר (ללא <code>userAgent</code> או גודל מסך), ו<strong>ללא שמירת טקסט רפלקציות של תלמידים</strong> בענן כברירת מחדל אלא באישור מפורש לקורס/פיילוט.
+    </div>
+    <ul>
+      <li><strong>רוטציה יומית אנונימית:</strong> מזהה <code>visitorId</code> אקראי מתאפס מדי יום (UTC) למניעת מעקב רב־יומי; מזהה <code>sessionId</code> זמני לכל לשונית. כיבוד <code>navigator.doNotTrack</code> והשהיית מעקב בתצוגות המנהל.</li>
+      <li><strong>הפרדת בוטים ו־CI:</strong> סימון אוטומטי באמצעות <code>navigator.webdriver === true</code> (<code>isAutomated</code>) כדי שבדיקות אוטומטיות לא יתערבבו בנתוני תלמידים.</li>
+      <li><strong>Back Office ← ניטור תנועה (<code>BackOfficeTrafficPanel.tsx</code>):</strong> סינון לפי טווח ימים (<code>7d/14d/30d/all</code>), ערוץ פריסה (<code>github_pages</code>, <code>preview</code>, <code>dev</code>, <code>other</code>) והסתרת בוטים. מדדי KPI, גרף מגמה יומי, פילוח זמן פעיל ב־16 אזורים, טעינת CSV מ־GitHub ומחיקת סשנים.</li>
+      <li><strong>מעקף חלון 14 הימים של GitHub:</strong> ה־workflow ב־<code>.github/workflows/traffic-snapshot.yml</code> והסקריפט <code>scripts/export-github-traffic.mjs</code> מייצאים יומית קובצי CSV ל־<code>docs/traffic/</code>:
+        <ul>
+          <li><code>github_views.csv</code> — צפיות יומיות ומבקרים ייחודיים</li>
+          <li><code>github_clones.csv</code> — שכפולים (clones) יומיים וייחודיים</li>
+          <li><code>github_actions_runs.csv</code> — לוג ריצות Actions ופריסות Pages (להפרדת CI מתלמידים)</li>
+        </ul>
+      </li>
+      <li><strong>הגדרת אסימון חד־פעמית:</strong> הוספת Secret בשם <code>TRAFFIC_GITHUB_TOKEN</code> (Fine-grained PAT לקריאה בלבד: <strong>Administration</strong>, <strong>Actions</strong> ו־<strong>Metadata</strong> על <code>zoharrb-ci/Or_Amim</code>), והפעלה ראשונה מתוך <em>Actions → Archive GitHub Traffic Snapshot → Run workflow</em>.</li>
+    </ul>
+
+    <div class="running-foot">עמוד 4 מתוך 4 · אפיון אור עמים · דצמבר 2026</div>
+  </section>
+</body>
+</html>

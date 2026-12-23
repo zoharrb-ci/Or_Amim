@@ -1,4 +1,5 @@
 export type LanguageCode = 'he' | 'ar' | 'en';
+export type EnglishCefrLevel = 'A2' | 'B1' | 'B2' | 'C1';
 export type TextDirection = 'rtl' | 'ltr';
 export type AgeTier = 'junior' | 'explorer';
 export type ComplexityBand = 'under_9' | '9_14' | '14_plus';
@@ -60,6 +61,7 @@ export interface LocalizedText {
   he: string;
   ar: string;
   en: string;
+  enLevels?: Partial<Record<EnglishCefrLevel, string>>;
 }
 
 export interface RespectCheckResult {
@@ -243,6 +245,7 @@ export interface GameSessionState {
   language: LanguageCode;
   ageTier: AgeTier;
   complexityBand?: ComplexityBand;
+  cefrLevel?: EnglishCefrLevel;
   lastTreePosition?: LastTreePosition | null;
   phase: SessionPhase;
   completedStations: StationId[];

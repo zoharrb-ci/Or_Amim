@@ -15,8 +15,11 @@ import {
   normalizeComplexityBand,
   resolveTieredContent,
 } from '../game/complexity';
+import { HERITAGE_LINKS_BY_STATION } from '../data/heritageLinks';
+import { EnglishCefrSelector } from './EnglishCefrSelector';
 import { HebrewJuniorReadingBar } from './HebrewJuniorReadingBar';
 import { HelpGuidanceButton } from './HelpGuidanceButton';
+import { HeritageLinksList } from './HeritageLinksList';
 import { MissionPositionIndicator } from './MissionPositionIndicator';
 import { StructuredCardTree, type TreeStepIndex } from './StructuredCardTree';
 import type {
@@ -192,7 +195,7 @@ export const StationModal: React.FC<StationModalProps> = ({
     };
   }, [station?.id, ageTier, onRecordDwell]);
 
-  const { formatHebrew } = useReadingSupport();
+  const { formatHebrew, t } = useReadingSupport();
   const fmt = (txt: string) => (language === 'he' ? formatHebrew(txt) : txt);
   const dir = LANGUAGE_DIRECTION[language];
 
@@ -289,11 +292,14 @@ export const StationModal: React.FC<StationModalProps> = ({
                   ))}
                 </div>
               )}
+              {language === 'en' && (
+                <EnglishCefrSelector variant="compact" theme="light" />
+              )}
             </div>
             <h2 className="font-display mt-1 text-2xl font-bold text-stone-900">
-              {fmt(station.title[language])}
+              {fmt(t(station.title))}
             </h2>
-            <p className="text-sm text-stone-600">{fmt(station.subtitle[language])}</p>
+            <p className="text-sm text-stone-600">{fmt(t(station.subtitle))}</p>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             <HelpGuidanceButton topic="station_mission" language={language} theme="light" />
@@ -378,7 +384,7 @@ export const StationModal: React.FC<StationModalProps> = ({
           visibilityBadgeKind={isDruzeStation ? 'ethical_boundary' : 'public'}
           coreSummary={
             <div className="space-y-2">
-              <p className="leading-relaxed text-stone-800">{fmt(station.narrative[language])}</p>
+              <p className="leading-relaxed text-stone-800">{fmt(t(station.narrative))}</p>
               <blockquote
                 className="rounded-lg border px-3 py-2 text-xs font-medium italic text-stone-900"
                 style={{
@@ -386,7 +392,7 @@ export const StationModal: React.FC<StationModalProps> = ({
                   backgroundColor: `${station.accentColorHex}14`,
                 }}
               >
-                „{fmt(station.unityQuote[language])}“
+                „{fmt(t(station.unityQuote))}“
               </blockquote>
             </div>
           }
@@ -446,11 +452,18 @@ export const StationModal: React.FC<StationModalProps> = ({
                 <div>
                   <p className="font-bold">
                     {MODAL_LABELS.ethicalBoundaryLabel[language]}:{' '}
-                    {station.ethicalBoundary[language]}
+                    {t(station.ethicalBoundary)}
                   </p>
-                  <p className="mt-0.5">{station.redLineRule[language]}</p>
+                  <p className="mt-0.5">{t(station.redLineRule)}</p>
                 </div>
               </div>
+
+              <HeritageLinksList
+                links={HERITAGE_LINKS_BY_STATION[station.id] ?? []}
+                language={language}
+                theme="light"
+                showDruzePublicNote={isDruzeStation}
+              />
             </>
           }
           somaticCue={resolveTieredContent(
@@ -481,9 +494,9 @@ export const StationModal: React.FC<StationModalProps> = ({
               {fmt(
                 resolveTieredContent(
                   {
-                    under_9: challenge.hint[language],
-                    '9_14': challenge.prompt[language],
-                    '14_plus': `${challenge.prompt[language]} — ${challenge.reflectionQuestion[language]}`,
+                    under_9: t(challenge.hint),
+                    '9_14': t(challenge.prompt),
+                    '14_plus': `${t(challenge.prompt)} — ${t(challenge.reflectionQuestion)}`,
                   },
                   activeBand,
                 ),

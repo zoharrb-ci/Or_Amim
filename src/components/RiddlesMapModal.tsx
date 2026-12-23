@@ -20,6 +20,8 @@ import type {
   UnityTokenId,
   VirtueId,
 } from '../types';
+import { useReadingSupport } from '../hooks/ReadingSupportContext';
+import { EnglishCefrSelector } from './EnglishCefrSelector';
 import { MissionPositionIndicator } from './MissionPositionIndicator';
 
 interface RiddlesMapModalProps {
@@ -83,6 +85,7 @@ export function RiddlesMapModal({
   onClose,
 }: RiddlesMapModalProps) {
   const dir = LANGUAGE_DIRECTION[language];
+  const { t } = useReadingSupport();
   const activeBand = complexityBandProp ?? normalizeComplexityBand(ageTier);
   const templeStation = THREE_FAITHS_STATIONS[0];
   const domeStation = THREE_FAITHS_STATIONS[1];
@@ -115,7 +118,7 @@ export function RiddlesMapModal({
           </span>
         </div>
         <div className="text-sm font-bold text-[#f8f3e8] leading-snug">
-          {station.title[language]}
+          {t(station.title)}
         </div>
         <div className="text-[11px] text-stone-300">
           {TOKEN_LABELS[station.unityToken][language]}
@@ -136,12 +139,17 @@ export function RiddlesMapModal({
         {/* Header */}
         <div className="flex items-start justify-between gap-4 px-6 py-4 border-b hairline-divider">
           <div>
-            <p className="text-xs text-cyan-300 tabular-nums">
-              {UI_TRANSLATIONS.keysCollected[language]}: {collectedTokens.length}/4 ·{' '}
-              {COMPLEXITY_BAND_SHORT_LABELS[activeBand][language]} ·{' '}
-              {integrationGateUnlocked
-                ? UI_TRANSLATIONS.gateReady[language]
-                : UI_TRANSLATIONS.lockedGateHint[language]}
+            <p className="text-xs text-cyan-300 tabular-nums flex flex-wrap items-center gap-1.5">
+              <span>
+                {UI_TRANSLATIONS.keysCollected[language]}: {collectedTokens.length}/4 ·{' '}
+                {COMPLEXITY_BAND_SHORT_LABELS[activeBand][language]} ·{' '}
+                {integrationGateUnlocked
+                  ? t(UI_TRANSLATIONS.gateReady)
+                  : t(UI_TRANSLATIONS.lockedGateHint)}
+              </span>
+              {language === 'en' && (
+                <EnglishCefrSelector variant="badge" theme="dark" />
+              )}
             </p>
             <h2 className="font-display text-2xl font-bold text-[#f8f3e8]">
               {UI_TRANSLATIONS.mapTitle[language]}

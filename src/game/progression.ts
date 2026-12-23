@@ -15,6 +15,7 @@ import {
   normalizeComplexityBand,
   shouldDefaultNiqqud,
 } from './complexity';
+import { normalizeCefrLevel } from '../i18n/englishCefr';
 import { evaluateRespectCheck } from './respectCheck';
 
 export {
@@ -89,6 +90,7 @@ export function createInitialThreeFaithsState(
     language,
     ageTier,
     complexityBand,
+    cefrLevel: normalizeCefrLevel(undefined, ageTier),
     lastTreePosition: null,
     phase: 'WELCOME',
     completedStations: [],
@@ -220,6 +222,7 @@ export function migrateSessionState(
     language,
     ageTier,
     complexityBand,
+    cefrLevel: normalizeCefrLevel(raw.cefrLevel, ageTier),
     lastTreePosition,
     phase: raw.phase ?? 'WELCOME',
     completedStations,

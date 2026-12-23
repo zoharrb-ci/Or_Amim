@@ -134,12 +134,14 @@ function InnerApp() {
     direction,
     ageTier,
     complexityBand,
+    cefrLevel,
     lastTreePosition,
     stations,
     integrationGateUnlocked,
     setLanguage,
     setAgeTier,
     setComplexityBand,
+    setCefrLevel,
     setLastTreePosition,
     setPhase,
     completeStation,
@@ -187,6 +189,7 @@ function InnerApp() {
   const [explorerPlaceFilter, setExplorerPlaceFilter] = useState<'all' | PlaceId>('all');
   const [explorerCharacterId, setExplorerCharacterId] = useState<string | null>(null);
   const [guideTab, setGuideTab] = useState<GuideTab>('student');
+  const [guideFocusSection, setGuideFocusSection] = useState<'project_info' | null>(null);
   const [activeStationId, setActiveStationId] = useState<StationId | null>(null);
   const [activeVirtueId, setActiveVirtueId] = useState<VirtueId | null>(null);
   const [hallInitialCommunityId, setHallInitialCommunityId] = useState<CommunityId | null>(null);
@@ -568,6 +571,15 @@ function InnerApp() {
   const handleOpenGuide = useCallback((tab: GuideTab = 'student') => {
     prophetVoice.stop();
     setGuideTab(tab);
+    setGuideFocusSection(null);
+    setComicTipIndex(null);
+    setActiveModal('guide');
+  }, []);
+
+  const handleOpenProjectInfo = useCallback(() => {
+    prophetVoice.stop();
+    setGuideTab('teacher');
+    setGuideFocusSection('project_info');
     setComicTipIndex(null);
     setActiveModal('guide');
   }, []);
@@ -910,10 +922,12 @@ function InnerApp() {
       language={language}
       ageTier={ageTier}
       complexityBand={complexityBand}
+      cefrLevel={cefrLevel}
       niqqudEnabled={session.niqqudEnabled}
       speechSpeed={session.speechSpeed}
       setNiqqudEnabled={setNiqqudEnabled}
       setSpeechSpeed={setSpeechSpeed}
+      setCefrLevel={setCefrLevel}
     >
     <div className="relative w-full h-full overflow-hidden bg-[#0d1421]" dir={direction}>
       {/* Isolated WebGL canvas mount container */}
@@ -995,6 +1009,7 @@ function InnerApp() {
           onLanguageChange={setLanguage}
           onEnter={handleStart}
           onOpenOptions={() => setIntroPhase('welcome')}
+          onOpenProjectInfo={handleOpenProjectInfo}
           onReplayTour={handleReplayIntroTour}
         />
       )}
@@ -1378,12 +1393,17 @@ function InnerApp() {
         <GuideModal
           language={language}
           initialTab={guideTab}
+          focusSection={guideFocusSection}
           inWorld={started || hasEnteredWorld}
           onReturnToFramingStory={handleReturnToFramingStory}
           onReturnToEntrance={handleReturnToEntrance}
           onResetProgress={handleResetProgress}
           onOpenAdmin={() => setActiveModal('admin')}
-          onClose={() => setActiveModal(null)}
+          onOpenBackOffice={handleOpenBackOffice}
+          onClose={() => {
+            setGuideFocusSection(null);
+            setActiveModal(null);
+          }}
         />
       )}
 

@@ -8,6 +8,11 @@ import {
   normalizeComplexityBand,
 } from '../game/complexity';
 import {
+  CEFR_LEVEL_META,
+  normalizeCefrLevel,
+} from '../i18n/englishCefr';
+import { resolveLocalizedWithCefr } from '../i18n/englishLevelContent';
+import {
   LANGUAGE_DIRECTION,
   UI_TRANSLATIONS,
 } from '../i18n/translations';
@@ -84,6 +89,10 @@ export function PrintableJournal({
     selectedTourIds,
   } = session;
   const dir = LANGUAGE_DIRECTION[language];
+  const cefrLevel = normalizeCefrLevel(session.cefrLevel, ageTier);
+  const cefrMeta = CEFR_LEVEL_META[cefrLevel];
+  const resolveText = (entry: { he: string; ar: string; en: string; enLevels?: Partial<Record<'A2' | 'B1' | 'B2' | 'C1', string>> }) =>
+    resolveLocalizedWithCefr(entry, language, cefrLevel, ageTier);
 
   const selectedStone = selectedFabricStoneId
     ? FABRIC_OF_LIGHT_STONES.find((s) => s.id === selectedFabricStoneId) ?? null
@@ -125,6 +134,12 @@ export function PrintableJournal({
                 : 'רמת מורכבות:'}
           </strong>{' '}
           {COMPLEXITY_BAND_FULL_LABELS[normalizeComplexityBand(session.complexityBand ?? ageTier)][language]}
+          {language === 'en' && (
+            <>
+              {' · '}
+              <strong>English Level (CEFR):</strong> {cefrMeta.code} ({cefrMeta.title})
+            </>
+          )}
           {session.lastTreePosition && (
             <>
               {' · '}
@@ -148,7 +163,7 @@ export function PrintableJournal({
         <div className="grid grid-cols-2 gap-1.5 text-[11px]">
           {completedStationObjs.map((st) => (
             <div key={st.id} className="rounded bg-slate-50 border border-slate-200 px-2 py-1">
-              <strong>{st.title[language]}</strong>
+              <strong>{resolveText(st.title)}</strong>
             </div>
           ))}
         </div>
@@ -220,8 +235,8 @@ export function PrintableJournal({
         </p>
         <p className="text-[11px] text-emerald-950 mt-0.5">
           {ageTier === 'junior'
-            ? PRINT_COPY.feedbackJunior[language]
-            : PRINT_COPY.feedbackExplorer[language]}
+            ? resolveText(PRINT_COPY.feedbackJunior)
+            : resolveText(PRINT_COPY.feedbackExplorer)}
         </p>
       </footer>
     </div>

@@ -1,12 +1,15 @@
-import { Compass, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { Compass, Info, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { LANGUAGE_DIRECTION, LANGUAGE_LABELS } from '../i18n/translations';
 import type { LanguageCode } from '../types';
+import { EnglishCefrSelector } from './EnglishCefrSelector';
+import { LicenseBadgeStrip } from './LicenseBadgeStrip';
 
 interface OrAmimTitleOverlayProps {
   language: LanguageCode;
   onLanguageChange: (lang: LanguageCode) => void;
   onEnter: () => void;
   onOpenOptions: () => void;
+  onOpenProjectInfo?: () => void;
   onReplayTour: () => void;
 }
 
@@ -25,6 +28,16 @@ const COPY = {
     he: 'צפייה חוזרת בסיור',
     ar: 'إعادة الجولة الجوية',
     en: 'Replay Aerial Tour',
+  },
+  aboutProject: {
+    he: 'על הפרויקט ועורכים',
+    ar: 'عن المشروع والمحرّرين',
+    en: 'About & Editors',
+  },
+  logoHint: {
+    he: 'לחצו להסבר על הפרויקט והזמנה לעורכים',
+    ar: 'اضغطوا لشرح المشروع ودعوة المحرّرين',
+    en: 'Click for project overview and call for editors',
   },
   chooseLang: {
     he: 'בחרו שפת ממשק',
@@ -92,6 +105,7 @@ export function OrAmimTitleOverlay({
   onLanguageChange,
   onEnter,
   onOpenOptions,
+  onOpenProjectInfo,
   onReplayTour,
 }: OrAmimTitleOverlayProps) {
   const dir = LANGUAGE_DIRECTION[language];
@@ -130,29 +144,66 @@ export function OrAmimTitleOverlay({
           </div>
         </div>
 
-        {/* Trilingual Title: אור עמים */}
-        <div className="space-y-1.5 border-y border-white/12 py-5">
-          <h1
-            dir="rtl"
-            className="font-display text-4xl sm:text-5xl font-bold tracking-wide text-[#f9f1de] drop-shadow-[0_2px_12px_rgba(212,168,67,0.35)]"
-          >
-            אור עמים
-          </h1>
-          <p
-            dir="rtl"
-            className="font-arabic text-2xl sm:text-3xl font-semibold text-[#9ae2dd] leading-snug"
-          >
-            نور الأمم
-          </p>
-          <p
-            dir="ltr"
-            className="font-display text-lg sm:text-2xl font-medium tracking-[0.14em] uppercase text-[#e7dccb]/95"
-          >
-            Light of Nations
-          </p>
-          <p className="pt-2 text-xs sm:text-sm text-amber-100/90 leading-relaxed max-w-md mx-auto">
-            {COPY.tagline[language]}
-          </p>
+        {/* Trilingual Entry Logo (clickable link to project explanation in Teacher Guide) */}
+        <div className="border-y border-white/12 py-5">
+          {onOpenProjectInfo ? (
+            <button
+              type="button"
+              onClick={onOpenProjectInfo}
+              title={COPY.logoHint[language]}
+              className="group w-full rounded-2xl px-3 py-2 space-y-1.5 hover:bg-white/[0.04] transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-300/60"
+            >
+              <h1
+                dir="rtl"
+                className="font-display text-4xl sm:text-5xl font-bold tracking-wide text-[#f9f1de] drop-shadow-[0_2px_12px_rgba(212,168,67,0.35)] group-hover:text-amber-200 transition-colors"
+              >
+                אור עמים
+              </h1>
+              <p
+                dir="rtl"
+                className="font-arabic text-2xl sm:text-3xl font-semibold text-[#9ae2dd] leading-snug"
+              >
+                نور الأمم
+              </p>
+              <p
+                dir="ltr"
+                className="font-display text-lg sm:text-2xl font-medium tracking-[0.14em] uppercase text-[#e7dccb]/95"
+              >
+                Light of Nations
+              </p>
+              <p className="pt-2 text-xs sm:text-sm text-amber-100/90 leading-relaxed max-w-md mx-auto">
+                {COPY.tagline[language]}
+              </p>
+              <span className="inline-flex items-center gap-1 pt-1 text-[11px] font-semibold text-sky-300/90 group-hover:text-amber-200 transition-colors">
+                <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{COPY.logoHint[language]}</span>
+              </span>
+            </button>
+          ) : (
+            <div className="space-y-1.5">
+              <h1
+                dir="rtl"
+                className="font-display text-4xl sm:text-5xl font-bold tracking-wide text-[#f9f1de] drop-shadow-[0_2px_12px_rgba(212,168,67,0.35)]"
+              >
+                אור עמים
+              </h1>
+              <p
+                dir="rtl"
+                className="font-arabic text-2xl sm:text-3xl font-semibold text-[#9ae2dd] leading-snug"
+              >
+                نور الأمم
+              </p>
+              <p
+                dir="ltr"
+                className="font-display text-lg sm:text-2xl font-medium tracking-[0.14em] uppercase text-[#e7dccb]/95"
+              >
+                Light of Nations
+              </p>
+              <p className="pt-2 text-xs sm:text-sm text-amber-100/90 leading-relaxed max-w-md mx-auto">
+                {COPY.tagline[language]}
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Game UI Language Selector */}
@@ -183,6 +234,9 @@ export function OrAmimTitleOverlay({
           </div>
         </div>
 
+        {/* English CEFR Level Menu when English is selected */}
+        {language === 'en' && <EnglishCefrSelector variant="menu" theme="dark" />}
+
         {/* Primary Action & Subtle Secondary Controls */}
         <div className="flex flex-col items-center gap-3 pt-1">
           <button
@@ -212,8 +266,25 @@ export function OrAmimTitleOverlay({
               <RotateCcw className="w-3.5 h-3.5 text-amber-300 shrink-0" aria-hidden="true" />
               <span>{COPY.replayTour[language]}</span>
             </button>
+            {onOpenProjectInfo && (
+              <button
+                type="button"
+                onClick={onOpenProjectInfo}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-100 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Info className="w-3.5 h-3.5 text-sky-300 shrink-0" aria-hidden="true" />
+                <span>{COPY.aboutProject[language]}</span>
+              </button>
+            )}
           </div>
         </div>
+
+        <LicenseBadgeStrip
+          language={language}
+          theme="dark"
+          compact
+          className="pt-3 border-t border-white/10"
+        />
       </div>
     </div>
   );

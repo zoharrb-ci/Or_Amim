@@ -38,8 +38,11 @@ import type {
   LastTreePosition,
   TimelineEra,
 } from '../types';
+import { HERITAGE_LINKS_BY_COMMUNITY } from '../data/heritageLinks';
+import { EnglishCefrSelector } from './EnglishCefrSelector';
 import { HebrewJuniorReadingBar } from './HebrewJuniorReadingBar';
 import { HelpGuidanceButton } from './HelpGuidanceButton';
+import { HeritageLinksList } from './HeritageLinksList';
 import { MissionPositionIndicator } from './MissionPositionIndicator';
 import { StructuredCardTree, type TreeStepIndex } from './StructuredCardTree';
 import { TimelineParchmentScroll } from './TimelineParchmentScroll';
@@ -207,6 +210,13 @@ function CommunityCardView({
           {community.redLineRule[language]}
         </p>
       </div>
+
+      <HeritageLinksList
+        links={HERITAGE_LINKS_BY_COMMUNITY[community.id] ?? []}
+        language={language}
+        theme="dark"
+        showDruzePublicNote={isDruze}
+      />
     </div>
   );
 }
@@ -273,6 +283,14 @@ function TourProposalCard({
             {tourProposal.reflectionPrompt[language]}
           </p>
         </div>
+
+        <HeritageLinksList
+          links={HERITAGE_LINKS_BY_COMMUNITY[community.id] ?? []}
+          language={language}
+          theme="dark"
+          compact
+          showDruzePublicNote={community.id === 'druze'}
+        />
 
         <button
           type="button"
@@ -396,6 +414,9 @@ export function HallOfCommunitiesModal({
             </p>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
+            {language === 'en' && (
+              <EnglishCefrSelector variant="badge" theme="dark" />
+            )}
             <HelpGuidanceButton
               topic={mainView === 'timeline' ? 'timeline_scroll' : 'hall_communities'}
               language={language}
@@ -835,17 +856,35 @@ export function HallOfCommunitiesModal({
           <section className="rounded-xl bg-slate-950/60 border hairline-divider p-3.5 space-y-2">
             <p className="text-xs font-bold text-stone-300">{HALL_COPY.futureTitle[language]}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-              {FUTURE_EXPANSION_COMMUNITIES.map((item) => (
-                <div
-                  key={item.id}
-                  className="rounded-lg bg-white/[0.03] border border-white/10 px-3 py-2"
-                >
-                  <p className="text-xs font-bold text-amber-200">{item.name[language]}</p>
-                  <p className="text-[11px] text-stone-400 mt-0.5 leading-snug">
-                    {item.note[language]}
-                  </p>
-                </div>
-              ))}
+              {FUTURE_EXPANSION_COMMUNITIES.map((item) => {
+                const links = HERITAGE_LINKS_BY_COMMUNITY[item.id] ?? [];
+                return (
+                  <div
+                    key={item.id}
+                    className="rounded-lg bg-white/[0.03] border border-white/10 px-3 py-2 space-y-1.5"
+                  >
+                    <p className="text-xs font-bold text-amber-200">{item.name[language]}</p>
+                    <p className="text-[11px] text-stone-400 mt-0.5 leading-snug">
+                      {item.note[language]}
+                    </p>
+                    {links.length > 0 && (
+                      <div className="pt-1 flex flex-col gap-1">
+                        {links.map((link) => (
+                          <a
+                            key={link.id}
+                            href={link.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[10px] font-semibold text-sky-300 hover:text-amber-200 underline underline-offset-2 leading-snug"
+                          >
+                            {link.shortLabel[language]} ({link.sourceLang.toUpperCase()})
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </section>
         </div>

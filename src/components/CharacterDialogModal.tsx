@@ -23,6 +23,7 @@ import {
 import { COMPENDIUM_CHARACTERS } from '../data/communitiesAndCharacters';
 import { LANGUAGE_DIRECTION } from '../i18n/translations';
 import type { AgeTier, CommunityId, HoshenHosenCharacterCard, LanguageCode } from '../types';
+import { EnglishCefrSelector } from './EnglishCefrSelector';
 import { HebrewJuniorReadingBar } from './HebrewJuniorReadingBar';
 import { HelpGuidanceButton } from './HelpGuidanceButton';
 import { ShofarNarrationButton } from './ShofarNarrationButton';
@@ -243,6 +244,9 @@ export function CharacterDialogModal({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            {language === 'en' && (
+              <EnglishCefrSelector variant="badge" theme="dark" />
+            )}
             <HelpGuidanceButton topic="character_dialog" language={language} />
             <button
               type="button"

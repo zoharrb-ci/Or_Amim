@@ -12,6 +12,7 @@ import {
   shouldDefaultNiqqud,
 } from '../game/progression';
 import { prophetVoice } from '../audio/prophetVoice';
+import { normalizeCefrLevel } from '../i18n/englishCefr';
 import {
   LANGUAGE_DIRECTION,
   THREE_FAITHS_STATIONS,
@@ -19,6 +20,7 @@ import {
 import type {
   AgeTier,
   ComplexityBand,
+  EnglishCefrLevel,
   GameSessionState,
   LanguageCode,
   LastTreePosition,
@@ -118,6 +120,13 @@ export function useThreeFaithsSession() {
           [legacyTier]: (prev.telemetry.ageTierCounts[legacyTier] ?? 0) + 1,
         },
       },
+    }));
+  }, []);
+
+  const setCefrLevel = useCallback((cefrLevel: EnglishCefrLevel) => {
+    setSession((prev) => ({
+      ...prev,
+      cefrLevel,
     }));
   }, []);
 
@@ -310,6 +319,10 @@ export function useThreeFaithsSession() {
   const complexityBand: ComplexityBand = normalizeComplexityBand(
     session.complexityBand ?? session.ageTier,
   );
+  const cefrLevel: EnglishCefrLevel = normalizeCefrLevel(
+    session.cefrLevel,
+    session.ageTier,
+  );
 
   return {
     session,
@@ -317,6 +330,7 @@ export function useThreeFaithsSession() {
     direction,
     ageTier: session.ageTier,
     complexityBand,
+    cefrLevel,
     lastTreePosition: session.lastTreePosition ?? null,
     stations: THREE_FAITHS_STATIONS,
     progressRatio,
@@ -324,6 +338,7 @@ export function useThreeFaithsSession() {
     setLanguage,
     setAgeTier,
     setComplexityBand,
+    setCefrLevel,
     setLastTreePosition,
     setPhase,
     completeStation,

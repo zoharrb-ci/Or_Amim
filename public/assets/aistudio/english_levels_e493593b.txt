@@ -1,0 +1,22 @@
+Update the English localization and data layer of the "Or Amim" (אור עמים) project (React, TypeScript, Three.js / ThingLink integration) to add CEFR-graded English variants—A2, B1, B2, and C1—alongside the existing Hebrew (he) and Arabic (ar) content, without breaking backward compatibility or altering sacred/ethical boundaries.
+
+1. Types & State (src/types.ts, src/hooks/ReadingSupportContext.tsx, src/i18n/translations.ts):
+   - Introduce `export type EnglishCefrLevel = 'A2' | 'B1' | 'B2' | 'C1';`
+   - Add an optional `cefrLevel` selector in the UI (visible when `lang === 'en'`, defaulting to `'B1'` for general learners or mapped cleanly from existing `ageTier` if no explicit CEFR choice is made).
+   - Keep `LocalizedText` backward-compatible: either extend it with an optional `enLevels?: Partial<Record<EnglishCefrLevel, string>>` or add a helper `resolveLocalizedText(entry, lang, options)` that falls back `C1 -> B2 -> B1 -> A2 -> en` so no existing component breaks.
+
+2. Content & Data Matrices (src/data/content.ts, src/data/newContent.ts, src/data/communitiesAndCharacters.ts, src/data/glossary.ts):
+   - For every English string in stations, sub-stations, virtue prompts, riddles, character cards, dialogue cards, glossary entries, missions, and the reflection journal / certificate:
+     * A2 (Elementary): Short, concrete sentences; high-frequency vocabulary; clear present/past cues; no idioms without brief gloss.
+     * B1 (Intermediate): Clear, connected explanations of symbols, hospitality, and timelines; everyday academic phrasing.
+     * B2 (Upper-Intermediate): Nuanced comparison, historical/architectural context, ethical trade-offs, and concise argumentation.
+     * C1 (Advanced): Dense, precise academic and interfaith register; subtle distinctions (e.g., unity vs. uniformity, public literacy vs. religious confidentiality).
+   - Preserve all factual claims, historical dates, original Temple/heritage assets, and strict public-only ethics for the Druze community (Maqam Nabi Shu'ayb) and all other communities.
+
+3. UI, Modals & Exports (TopBar, BottomDock, StationModal, CharacterDialogModal, HallOfCommunitiesModal, IntegrationGateModal, PrintableJournal, RiddlesMapModal):
+   - Display a compact CEFR badge (`A2` / `B1` / `B2` / `C1`) when in English mode, with an opt-in switcher that never locks or penalizes learners.
+   - Include the selected CEFR level in the exported reflection journal / certificate metadata.
+
+4. Verification:
+   - Add unit tests verifying fallback order (`C1 -> B2 -> B1 -> A2 -> en`) and ensuring all four levels exist on core UI/mission strings.
+   - Run `npm run build` and confirm zero TypeScript or RTL/LTR layout regressions.

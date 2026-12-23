@@ -17,8 +17,10 @@ import {
 } from '../game/complexity';
 import type { AgeTier, ComplexityBand, Gender, LanguageCode } from '../types';
 import { useReadingSupport } from '../hooks/ReadingSupportContext';
+import { EnglishCefrSelector } from './EnglishCefrSelector';
 import { HebrewJuniorReadingBar } from './HebrewJuniorReadingBar';
 import { HelpGuidanceButton } from './HelpGuidanceButton';
+import { LicenseBadgeStrip } from './LicenseBadgeStrip';
 
 interface WelcomeOverlayProps {
   language: LanguageCode;
@@ -57,7 +59,7 @@ export function WelcomeOverlay({
   onStart,
 }: WelcomeOverlayProps) {
   const [cardIdx, setCardIdx] = useState(0);
-  const { formatHebrew } = useReadingSupport();
+  const { formatHebrew, t } = useReadingSupport();
   const activeBand = complexityBandProp ?? normalizeComplexityBand(ageTier);
   const handleSelectBand = (band: ComplexityBand) => {
     if (onComplexityBandChange) {
@@ -98,10 +100,10 @@ export function WelcomeOverlay({
         <div className="flex items-start justify-between gap-4 border-b hairline-divider pb-4">
           <div className="space-y-1">
             <p className="text-xs sm:text-sm font-medium text-sky-300">
-              {UI_TRANSLATIONS.appSubtitle[language]}
+              {t(UI_TRANSLATIONS.appSubtitle)}
             </p>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#f8f3e8] leading-tight">
-              {UI_TRANSLATIONS.appTitle[language]}
+              {t(UI_TRANSLATIONS.appTitle)}
             </h1>
           </div>
           <div className="flex flex-col items-end gap-2 shrink-0">
@@ -186,6 +188,11 @@ export function WelcomeOverlay({
           </div>
         </div>
 
+        {/* English CEFR Level Menu directly before explanation cards when English is active */}
+        {language === 'en' && (
+          <EnglishCefrSelector variant="menu" theme="dark" />
+        )}
+
         {/* Hebrew 7–11 Reading Support Offer (Niqqud + Read-Aloud + 3 Speeds Turtle↔Rabbit) */}
         <HebrewJuniorReadingBar
           variant="offer"
@@ -198,13 +205,13 @@ export function WelcomeOverlay({
         <article className="rounded-2xl bg-slate-900/72 border hairline-divider p-5 space-y-4 min-h-[172px] flex flex-col justify-between">
           <div className="space-y-2">
             <span className="text-xs font-semibold text-amber-300">
-              {fmt(card.kicker[language])}
+              {fmt(t(card.kicker))}
             </span>
             <h2 className="font-display text-xl sm:text-2xl font-bold text-[#f8f3e8] leading-snug">
-              {fmt(card.title[language])}
+              {fmt(t(card.title))}
             </h2>
             <p className="text-sm sm:text-base text-stone-100 leading-relaxed">
-              {fmt(card.body[language])}
+              {fmt(t(card.body))}
             </p>
           </div>
 
@@ -324,12 +331,19 @@ export function WelcomeOverlay({
               <Compass className="w-5 h-5" aria-hidden="true" />
               <span>
                 {isReturning
-                  ? UI_TRANSLATIONS.returnToWorld[language]
-                  : UI_TRANSLATIONS.startJourney[language]}
+                  ? t(UI_TRANSLATIONS.returnToWorld)
+                  : t(UI_TRANSLATIONS.startJourney)}
               </span>
             </button>
           </div>
         </div>
+
+        <LicenseBadgeStrip
+          language={language}
+          theme="dark"
+          compact
+          className="pt-2 border-t border-white/10"
+        />
       </div>
     </div>
   );

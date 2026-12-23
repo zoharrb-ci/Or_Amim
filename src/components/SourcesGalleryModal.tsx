@@ -3,8 +3,10 @@ import { useEffect, useState } from 'react';
 import { prophetVoice } from '../audio/prophetVoice';
 import { HISTORICAL_SOURCES } from '../data/content';
 import { GLOSSARY_ITEMS } from '../data/glossary';
+import { ALL_HERITAGE_LINKS } from '../data/heritageLinks';
 import type { GalleryTab } from '../game/prophetTips';
 import type { HistoricalSource } from '../types';
+import { HeritageLinksList } from './HeritageLinksList';
 import { SourceImageCard } from './SourceImageCard';
 
 interface SourcesGalleryModalProps {
@@ -117,7 +119,7 @@ export function SourcesGalleryModal({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto subtle-scroll p-5 sm:p-6">
+        <div className="flex-1 overflow-y-auto subtle-scroll p-5 sm:p-6 space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {items.map((source) => (
               <SourceImageCard
@@ -127,6 +129,19 @@ export function SourcesGalleryModal({
                 showNarration
               />
             ))}
+          </div>
+          <div className="space-y-2.5 pt-2 border-t hairline-divider">
+            <HeritageLinksList
+              links={ALL_HERITAGE_LINKS}
+              language="he"
+              theme="dark"
+            />
+            <HeritageLinksList
+              links={[]}
+              language="he"
+              theme="dark"
+              showDruzePublicNote
+            />
           </div>
         </div>
       </div>

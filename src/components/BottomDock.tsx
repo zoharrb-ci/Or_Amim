@@ -30,6 +30,8 @@ import type {
   LastTreePosition,
   LightingMode,
 } from '../types';
+import { EnglishCefrSelector } from './EnglishCefrSelector';
+import { LicenseBadgeStrip } from './LicenseBadgeStrip';
 import { MissionPositionIndicator } from './MissionPositionIndicator';
 import { ShofarIcon } from './ShofarIcon';
 
@@ -395,8 +397,14 @@ export function BottomDock({
               </span>
             </button>
           )}
+          {language === 'en' && (
+            <EnglishCefrSelector variant="badge" theme="dark" className="shrink-0" />
+          )}
         </div>
       </nav>
+      <div className="pointer-events-auto mt-1.5 rounded-lg bg-[#070c16]/70 border border-white/10 px-2.5 py-1 backdrop-blur-sm max-w-full">
+        <LicenseBadgeStrip language={language} theme="dark" compact />
+      </div>
     </div>
   );
 }

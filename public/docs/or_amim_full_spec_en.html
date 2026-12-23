@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Or Amim — Full Technical Specification (Updated Dec 2026)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-dark: #0f1724;
+      --ink: #1e2430;
+      --muted: #525d70;
+      --accent: #d99b1e;
+      --accent-soft: #fdf6e6;
+      --border: #dfe4ec;
+      --surface: #f7f9fc;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; font-family: 'Noto Sans', system-ui, sans-serif; color: var(--ink); background: #e8edf3; line-height: 1.5; }
+    .toolbar {
+      position: sticky; top: 0; z-index: 20;
+      background: #0f1724; color: #f4f1ea;
+      padding: 10px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .toolbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #fff;
+      padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none;
+    }
+    .btn-primary { background: #f5b027; color: #0f1724; border-color: #f5b027; }
+    .page {
+      width: 210mm; min-height: 297mm; margin: 18px auto; background: #fff;
+      box-shadow: 0 12px 36px rgba(15,23,36,0.14); position: relative;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .cover {
+      background: var(--bg-dark); color: #f8f5ee; padding: 48mm 22mm 24mm;
+      justify-content: flex-start;
+    }
+    .cover-kicker { color: #f5b027; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 14px; }
+    .cover h1 { font-size: 46px; font-weight: 800; margin: 0 0 18px; letter-spacing: -0.02em; }
+    .cover-sub { font-size: 16px; color: #d3d9e3; max-width: 145mm; margin: 0 0 26px; line-height: 1.55; }
+    .cover-rule { width: 42mm; height: 4px; background: #f5b027; border-radius: 2px; margin-bottom: 24px; }
+    .cover-box {
+      border: 1px solid rgba(245,176,39,0.35); border-radius: 10px;
+      padding: 18px 22px; background: rgba(255,255,255,0.03); max-width: 160mm;
+      font-size: 13px; line-height: 1.85;
+    }
+    .cover-box strong { color: #f5b027; }
+    .cover-badge {
+      display: inline-block; margin-top: 26px; padding: 6px 12px; border-radius: 6px;
+      background: rgba(245,176,39,0.14); border: 1px solid rgba(245,176,39,0.4);
+      color: #f8d483; font-size: 11px; font-weight: 700;
+    }
+    .content-page { padding: 15mm 18mm 18mm; }
+    .running-head {
+      display: flex; justify-content: space-between; font-size: 10px; color: #6c778a;
+      border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-bottom: 16px;
+    }
+    .running-foot {
+      margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border);
+      text-align: center; font-size: 10px; color: #6c778a;
+    }
+    h2 {
+      font-size: 17px; font-weight: 800; color: #0f1724; margin: 16px 0 8px;
+      padding-bottom: 5px; border-bottom: 2px solid var(--accent);
+    }
+    h2:first-of-type { margin-top: 4px; }
+    h3 { font-size: 12.5px; font-weight: 700; color: #162133; margin: 10px 0 5px; }
+    p, li { font-size: 10.6px; color: var(--ink); margin: 0 0 5px; }
+    ul, ol { margin: 0 0 8px; padding-inline-start: 18px; }
+    ul ul { margin-top: 3px; }
+    code {
+      font-family: 'JetBrains Mono', monospace; font-size: 9.2px;
+      background: #eef2f7; padding: 1px 4px; border-radius: 4px; color: #162844;
+    }
+    .callout {
+      background: var(--accent-soft); border-inline-start: 3px solid var(--accent);
+      padding: 8px 12px; border-radius: 6px; margin: 8px 0 10px; font-size: 10.2px;
+    }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 10px; }
+    .mini-card {
+      border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: var(--surface);
+      font-size: 9.8px; line-height: 1.45;
+    }
+    .mini-card strong { display: block; font-size: 10.6px; color: #0f1724; margin-bottom: 3px; }
+    .arch-box {
+      background: #0f1724; color: #e8eef7; border-radius: 8px; padding: 12px 14px;
+      font-family: 'JetBrains Mono', monospace; font-size: 8.6px; line-height: 1.5;
+      white-space: pre; overflow-x: auto; margin: 8px 0 12px;
+    }
+    table { width: 100%; border-collapse: collapse; margin: 8px 0 10px; font-size: 9.1px; }
+    th { background: #141e30; color: #fff; text-align: start; padding: 6px 8px; font-weight: 700; }
+    td { padding: 5.5px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tr:nth-child(even) td { background: #f8fafc; }
+    .new-tag {
+      display: inline-block; font-size: 7.5px; font-weight: 800; color: #0f1724;
+      background: #f5b027; padding: 1px 4px; border-radius: 3px; margin-inline-start: 4px; vertical-align: middle;
+    }
+    @page { size: A4; margin: 0; }
+    @media print {
+      body { background: #fff; }
+      .toolbar { display: none !important; }
+      .page { margin: 0; box-shadow: none; page-break-after: always; }
+      .page:last-of-type { page-break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <span style="font-size:12px;font-weight:700;">Or Amim — Full Technical Specification (EN · Dec 2026)</span>
+    <div class="toolbar-actions">
+      <a class="btn" href="./or_amim_full_spec_he.html">עברית (RTL)</a>
+      <button class="btn btn-primary" onclick="window.print()">Print / Save as PDF</button>
+    </div>
+  </div>
+
+  <!-- PAGE 1: COVER -->
+  <section class="page cover">
+    <div class="cover-kicker">Introduction, Game World &amp; Full Technical Specification</div>
+    <h1>Or Amim</h1>
+    <p class="cover-sub">
+      An experiential, multicultural, and multilingual learning environment combining inquiry,
+      design, privacy-safe analytics, and international content governance
+    </p>
+    <div class="cover-rule"></div>
+    <div class="cover-box">
+      <div><strong>Creators:</strong> Zohar Rabinovich &amp; Paz Rosen</div>
+      <div><strong>Course:</strong> Technologies and Artificial Intelligence in Teaching, Learning, and Assessment</div>
+      <div><strong>Program:</strong> M.Ed. in Learning Technologies and Innovation</div>
+      <div><strong>Institution:</strong> Gordon Academic College of Education, Haifa, Israel</div>
+      <div><strong>Repository:</strong> <code>https://github.com/zoharrb-ci/Or_Amim</code></div>
+    </div>
+    <span class="cover-badge">Updated Edition · December 2026 · 3-Tier Complexity · Focus Reading · Privacy-Safe Traffic · 2FA Back Office</span>
+  </section>
+
+  <!-- PAGE 2: WORLD, FLOW, 3-TIER COMPLEXITY & READING FOCUS -->
+  <section class="page content-page">
+    <div class="running-head">
+      <span>Or Amim · Introduction &amp; Full Technical Specification</span>
+      <span>Zohar Rabinovich &amp; Paz Rosen · Gordon College</span>
+    </div>
+
+    <h2>1. Introduction: Essence of the Game &amp; Spatial Axis</h2>
+    <p><strong>Or Amim</strong> is a multicultural, multi-age, and multilingual inquiry game. The 3D world is organized around an open, egalitarian central axis where four primary sites face inward toward a shared center.</p>
+    <ul>
+      <li><strong>Hall of Communities (Center):</strong> An open domed structure hosting an equal circle of <strong>7 communities</strong> (Judaism, Islam, Christianity, Druze, Bedouins, Circassians, and Bahá'ís) around the center stone <em>Fabric of Light</em>. Integrates <strong>21 symbol quests</strong> (3 per community), a historical timeline scroll of <strong>10 communities and streams</strong>, and the <strong>Gate of Unity and Completion</strong>.</li>
+      <li><strong>Four Primary Sites (Around the Hall):</strong>
+        <ul>
+          <li><strong>North — The Temple (Mount Moriah):</strong> Key of <em>"Stone of Unity."</em></li>
+          <li><strong>West — Dome of the Rock:</strong> Key of <em>"Dome of Light."</em></li>
+          <li><strong>East — Church of the Holy Sepulchre:</strong> Key of <em>"Candle of Hope."</em></li>
+          <li><strong>South — Maqam Nabi Shu'ayb:</strong> Key of <em>"Stone of the Covenant"</em> (public, respectful content only; <code>RespectCheck</code> &amp; ethical boundary tags enforced).</li>
+          <li>Each site includes <strong>3 sub-stations</strong> (Source, Symbol, Unity), a hospitality table, a representative melody, and rules of respect.</li>
+        </ul>
+      </li>
+      <li><strong>Four Virtue Stations:</strong> Slowing &amp; Inner Quiet, Diversity, Balance, and Peace — completing each station lights a permanent ring of light inside the dome of the Hall.</li>
+      <li><strong>Characters in the Space:</strong> The Prophet Guide in a white robe, <strong>10</strong> 3D temple figures, and <strong>30</strong> figures from the communities and traditions (<strong>40 characters total</strong>). Name tags appear only on proximity or hover.</li>
+    </ul>
+
+    <h2>2. Gameplay Flow, Three-Tier Complexity &amp; Reading Support</h2>
+    <ul>
+      <li><strong>Onboarding Sequence:</strong> Title screen with the three symbols and language selection → Short story screen with complexity-tier and character selection → Aerial opening tour above the compound → Free entry into the space.</li>
+    </ul>
+
+    <div class="grid-3">
+      <div class="mini-card">
+        <strong><code>under_9</code> · Under 9 <span class="new-tag">NEW</span></strong>
+        Short sentences, Hebrew niqqud enabled by default, focus on one visual symbol and a single short somatic action.
+      </div>
+      <div class="mini-card">
+        <strong><code>9_14</code> · Ages 9–14 <span class="new-tag">NEW</span></strong>
+        Graduated historical-cultural context, a choice prompt, or a bridge between communities.
+      </div>
+      <div class="mini-card">
+        <strong><code>14_plus</code> · Ages 14+ <span class="new-tag">NEW</span></strong>
+        Ethical analysis, privacy boundaries (e.g., Druze public-only knowledge), perspective comparison &amp; synthesis.
+      </div>
+    </div>
+    <p style="font-size:9.6px;color:var(--muted);">Backward compatibility: legacy <code>junior</code> → <code>under_9</code> and <code>explorer</code> → <code>14_plus</code> via <code>normalizeComplexityBand()</code>, <code>complexityBandToLegacyTier()</code>, and <code>resolveTieredContent()</code>.</p>
+
+    <ul>
+      <li><strong>Structured Card Tree (3 Collapsible Stages): <span class="new-tag">NEW</span></strong> Every card (character, symbol, source, dialogue, mission) expands chronologically/logically into <strong>(1) Visual Core Summary</strong> → <strong>(2) Timeline &amp; Community Context</strong> (with <em>Public Knowledge</em> or <em>Ethical Boundary — Public Only</em> badge) → <strong>(3) Focused Mission</strong> tailored to the active band (optional embodied cue; no forced completion). Includes <em>Collapse All</em> and <em>Open Next Step</em> controls.</li>
+      <li><strong>Reading Focus Mode &amp; Guided "Next" Flow: <span class="new-tag">NEW</span></strong> The active reading/answering frame displays a bold accent border, ring glow, elevated contrast, and an inline badge (<em>"Read / answer here"</em> / <em>"Answer here"</em>). Surrounding non-active text is gently dimmed and blurred (<code>opacity-45 blur-[1.75px]</code>, sharp on hover/click), toggled anytime via <em>Reading focus on / Show all sharp</em>. A footer prompt and <strong>Next</strong> button guide learners step-by-step from <code>1 → 2 → 3 → Answer / Confirm</code>.</li>
+      <li><strong>Visual Mission Position Indicator: <span class="new-tag">NEW</span></strong> Compact numbered breadcrumb/stepper (<code>[Space] › [Branch] › [Step X/3]</code>) with a self-paced counter and free jumping (no penalties or locks). Integrated across <code>TopBar</code>, <code>BottomDock</code>, <code>StationModal</code>, <code>HallOfCommunitiesModal</code>, and <code>IntegrationGateModal</code>; persisted view shown in <code>RiddlesMapModal</code> and <code>PrintableJournal</code>.</li>
+      <li><strong>Student–Teacher Separation &amp; Voice:</strong> Warm, jargon-free student text (plus optional Hebrew niqqud and 3-speed narration); pedagogical rationale and answer keys remain solely in the teacher guide.</li>
+      <li><strong>Persistent Navigation Bars:</strong> Fixed Top Bar (4 Unity Keys, Completion Gate, language selector, 3-tier complexity selector, position pill, camera toggle, Guide, Home) and Collapsible Bottom Bar (lighting, audio, Hall of Communities, Unified Hub, Journal, Insights Board, Back Office).</li>
+    </ul>
+
+    <div class="running-foot">Page 2 of 4</div>
+  </section>
+
+  <!-- PAGE 3: HUB, ARCHITECTURE & BACK OFFICE AUTH -->
+  <section class="page content-page">
+    <div class="running-head">
+      <span>Or Amim · Unified Hub, Architecture &amp; Back Office</span>
+      <span>Zohar Rabinovich &amp; Paz Rosen · Gordon College</span>
+    </div>
+
+    <h2>3. Unified Content Hub &amp; Data Matrix</h2>
+    <p>A single central window consolidates all game materials under a triple-filter engine linking every item to a community/tradition, a shared value / universal idea (<strong>7 values</strong>), and a spatial location (<strong>8 sites and zones</strong>):</p>
+    <ol>
+      <li><strong>Sources &amp; Glossary:</strong> Information cards, zoomable imagery, structured card trees, and tiered explanations.</li>
+      <li><strong>Characters:</strong> Era, story, melody, discussion prompt, and direct jump to the 3D character.</li>
+      <li><strong>Dialogue Cards:</strong> Short story, quote, and open question for classroom or personal reflection.</li>
+      <li><strong>Map &amp; Quests:</strong> Fixed spatial map (North/South/East/West/Center), active quest list, and last tree position.</li>
+      <li><strong>Breath &amp; Attunement:</strong> 8 short somatic exercises (3 no-penalty choice steps) and 4 extended inquiry quests.</li>
+      <li><strong>Overview (Content Matrix):</strong> Expandable, filterable, and exportable master table.</li>
+    </ol>
+
+    <h2>4. Technical Architecture &amp; Back Office Authentication</h2>
+    <div class="arch-box">Browser (React 19 + TypeScript + Vite + Three.js)
+├── Learners App (3D World · Card Trees · Reading Focus · Unified Hub · Timeline)
+│     ├── Live Content Merge &lt;── /backofficeLanguages &amp; /publishedContent
+│     └── Privacy-Safe Tracker ──&gt; /trafficSessions (zero IP, no fingerprint, daily UTC token)
+└── Back Office (#backoffice)
+      ├── Layer 1: Firebase Auth (Google Popup) + Authorized-Domain Fix Helper
+      ├── Layer 2 (Full-Stack Server): 6-Digit Email OTP (/api/backoffice/otp/* · Resend/SMTP)
+      ├── Layer 2 (Static GitHub Pages): Verified Google Sign-In + Firestore RBAC entry
+      └── Workspace: Content Library · Review Queue · Editors · Languages · Traffic Monitor
+
+Express Server (server.ts) &amp; GitHub Actions (.github/workflows/traffic-snapshot.yml)
+├── /api/backoffice/otp/{request,verify,status,logout}  (in-memory tokens, 5m TTL, cooldown)
+└── Daily CSV export (TRAFFIC_GITHUB_TOKEN) ──&gt; docs/traffic/{views,clones,actions_runs}.csv
+
+Firebase Cloud (Project: forward-wall-sxq1s)
+└── Firestore DB: ai-studio-remix-8959fc45-a944-4759-aefb-c3500dc2dbd2 + Hardened Security Rules</div>
+
+    <h3>Back Office Sign-In Resilience &amp; Dual-Mode Access <span class="new-tag">UPDATED</span></h3>
+    <ul>
+      <li><strong>3-Step Built-In Sign-In Guide (<code>BackOfficeAuthGate.tsx</code>):</strong> Guides editors through Google (Gmail) authentication, verification step, and self-service access requests (choosing target languages &amp; content types for admin approval).</li>
+      <li><strong>Full-Stack 2FA Email OTP:</strong> On the Express server, verified editors complete a single-use 6-digit email code (Resend via <code>RESEND_API_KEY</code> or SMTP, with 5-minute expiry, resend cooldown, lockout protection, and preview fallback code in dev).</li>
+      <li><strong>Static GitHub Pages Compatibility (<code>*.github.io</code>):</strong> Automatically detects static hosting with no Node OTP backend; after Google Sign-In and Firestore RBAC checks pass, managers enter directly via <em>"Enter Back Office"</em>, remaining protected by verified Google Auth and Firestore rules.</li>
+      <li><strong>Localized Errors &amp; <code>auth/unauthorized-domain</code> Helper:</strong> Translates common Auth errors into Hebrew, Arabic, and English. Displays an auto-opening fix card showing the exact current hostname, a <strong>Copy</strong> button, and a direct link to Firebase Authentication Settings.</li>
+      <li><strong>Governance:</strong> Pre-invites + self-service requests, <code>editor</code> / <code>reviewer</code> / <code>super_admin</code> roles, dynamic languages with fallback, 256px sidebar, <code>email_verified</code> enforcement, schema validation, <code>request.time</code>, PII isolation, bounded <code>limit()</code> queries, and explicit saves.</li>
+      <li><strong>Bugfix Stability:</strong> Removed render-time <code>setState</code> inside <code>StructuredCardTree.toggleNode()</code> updater callback to ensure clean React updates across <code>HallOfCommunitiesModal</code>.</li>
+    </ul>
+
+    <div class="running-foot">Page 3 of 4</div>
+  </section>
+
+  <!-- PAGE 4: DATA MODEL & PRIVACY-SAFE TRAFFIC -->
+  <section class="page content-page">
+    <div class="running-head">
+      <span>Or Amim · Firestore Data Model &amp; Privacy-Safe Analytics</span>
+      <span>Zohar Rabinovich &amp; Paz Rosen · Gordon College</span>
+    </div>
+
+    <h2>5. Firestore Data Model (11 Collections)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:24%;">Collection</th>
+          <th style="width:36%;">Role &amp; Core Data</th>
+          <th style="width:18%;">Read</th>
+          <th style="width:22%;">Write</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>editors/{uid}</code></td><td>Editor profile, role, status, allowed languages (≤20) &amp; types (≤6).</td><td>Owner / <code>super_admin</code></td><td><code>super_admin</code> / atomic claim</td></tr>
+        <tr><td><code>editorInvites/{emailKey}</code></td><td>Pre-invite by normalized Gmail, permissions, <code>invited/claimed/revoked</code>.</td><td><code>super_admin</code> / invitee</td><td><code>super_admin</code> (claimed lock)</td></tr>
+        <tr><td><code>editorRequests/{uid}</code></td><td>Self-service join request (name, verified email, languages, note).</td><td>Requester / <code>super_admin</code></td><td>Created by user; decided by admin</td></tr>
+        <tr><td><code>backofficeLanguages/{code}</code></td><td>ISO code, native/English names, direction (<code>rtl/ltr</code>), fallback &amp; flags.</td><td>All users</td><td><code>super_admin</code> only</td></tr>
+        <tr><td><code>publishedContent/{itemId}</code></td><td>Live content override/custom item, mapping, translations, version.</td><td>All users</td><td><code>super_admin</code> / authorized reviewer</td></tr>
+        <tr><td><code>contentDrafts/{draftId}</code></td><td>Single-language drafts (<code>draft/pending_review/approved/rejected</code>).</td><td>Author, admin, reviewer</td><td>Authorized editor; decided by admin</td></tr>
+        <tr><td><code>trafficSessions/{sessionId}</code> <span class="new-tag">NEW</span></td><td>Zero-PII session log: daily UTC <code>visitorId</code>, <code>hostKind</code>, <code>activeSeconds</code> (≤14400), 16 sections, <code>isAutomated</code>.</td><td><code>super_admin</code> only</td><td>Bounded public create/update; delete <code>super_admin</code></td></tr>
+        <tr><td><code>users/{userId}</code></td><td>Personal progress, avatar, lighting, completed stations &amp; riddles.</td><td>Owner / admin</td><td>Owner</td></tr>
+        <tr><td><code>users/{userId}/reflections/{id}</code></td><td>Learner reflection entries (local-only by default unless pilot-approved).</td><td>Owner / admin</td><td>Owner</td></tr>
+        <tr><td><code>submissions/{userId}</code></td><td>Compact summary record for lecturer dashboard.</td><td>Owner / admin</td><td>Owner</td></tr>
+        <tr><td><code>admins/{userId}</code></td><td>Admin role marker document.</td><td>Owner / admin</td><td>Read-only from client</td></tr>
+      </tbody>
+    </table>
+
+    <h2>6. Privacy-Safe Traffic Monitoring &amp; GitHub Archiving <span class="new-tag">NEW</span></h2>
+    <div class="callout">
+      <strong>School &amp; Ministry of Education Privacy Guarantee:</strong> Zero IP address logging, zero browser/device fingerprinting (no <code>userAgent</code> or screen size stored), and <strong>no student reflection text</strong> uploaded to cloud databases unless explicitly approved for a course or pilot.
+    </div>
+    <ul>
+      <li><strong>Anonymous Daily Rotation:</strong> Random <code>visitorId</code> resets each UTC day (preventing cross-day tracking); <code>sessionId</code> is ephemeral per tab. Honors <code>navigator.doNotTrack</code> and pauses inside manager Back Office views.</li>
+      <li><strong>Bot / CI Separation:</strong> Flags automated sessions via <code>navigator.webdriver === true</code> (<code>isAutomated</code>) so automated builds or headless checks are never confused with student traffic.</li>
+      <li><strong>Back Office → Traffic Monitor (<code>BackOfficeTrafficPanel.tsx</code>):</strong> Filters by date range (<code>7d/14d/30d/all</code>), deployment channel (<code>github_pages</code>, <code>preview</code>, <code>dev</code>, <code>other</code>), and bot toggle. Displays KPI summary cards, daily trend chart, active-duration breakdown across 16 allowlisted game sections, snapshot CSV loader, and per-session delete.</li>
+      <li><strong>GitHub 14-Day Window Solution:</strong> GitHub's Traffic tab retains only a rolling 14-day window. The scheduled workflow <code>.github/workflows/traffic-snapshot.yml</code> and script <code>scripts/export-github-traffic.mjs</code> archive daily deduplicated CSV snapshots into <code>docs/traffic/</code>:
+        <ul>
+          <li><code>github_views.csv</code> — daily page/repository views and unique visitors</li>
+          <li><code>github_clones.csv</code> — daily clones and uniques</li>
+          <li><code>github_actions_runs.csv</code> — Actions &amp; Pages deployment logs (separating CI from learners)</li>
+        </ul>
+      </li>
+      <li><strong>One-Time Token Setup:</strong> Add a fine-grained read-only GitHub secret named <code>TRAFFIC_GITHUB_TOKEN</code> scoped to <code>zoharrb-ci/Or_Amim</code> with <strong>Administration</strong>, <strong>Actions</strong>, and <strong>Metadata</strong> read-only access, then run <em>Actions → Archive GitHub Traffic Snapshot → Run workflow</em>.</li>
+    </ul>
+
+    <div class="running-foot">Page 4 of 4 · Or Amim Specification · December 2026</div>
+  </section>
+</body>
+</html>

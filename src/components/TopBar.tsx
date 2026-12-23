@@ -1,4 +1,5 @@
 import { Award, Camera, Home, Info, Lock } from 'lucide-react';
+import { EnglishCefrSelector } from './EnglishCefrSelector';
 import { HelpGuidanceButton } from './HelpGuidanceButton';
 import {
   COMPLEXITY_BANDS,
@@ -221,6 +222,10 @@ export function TopBar({
                 </button>
               ))}
             </div>
+
+            {language === 'en' && (
+              <EnglishCefrSelector variant="compact" theme="dark" />
+            )}
           </div>
 
           {/* Action cluster: Viewpoint Toggle + Guide + Home */}
@@ -339,6 +344,10 @@ export function TopBar({
                 </button>
               ))}
             </div>
+
+            {language === 'en' && (
+              <EnglishCefrSelector variant="compact" theme="dark" />
+            )}
           </div>
         </div>
       </div>

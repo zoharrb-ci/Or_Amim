@@ -3,13 +3,23 @@ import {
   normalizeComplexityBand,
   shouldDefaultNiqqud,
 } from '../game/complexity';
+import { normalizeCefrLevel } from '../i18n/englishCefr';
+import { resolveLocalizedWithCefr } from '../i18n/englishLevelContent';
 import { applyNiqqudMode } from '../i18n/hebrewNiqqud';
-import type { AgeTier, ComplexityBand, LanguageCode, SpeechSpeed } from '../types';
+import type {
+  AgeTier,
+  ComplexityBand,
+  EnglishCefrLevel,
+  LanguageCode,
+  LocalizedText,
+  SpeechSpeed,
+} from '../types';
 
 export interface ReadingSupportContextValue {
   language: LanguageCode;
   ageTier: AgeTier;
   complexityBand: ComplexityBand;
+  cefrLevel: EnglishCefrLevel;
   isHeJunior: boolean;
   isHeUnder9: boolean;
   niqqudEnabled: boolean;
@@ -17,13 +27,17 @@ export interface ReadingSupportContextValue {
   setNiqqudEnabled: (enabled: boolean) => void;
   toggleNiqqud: () => void;
   setSpeechSpeed: (speed: SpeechSpeed) => void;
+  setCefrLevel: (level: EnglishCefrLevel) => void;
   formatHebrew: (text: string) => string;
+  /** Resolves LocalizedText using active language and CEFR English level (A2-C1). */
+  t: (entry: LocalizedText) => string;
 }
 
 const DEFAULT_VALUE: ReadingSupportContextValue = {
   language: 'he',
   ageTier: 'explorer',
   complexityBand: '9_14',
+  cefrLevel: 'B1',
   isHeJunior: false,
   isHeUnder9: false,
   niqqudEnabled: false,
@@ -31,7 +45,9 @@ const DEFAULT_VALUE: ReadingSupportContextValue = {
   setNiqqudEnabled: () => {},
   toggleNiqqud: () => {},
   setSpeechSpeed: () => {},
+  setCefrLevel: () => {},
   formatHebrew: (text) => text,
+  t: (entry) => entry.he,
 };
 
 const ReadingSupportContext = createContext<ReadingSupportContextValue>(DEFAULT_VALUE);
@@ -40,10 +56,12 @@ interface ReadingSupportProviderProps {
   language: LanguageCode;
   ageTier: AgeTier;
   complexityBand?: ComplexityBand;
+  cefrLevel?: EnglishCefrLevel;
   niqqudEnabled: boolean;
   speechSpeed: SpeechSpeed;
   setNiqqudEnabled: (enabled: boolean) => void;
   setSpeechSpeed: (speed: SpeechSpeed) => void;
+  setCefrLevel?: (level: EnglishCefrLevel) => void;
   children: React.ReactNode;
 }
 
@@ -51,19 +69,29 @@ export function ReadingSupportProvider({
   language,
   ageTier,
   complexityBand: complexityBandProp,
+  cefrLevel: cefrLevelProp,
   niqqudEnabled,
   speechSpeed,
   setNiqqudEnabled,
   setSpeechSpeed,
+  setCefrLevel: setCefrLevelProp,
   children,
 }: ReadingSupportProviderProps) {
   const complexityBand: ComplexityBand = complexityBandProp ?? normalizeComplexityBand(ageTier);
+  const cefrLevel: EnglishCefrLevel = normalizeCefrLevel(cefrLevelProp, ageTier);
   const isHeUnder9 = shouldDefaultNiqqud(complexityBand, language);
   const isHeJunior = isHeUnder9 || (language === 'he' && ageTier === 'junior');
 
   const toggleNiqqud = useCallback(() => {
     setNiqqudEnabled(!niqqudEnabled);
   }, [niqqudEnabled, setNiqqudEnabled]);
+
+  const setCefrLevel = useCallback(
+    (level: EnglishCefrLevel) => {
+      setCefrLevelProp?.(level);
+    },
+    [setCefrLevelProp],
+  );
 
   const formatHebrew = useCallback(
     (text: string) => {
@@ -73,11 +101,18 @@ export function ReadingSupportProvider({
     [isHeJunior, niqqudEnabled],
   );
 
+  const t = useCallback(
+    (entry: LocalizedText) =>
+      resolveLocalizedWithCefr(entry, language, cefrLevel, ageTier),
+    [language, cefrLevel, ageTier],
+  );
+
   const value = useMemo<ReadingSupportContextValue>(
     () => ({
       language,
       ageTier,
       complexityBand,
+      cefrLevel,
       isHeJunior,
       isHeUnder9,
       niqqudEnabled,
@@ -85,12 +120,15 @@ export function ReadingSupportProvider({
       setNiqqudEnabled,
       toggleNiqqud,
       setSpeechSpeed,
+      setCefrLevel,
       formatHebrew,
+      t,
     }),
     [
       language,
       ageTier,
       complexityBand,
+      cefrLevel,
       isHeJunior,
       isHeUnder9,
       niqqudEnabled,
@@ -98,7 +136,9 @@ export function ReadingSupportProvider({
       setNiqqudEnabled,
       toggleNiqqud,
       setSpeechSpeed,
+      setCefrLevel,
       formatHebrew,
+      t,
     ],
   );
 

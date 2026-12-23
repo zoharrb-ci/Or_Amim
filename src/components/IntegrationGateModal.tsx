@@ -12,6 +12,7 @@ import type {
   ThreeFaithsStation,
   UnityTokenId,
 } from '../types';
+import { EnglishCefrSelector } from './EnglishCefrSelector';
 import { HelpGuidanceButton } from './HelpGuidanceButton';
 import { MissionPositionIndicator } from './MissionPositionIndicator';
 
@@ -224,6 +225,9 @@ export const IntegrationGateModal: React.FC<IntegrationGateModalProps> = ({
             </p>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
+            {language === 'en' && (
+              <EnglishCefrSelector variant="badge" theme="light" />
+            )}
             <HelpGuidanceButton topic="integration_gate" language={language} theme="light" />
             <button
               type="button"

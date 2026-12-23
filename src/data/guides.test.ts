@@ -10,9 +10,10 @@ import {
 } from './guides';
 
 const NIQQUD_RE = /[\u0591-\u05C7]/;
+const VOWEL_NIQQUD_RE = /[\u0591-\u05BD\u05BF-\u05C7]/;
 const OLD_ROBE_RE = /גַּלַב|גְּלַב|גלביה/;
 
-test('student and teacher guides are fully vocalized and non-empty', () => {
+test('student guide is vocalized while teacher guide has no Hebrew vowel niqqud', () => {
   assert.ok(STUDENT_GUIDE_CARDS.length >= 4);
   assert.ok(TEACHER_GUIDE_SECTIONS.length >= 3);
 
@@ -23,11 +24,36 @@ test('student and teacher guides are fully vocalized and non-empty', () => {
     assert.doesNotMatch(card.text, OLD_ROBE_RE, `Student card ${card.id} must not use old robe word`);
   }
 
+  const heGuide = LOCALIZED_GUIDES.he;
+  const teacherFields: Array<[string, string]> = [
+    ['teacherTab', heGuide.labels.teacherTab],
+    ['headerNote', heGuide.labels.headerNote],
+    ['framingBadge', heGuide.labels.framingBadge],
+    ['framingPartLabel', heGuide.labels.framingPartLabel],
+    ['answerKeyToggle', heGuide.labels.answerKeyToggle],
+    ['ringOrderPrefix', heGuide.labels.ringOrderPrefix],
+    ['cipherPrefix', heGuide.labels.cipherPrefix],
+    ['adminTitle', heGuide.labels.adminTitle],
+    ['adminDesc', heGuide.labels.adminDesc],
+    ['adminCta', heGuide.labels.adminCta],
+    ['teacherIntro.title', heGuide.teacherIntro.title],
+    ['teacherIntro.subtitle', heGuide.teacherIntro.subtitle],
+    ['framingHeading', heGuide.framingHeading],
+    ['framingOpeningNote', heGuide.framingOpeningNote],
+    ['answerKeyNote', heGuide.answerKeyNote],
+  ];
+
+  for (const [name, value] of teacherFields) {
+    assert.doesNotMatch(value, VOWEL_NIQQUD_RE, `Teacher field ${name} must not contain Hebrew vowel niqqud`);
+  }
+
   for (const section of TEACHER_GUIDE_SECTIONS) {
-    assert.match(section.title, NIQQUD_RE, `Teacher section ${section.id} title should be vocalized`);
+    assert.doesNotMatch(section.kicker, VOWEL_NIQQUD_RE, `Teacher section ${section.id} kicker must not contain niqqud`);
+    assert.doesNotMatch(section.title, VOWEL_NIQQUD_RE, `Teacher section ${section.id} title must not contain niqqud`);
+    assert.doesNotMatch(section.narrationText, VOWEL_NIQQUD_RE, `Teacher section ${section.id} narrationText must not contain niqqud`);
     assert.ok(section.bullets.length >= 3);
     for (const bullet of section.bullets) {
-      assert.match(bullet, NIQQUD_RE, `Teacher bullet in ${section.id} should be vocalized`);
+      assert.doesNotMatch(bullet, VOWEL_NIQQUD_RE, `Teacher bullet in ${section.id} must not contain niqqud`);
       assert.doesNotMatch(bullet, OLD_ROBE_RE, `Teacher bullet must not use old robe word`);
     }
   }

@@ -321,7 +321,7 @@ export const WELCOME_CARDS_I18N: Array<{
       en: 'Exploring Places & the Scroll of Time',
     },
     body: {
-      he: 'סביב היכל העדות עומדים 4 אתרים (בית המקדש, כיפת הסלע, כנסיית הקבר ומקאם נבי שועייב), ובתוך ההיכל מחכה גלילת הזמן של 10 קהילות. בכל מפגש מתקרבים בסקרנות ובכבוד — אין חובה להשלים הכול, כל צעד נספר.',
+      he: 'סביב הֵיכָל העדות עומדים 4 מקדשים ובתוך ההיכל מחכה מגילת הזמן שֶׁל 10 קְהִלּוֹת. בכל מפגש מתקרבים בסקרנות ובכבוד — אין חובה להשלים הכול, כָּל צעד נספר',
       ar: 'حول قاعة الطوائف أربع محطات رئيسية، وفي داخلها لفافة الزمن لعشر جماعات وتقاليد. في كل لقاء نقترب بفضول واحترام — لا يوجد إجبار، كل خطوة تُحتسب.',
       en: 'Four landmarks surround the Hall of Communities, and inside waits the Scroll of Time across 10 communities. Approach every encounter with curiosity and respect — nothing is forced, and every step counts.',
     },
@@ -342,6 +342,24 @@ export const WELCOME_CARDS_I18N: Array<{
       he: 'במרכז הסיור מחכים לכם תרגילי נשימה והקשבה, משימות, מקורות, דמויות וכרטיסי שיח. בסוף המסע תוכלו לשמור משפט אחד או מילה אחת ביומן ולהדפיס תעודת „אור עמים”.',
       ar: 'في مركز الجولة تنتظركم تمارين هدوء وإصغاء، مهام، مصادر، شخصيات وبطاقات حوار. وفي الختام يمكن حفظ كلمة أو جملة في اليومية وطباعة شهادة «نور الأمم».',
       en: 'Inside the tour hub await calming practices, missions, sources, figures, and dialogue cards. Save even one word or sentence in your journal to print your Light of Nations certificate.',
+    },
+  },
+  {
+    id: 'guided_tour_progress',
+    kicker: {
+      he: 'בחירה חופשית · מעקב ברור',
+      ar: 'اختيار حر · متابعة واضحة',
+      en: 'Free Choice · Clear Tracking',
+    },
+    title: {
+      he: 'סיור מודרך וסרגל ההתקדמות',
+      ar: 'الجولة الموجّهة وشريط التقدّم',
+      en: 'Guided Tour & Progress Bar',
+    },
+    body: {
+      he: 'בצד המסך מופיע סרגל התקדמות אנכי המציג את המקדשים, תחנות הסגולה ושער הסיום — ותמיד רואים איפה אתם ומה הושלם. אפשר ללחוץ על כל שלב כדי לקפוץ אליו מיד, לפתוח את הסיור המודרך (או מקש G) כדי להיעזר במדריך, ולמזער את הסרגל בכל רגע לסיור עצמאי חופשי.',
+      ar: 'يظهر على جانب الشاشة شريط تقدّم عمودي يعرض المعابد ومحطات الفضيلة وبوابة الختام — لتروا دائماً أين أنتم وما أُنجز. يمكنكم الضغط على أي مرحلة للانتقال إليها فوراً، أو فتح الجولة الموجّهة (أو المفتاح G) للاستعانة بالمرشد، وتصغير الشريط في أي وقت لجولة حرة.',
+      en: 'A vertical progress bar along the edge shows the sanctuaries, virtue stops, and the Final Gate — so you always see where you are and what is completed. Click any stop to jump straight there, open the Guided Tour (or press G) for the companion guide, and collapse the bar anytime to explore freely.',
     },
   },
 ];

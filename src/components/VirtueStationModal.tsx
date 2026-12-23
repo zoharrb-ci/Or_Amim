@@ -3,6 +3,7 @@ import { CheckCircle2, Sparkles, Wind, X } from 'lucide-react';
 import { useReadingSupport } from '../hooks/ReadingSupportContext';
 import { LANGUAGE_DIRECTION, UI_TRANSLATIONS } from '../i18n/translations';
 import type { AgeTier, ChallengeOption, LanguageCode, VirtueId, VirtueStation } from '../types';
+import { EnglishCefrSelector } from './EnglishCefrSelector';
 import { HebrewJuniorReadingBar } from './HebrewJuniorReadingBar';
 import { HelpGuidanceButton } from './HelpGuidanceButton';
 
@@ -71,7 +72,7 @@ export function VirtueStationModal({
     setShowHint(false);
   }, [virtue.id, ageTier]);
 
-  const { formatHebrew } = useReadingSupport();
+  const { formatHebrew, t } = useReadingSupport();
   const fmt = (txt: string) => (language === 'he' ? formatHebrew(txt) : txt);
   const dir = LANGUAGE_DIRECTION[language];
   const challenge = virtue.challenges[ageTier];
@@ -94,7 +95,7 @@ export function VirtueStationModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={virtue.title[language]}
+      aria-label={t(virtue.title)}
       dir={dir}
       className="no-print fixed inset-0 z-50 flex items-center justify-center bg-[#070c16]/80 p-4"
       onClick={(e) => {
@@ -115,6 +116,7 @@ export function VirtueStationModal({
                 <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{VIRTUE_COPY.ringBadge[language](virtue.ringIndex + 1)}</span>
               </span>
+              {language === 'en' && <EnglishCefrSelector variant="badge" theme="light" />}
               {onAgeTierChange && (
                 <div className="inline-flex items-center rounded-lg border border-stone-300 bg-stone-100 p-0.5 text-[11px]">
                   <button
@@ -143,9 +145,9 @@ export function VirtueStationModal({
               )}
             </div>
             <h2 className="font-display text-2xl font-bold text-stone-900">
-              {fmt(virtue.title[language])}
+              {fmt(t(virtue.title))}
             </h2>
-            <p className="text-sm text-stone-600">{fmt(virtue.subtitle[language])}</p>
+            <p className="text-sm text-stone-600">{fmt(t(virtue.subtitle))}</p>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             <HelpGuidanceButton topic="virtue_mission" language={language} theme="light" />
@@ -183,12 +185,12 @@ export function VirtueStationModal({
             <span>{fmt(VIRTUE_COPY.practiceTitle[language])}</span>
           </p>
           <p className="text-sm leading-relaxed text-stone-800">
-            {fmt(virtue.practicePrompt[language])}
+            {fmt(t(virtue.practicePrompt))}
           </p>
           {virtue.breathingGuide && (
             <div className="pt-1 flex items-center gap-2 text-xs font-bold text-sky-900">
               <span className="inline-block w-2.5 h-2.5 rounded-full bg-sky-500 animate-pulse" />
-              <span>{fmt(virtue.breathingGuide[language])}</span>
+              <span>{fmt(t(virtue.breathingGuide))}</span>
             </div>
           )}
         </div>
@@ -197,7 +199,7 @@ export function VirtueStationModal({
         <div className="space-y-3">
           <div className="flex items-start justify-between gap-2">
             <h3 className="text-base font-semibold text-stone-900">
-              {fmt(challenge.prompt[language])}
+              {fmt(t(challenge.prompt))}
             </h3>
             <button
               type="button"
@@ -210,7 +212,7 @@ export function VirtueStationModal({
 
           {showHint && (
             <p className="rounded-lg border border-stone-200 bg-stone-100 p-2.5 text-xs text-stone-700">
-              {fmt(challenge.hint[language])}
+              {fmt(t(challenge.hint))}
             </p>
           )}
 
@@ -228,7 +230,7 @@ export function VirtueStationModal({
                       : 'border-stone-300 bg-white text-stone-900 hover:border-stone-500'
                   }`}
                 >
-                  {fmt(option.label[language])}
+                  {fmt(t(option.label))}
                 </button>
               );
             })}
@@ -242,7 +244,7 @@ export function VirtueStationModal({
                   : 'border-rose-300 bg-rose-50 text-rose-900'
               }`}
             >
-              {fmt(selectedOption.feedback[language])}
+              {fmt(t(selectedOption.feedback))}
             </div>
           )}
         </div>
@@ -252,7 +254,7 @@ export function VirtueStationModal({
             {fmt(VIRTUE_COPY.reflectionTitle[language])}
           </p>
           <p className="text-xs sm:text-sm text-stone-700">
-            {fmt(challenge.reflectionQuestion[language])}
+            {fmt(t(challenge.reflectionQuestion))}
           </p>
         </div>
 
@@ -263,7 +265,7 @@ export function VirtueStationModal({
               <span>{fmt(VIRTUE_COPY.completedBadge[language])}</span>
             </span>
           ) : (
-            <span className="text-xs text-stone-500">{fmt(virtue.ringLabel[language])}</span>
+            <span className="text-xs text-stone-500">{fmt(t(virtue.ringLabel))}</span>
           )}
 
           <button
