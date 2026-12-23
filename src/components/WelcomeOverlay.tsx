@@ -315,10 +315,10 @@ export function WelcomeOverlay({
                 <Users className="w-4 h-4 text-sky-300 shrink-0" aria-hidden="true" />
                 <span>
                   {language === 'ar'
-                    ? '40 شخصية'
+                    ? '65 شخصية'
                     : language === 'en'
-                      ? '40 Figures'
-                      : '40 הדמויות'}
+                      ? '65 Figures'
+                      : '65 הדמויות'}
                 </span>
               </button>
             )}

@@ -75,7 +75,7 @@ export interface MatrixSourceItem {
 
 export interface MatrixCharacterItem {
   id: string;
-  originKind: 'biblical_3d' | 'compendium' | 'hall_rep';
+  originKind: 'biblical_3d' | 'compendium' | 'hall_rep' | 'historical_18';
   representationType: 'historical' | 'archetype' | 'community';
   communityId: HallCommunityId;
   universalIdeas: UniversalIdeaId[];
@@ -92,6 +92,17 @@ export interface MatrixCharacterItem {
   musicCueLabel: LocalizedText;
   teleportCharacterId?: string;
   openHallCommunityId?: CommunityId;
+  eraId?: 'antiquity' | 'middle_ages' | 'modern';
+  eraLabel?: LocalizedText;
+  symbols?: LocalizedText;
+  representationKind?: 'figure' | 'symbolic_light';
+  visualPalette?: {
+    robeHex: string;
+    accentHex: string;
+    badge: LocalizedText;
+    headwear: string;
+    prop: string;
+  };
 }
 
 export interface MatrixDialogueItem {

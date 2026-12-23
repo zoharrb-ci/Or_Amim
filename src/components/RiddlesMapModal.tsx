@@ -58,9 +58,9 @@ const MAP_COPY = {
     en: '4 Virtue Stations (Dome Rings)',
   },
   charactersBtn: {
-    he: '40 הדמויות',
-    ar: '40 شخصية',
-    en: '40 Figures',
+    he: '65 הדמויות',
+    ar: '65 شخصية',
+    en: '65 Figures',
   },
   stationCol: { he: 'מוקד / תחנה', ar: 'المحطة', en: 'Station' },
   tokenCol: { he: 'מפתח אחדות', ar: 'مفتاح الوحدة', en: 'Unity Key' },

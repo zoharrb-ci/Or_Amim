@@ -142,9 +142,9 @@ export const UI_TRANSLATIONS = {
     en: 'Hall of Communities',
   },
   charactersButton: {
-    he: 'דמויות (40)',
-    ar: 'شخصيات (40)',
-    en: 'Figures (40)',
+    he: 'דמויות (65)',
+    ar: 'شخصيات (65)',
+    en: 'Figures (65)',
   },
   dialogueButton: {
     he: 'שיח',

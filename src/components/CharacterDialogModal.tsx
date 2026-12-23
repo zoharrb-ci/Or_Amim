@@ -21,6 +21,14 @@ import {
   type BiblicalCharacter,
 } from '../data/biblicalCharacters';
 import { COMPENDIUM_CHARACTERS } from '../data/communitiesAndCharacters';
+import {
+  HISTORICAL_ERA_META,
+  HISTORICAL_FIGURES_18,
+  HISTORICAL_UNIVERSAL_THEMES,
+  type HistoricalEra,
+  type HistoricalFigure18,
+  type HistoricalReligion,
+} from '../data/historicalFigures18';
 import { LANGUAGE_DIRECTION } from '../i18n/translations';
 import type { AgeTier, CommunityId, HoshenHosenCharacterCard, LanguageCode } from '../types';
 import { EnglishCefrSelector } from './EnglishCefrSelector';
@@ -33,7 +41,7 @@ interface CharacterDialogModalProps {
   language?: LanguageCode;
   ageTier?: AgeTier;
   initialCommunityFilter?: CommunityId | 'all';
-  initialCatalogMode?: 'biblical' | 'compendium';
+  initialCatalogMode?: 'biblical' | 'compendium' | 'historical18';
   initialCompendiumCharacterId?: string | null;
   onSelectCharacter: (characterId: string) => void;
   onTeleportToCharacter: (characterId: string) => void;
@@ -42,6 +50,26 @@ interface CharacterDialogModalProps {
 }
 
 const CHAR_MODAL_COPY = {
+  historical18Tab: {
+    he: '18 דמויות (3 דתות × 3 תקופות)',
+    ar: '18 شخصية (3 ديانات × 3 حقب)',
+    en: '18 Key Figures (3 Eras)',
+  },
+  allEras: { he: 'הכל', ar: 'الكل', en: 'All Eras' },
+  judaismShort: { he: 'יהדות', ar: 'اليهودية', en: 'Judaism' },
+  christianityShort: { he: 'נצרות', ar: 'المسيحية', en: 'Christianity' },
+  islamShort: { he: 'אסלאם', ar: 'الإسلام', en: 'Islam' },
+  symbolsHeading: { he: 'סמלים כלליים', ar: 'الرموز العامة', en: 'Key Symbols' },
+  themesHeading: {
+    he: '3 רעיונות אוניברסליים מחברים',
+    ar: '3 أفكار عالمية مشتركة',
+    en: '3 Connecting Universal Themes',
+  },
+  symbolicOnlyBadge: {
+    he: 'ייצוג סמלי באור בלבד (ללא דמות אדם)',
+    ar: 'تمثيل رمزي بالنور فقط (بلا تجسيد)',
+    en: 'Symbolic light only (no human depiction)',
+  },
   biblicalTab: {
     he: '10 דמויות המקדש (3D)',
     ar: '10 شخصيات تاريخية (3D)',
@@ -111,7 +139,24 @@ export function CharacterDialogModal({
   onClose,
 }: CharacterDialogModalProps) {
   const direction = LANGUAGE_DIRECTION[language];
-  const [catalogMode, setCatalogMode] = useState<'biblical' | 'compendium'>(initialCatalogMode);
+  const [catalogMode, setCatalogMode] = useState<'biblical' | 'compendium' | 'historical18'>(
+    initialCatalogMode,
+  );
+  const [eraFilter18, setEraFilter18] = useState<'all' | HistoricalEra>('all');
+  const [religionFilter18, setReligionFilter18] = useState<'all' | HistoricalReligion>('all');
+  const [showThemes18, setShowThemes18] = useState(false);
+  const [selectedH18Id, setSelectedH18Id] = useState<string>(HISTORICAL_FIGURES_18[0].id);
+
+  const filteredHistorical18 = HISTORICAL_FIGURES_18.filter((f) => {
+    const okEra = eraFilter18 === 'all' || f.era === eraFilter18;
+    const okRel = religionFilter18 === 'all' || f.religion === religionFilter18;
+    return okEra && okRel;
+  });
+  const activeH18: HistoricalFigure18 =
+    filteredHistorical18.find((f) => f.id === selectedH18Id) ??
+    filteredHistorical18[0] ??
+    HISTORICAL_FIGURES_18[0];
+
   const [communityFilter, setCommunityFilter] = useState<'all' | 'christianity' | 'islam' | 'druze'>(
     initialCommunityFilter === 'christianity' ||
       initialCommunityFilter === 'islam' ||
@@ -173,6 +218,12 @@ export function CharacterDialogModal({
   };
 
   const handlePrev = () => {
+    if (catalogMode === 'historical18') {
+      const idx = Math.max(0, filteredHistorical18.findIndex((f) => f.id === activeH18.id));
+      const prev = filteredHistorical18[(idx - 1 + filteredHistorical18.length) % filteredHistorical18.length];
+      if (prev) setSelectedH18Id(prev.id);
+      return;
+    }
     if (catalogMode === 'compendium') {
       const idx = Math.max(0, filteredCompendium.findIndex((c) => c.id === activeCompendium.id));
       const prev = filteredCompendium[(idx - 1 + filteredCompendium.length) % filteredCompendium.length];
@@ -184,6 +235,12 @@ export function CharacterDialogModal({
   };
 
   const handleNext = () => {
+    if (catalogMode === 'historical18') {
+      const idx = Math.max(0, filteredHistorical18.findIndex((f) => f.id === activeH18.id));
+      const next = filteredHistorical18[(idx + 1) % filteredHistorical18.length];
+      if (next) setSelectedH18Id(next.id);
+      return;
+    }
     if (catalogMode === 'compendium') {
       const idx = Math.max(0, filteredCompendium.findIndex((c) => c.id === activeCompendium.id));
       const next = filteredCompendium[(idx + 1) % filteredCompendium.length];
@@ -210,7 +267,22 @@ export function CharacterDialogModal({
       <div className="hud-surface-strong w-full max-w-3xl max-h-[92vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-amber-400/25">
         {/* Top Mode Bar */}
         <div className="px-4 sm:px-6 pt-3.5 pb-2.5 border-b hairline-divider flex items-center justify-between gap-2 bg-slate-950/60">
-          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-white/[0.05] border hairline-divider">
+          <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-white/[0.05] border hairline-divider">
+            <button
+              type="button"
+              onClick={() => {
+                prophetVoice.stop();
+                setCatalogMode('historical18');
+              }}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                catalogMode === 'historical18'
+                  ? 'bg-amber-500 text-slate-950'
+                  : 'text-stone-300 hover:text-white'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{CHAR_MODAL_COPY.historical18Tab[language]}</span>
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -259,7 +331,194 @@ export function CharacterDialogModal({
           </div>
         </div>
 
-        {catalogMode === 'compendium' ? (
+        {catalogMode === 'historical18' ? (
+          <>
+            <header className="px-4 sm:px-6 pt-3.5 pb-3 border-b hairline-divider flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
+                  <span
+                    className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border"
+                    style={{
+                      backgroundColor: `${HISTORICAL_ERA_META[activeH18.era].colorHex}26`,
+                      borderColor: `${HISTORICAL_ERA_META[activeH18.era].colorHex}66`,
+                      color: HISTORICAL_ERA_META[activeH18.era].colorHex,
+                    }}
+                  >
+                    {activeH18.eraLabel[language]}
+                  </span>
+                  <span className="text-xs text-stone-400">{activeH18.period[language]}</span>
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-[11px] text-stone-200">
+                    <span
+                      className="w-3 h-3 rounded-full border border-white/30"
+                      style={{ backgroundColor: `#${activeH18.visual.robeHex.toString(16).padStart(6, '0')}` }}
+                    />
+                    <span
+                      className="w-3 h-3 rounded-full border border-white/30 -ms-1"
+                      style={{ backgroundColor: `#${activeH18.visual.accentHex.toString(16).padStart(6, '0')}` }}
+                    />
+                    <span>{activeH18.visual.visualBadge[language]}</span>
+                  </span>
+                </div>
+                <h2
+                  id="biblical-char-title"
+                  className="font-display text-xl sm:text-2xl font-bold text-amber-200 leading-tight"
+                >
+                  {activeH18.name[language]}
+                </h2>
+                <p className="text-xs text-stone-300 mt-0.5">{activeH18.role[language]}</p>
+              </div>
+              <ShofarNarrationButton
+                id={`h18_${activeH18.id}_${language}`}
+                text={`${activeH18.name[language]}. ${activeH18.centralIdeas[language]}`}
+                label={language === 'en' ? 'Listen' : language === 'ar' ? 'استمع' : 'שמע'}
+                language={language}
+                compact
+              />
+            </header>
+
+            <div className="flex-1 overflow-y-auto subtle-scroll p-4 sm:p-6 space-y-4">
+              {activeH18.visual.representationKind === 'symbolic_light' && (
+                <div className="rounded-xl p-3 bg-amber-500/15 border border-amber-400/40 text-amber-100 text-xs flex items-center gap-2 font-semibold">
+                  <ShieldAlert className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{CHAR_MODAL_COPY.symbolicOnlyBadge[language]}</span>
+                </div>
+              )}
+
+              <section className="rounded-2xl bg-amber-500/10 border border-amber-400/30 p-4 space-y-2">
+                <p className="text-sm sm:text-base leading-relaxed text-stone-100 font-medium">
+                  {activeH18.centralIdeas[language]}
+                </p>
+              </section>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <section className="rounded-xl bg-white/[0.04] border hairline-divider p-3.5 space-y-1">
+                  <h3 className="text-xs font-bold text-amber-300">
+                    {CHAR_MODAL_COPY.symbolsHeading[language]}
+                  </h3>
+                  <p className="text-xs sm:text-[13px] text-stone-200 leading-relaxed">
+                    {activeH18.symbols[language]}
+                  </p>
+                </section>
+                <section className="rounded-xl bg-white/[0.04] border hairline-divider p-3.5 space-y-1">
+                  <h3 className="text-xs font-bold text-sky-300">
+                    {CHAR_MODAL_COPY.attireLabel[language]}
+                  </h3>
+                  <p className="text-xs sm:text-[13px] text-stone-200 leading-relaxed">
+                    {activeH18.periodAttire[language]}
+                  </p>
+                </section>
+              </div>
+
+              <section className="rounded-xl bg-emerald-950/35 border border-emerald-400/30 p-3.5 space-y-1">
+                <h3 className="text-xs font-bold text-emerald-300">
+                  {CHAR_MODAL_COPY.dialoguePromptLabel[language]}
+                </h3>
+                <p className="text-xs sm:text-sm text-stone-100">
+                  {activeH18.dialogueQuestion[language]}
+                </p>
+              </section>
+
+              <section className="rounded-xl bg-white/[0.04] border border-white/12 p-3 flex items-start gap-2 text-xs text-stone-200">
+                <ShieldAlert className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <strong className="text-amber-200">{CHAR_MODAL_COPY.redLineLabel[language]}: </strong>
+                  {activeH18.ethicalNote[language]}
+                </div>
+              </section>
+
+              <section className="rounded-xl bg-slate-900/65 border hairline-divider p-3 space-y-2">
+                <button
+                  type="button"
+                  onClick={() => setShowThemes18((v) => !v)}
+                  className="text-xs font-bold text-emerald-300 hover:text-emerald-200 cursor-pointer"
+                >
+                  {CHAR_MODAL_COPY.themesHeading[language]} ({showThemes18 ? '−' : '+'})
+                </button>
+                {showThemes18 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {HISTORICAL_UNIVERSAL_THEMES.map((theme) => (
+                      <div key={theme.id} className="rounded-lg bg-slate-950/60 border border-white/10 p-2.5 space-y-1">
+                        <h4 className="text-[11px] font-bold" style={{ color: theme.accentHex }}>
+                          {theme.title[language]}
+                        </h4>
+                        <p className="text-[11px] text-stone-300 leading-relaxed">{theme.body[language]}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              <section className="rounded-xl bg-slate-900/65 border hairline-divider p-3.5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap gap-1.5">
+                    {(['all', 'antiquity', 'middle_ages', 'modern'] as const).map((ek) => (
+                      <button
+                        key={ek}
+                        type="button"
+                        onClick={() => setEraFilter18(ek)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                          eraFilter18 === ek
+                            ? 'bg-amber-500 text-slate-950'
+                            : 'bg-white/[0.06] text-stone-200 hover:bg-white/10'
+                        }`}
+                      >
+                        {ek === 'all'
+                          ? CHAR_MODAL_COPY.allEras[language]
+                          : HISTORICAL_ERA_META[ek].label[language]}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {(
+                      [
+                        ['all', CHAR_MODAL_COPY.allEras[language]],
+                        ['judaism', CHAR_MODAL_COPY.judaismShort[language]],
+                        ['christianity', CHAR_MODAL_COPY.christianityShort[language]],
+                        ['islam', CHAR_MODAL_COPY.islamShort[language]],
+                      ] as const
+                    ).map(([rk, lbl]) => (
+                      <button
+                        key={rk}
+                        type="button"
+                        onClick={() => setReligionFilter18(rk)}
+                        className={`px-2 py-1 rounded-md text-[10px] font-semibold border cursor-pointer ${
+                          religionFilter18 === rk
+                            ? 'bg-sky-400/20 border-sky-300/50 text-sky-100'
+                            : 'bg-white/[0.03] border-white/10 text-stone-400 hover:text-stone-200'
+                        }`}
+                      >
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {filteredHistorical18.map((f) => {
+                    const active = f.id === activeH18.id;
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setSelectedH18Id(f.id)}
+                        className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 ${
+                          active
+                            ? 'bg-amber-500 text-slate-950 shadow-sm'
+                            : 'bg-white/[0.06] text-stone-200 hover:bg-white/12 border border-white/10'
+                        }`}
+                      >
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: active ? '#0f172a' : f.accentColorHex }}
+                        />
+                        <span>{f.name[language]}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            </div>
+          </>
+        ) : catalogMode === 'compendium' ? (
           <>
             {/* Compendium Character Header */}
             <header className="px-4 sm:px-6 pt-3.5 pb-3 border-b hairline-divider flex flex-wrap items-start justify-between gap-3">

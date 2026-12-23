@@ -3,6 +3,7 @@ import type { CommunityId, StationId, VirtueId } from '../types';
 import { BIBLICAL_CHARACTERS } from './biblicalCharacters';
 import { COMPENDIUM_CHARACTERS, HALL_COMMUNITIES } from './communitiesAndCharacters';
 import { UNIFIED_DIALOGUE_CARDS } from './contentMatrixDialogue';
+import { HISTORICAL_FIGURES_18 } from './historicalFigures18';
 import { UNIFIED_SOURCES } from './contentMatrixSources';
 import {
   HALL_COMMUNITY_IDS,
@@ -367,7 +368,59 @@ function mapHallRepresentatives(): MatrixCharacterItem[] {
   });
 }
 
+function toHexColor(num: number): string {
+  return `#${num.toString(16).padStart(6, '0')}`;
+}
+
+function mapHistorical18Characters(): MatrixCharacterItem[] {
+  return HISTORICAL_FIGURES_18.map((ch) => ({
+    id: ch.id,
+    originKind: 'historical_18',
+    representationType: 'historical',
+    communityId: ch.religion,
+    universalIdeas: ch.universalIdeaIds,
+    placeId: ch.visual.sanctuaryPlaceId,
+    accentHex: ch.accentColorHex,
+    name: ch.name,
+    role: ch.role,
+    period: ch.period,
+    eraId: ch.era,
+    eraLabel: ch.eraLabel,
+    symbols: ch.symbols,
+    representationKind: ch.visual.representationKind,
+    visualPalette: {
+      robeHex: toHexColor(ch.visual.robeHex),
+      accentHex: toHexColor(ch.visual.accentHex),
+      badge: ch.visual.visualBadge,
+      headwear: ch.visual.headwear,
+      prop: ch.visual.prop,
+    },
+    summary: {
+      junior: ch.centralIdeas,
+      explorer: ch.centralIdeas,
+    },
+    learningFocus: {
+      junior: ch.symbols,
+      explorer: ch.symbols,
+    },
+    attireNote: ch.periodAttire,
+    ethicalNote: ch.ethicalNote,
+    dialoguePrompt: {
+      junior: ch.dialogueQuestion,
+      explorer: ch.dialogueQuestion,
+    },
+    musicCueLabel:
+      ch.religion === 'judaism'
+        ? { he: 'נעימת נבל קדומה', ar: 'لحن قيثارة هادئ', en: 'Gentle harp cue' }
+        : ch.religion === 'christianity'
+          ? { he: 'נעימת פעמון וקאמרית שקטה', ar: 'لحن أجراس هادئ', en: 'Soft bell & choral cue' }
+          : { he: 'נעימת עוד ונאי שלווה', ar: 'لحن عود وناي هادئ', en: 'Gentle oud & ney cue' },
+    openHallCommunityId: ch.religion,
+  }));
+}
+
 export const UNIFIED_CHARACTERS: MatrixCharacterItem[] = [
+  ...mapHistorical18Characters(),
   ...mapBiblicalCharacters(),
   ...mapCompendiumCharacters(),
   ...mapHallRepresentatives(),

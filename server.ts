@@ -12,7 +12,7 @@ import {
   verifyFirebaseGoogleIdToken,
   type SupportedOtpLanguage,
   type VerifiedGoogleIdentity,
-} from './server/backofficeSecurity.js';
+} from './server/backofficeSecurity.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

@@ -1535,7 +1535,7 @@ export const HALL_REP_PLACEMENTS: HallRepPlacement[] = HALL_ORDER.map((item, idx
  */
 export interface SanctuaryNpcPlacement {
   characterId: string;
-  communityId: 'islam' | 'christianity' | 'druze';
+  communityId: 'judaism' | 'islam' | 'christianity' | 'druze';
   stationId: StationId;
   x: number;
   z: number;
@@ -1544,8 +1544,26 @@ export interface SanctuaryNpcPlacement {
   robeColor: number;
   accentColor: number;
   skinTone: number;
-  headwear: 'turban' | 'scarf' | 'mitre' | 'white_kufiya' | 'hood';
-  prop: 'lantern' | 'scroll' | 'staff' | 'tray' | 'none';
+  headwear:
+    | 'turban'
+    | 'scarf'
+    | 'mitre'
+    | 'white_kufiya'
+    | 'hood'
+    | 'armenian_hood'
+    | 'tallit_cap'
+    | 'kufi_cap'
+    | 'headwrap';
+  prop:
+    | 'lantern'
+    | 'scroll'
+    | 'staff'
+    | 'tray'
+    | 'tablets'
+    | 'book'
+    | 'candle'
+    | 'cross_staff'
+    | 'none';
 }
 
 export const SANCTUARY_NPC_PLACEMENTS: SanctuaryNpcPlacement[] = [

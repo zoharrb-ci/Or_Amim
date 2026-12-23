@@ -4,9 +4,11 @@ import type { SpatialAudioEngine } from '../audio/spatialAudio';
 import { BIBLICAL_CHARACTERS, type BiblicalCharacter } from '../data/biblicalCharacters';
 import { LIGHTING_PRESETS, STATIONS } from '../data/content';
 import { COMPENDIUM_CHARACTERS, HALL_COMMUNITIES } from '../data/communitiesAndCharacters';
+import { getHistoricalFigureById } from '../data/historicalFigures18';
 import {
   SANCTUARY_NPC_PLACEMENTS,
   VIRTUE_STATIONS,
+  type SanctuaryNpcPlacement,
 } from '../data/newContent';
 import {
   computeProphetDesiredPosition,
@@ -29,6 +31,7 @@ import type {
 } from '../types';
 import {
   createHallOfCommunitiesPavilion,
+  createHistorical18SanctuaryNode,
   createSanctuaryCompendiumNPC,
   createVirtueStationMonument,
   updateHallLanguageLabels,
@@ -494,7 +497,7 @@ export class TempleWorldEngine {
     });
 
     // Build 9 Compendium 3D NPCs (3 Islam, 3 Christianity, 3 Druze) around their sanctuaries
-    this.sanctuaryNpcs = SANCTUARY_NPC_PLACEMENTS.map((placement) => {
+    const compendiumNodes = SANCTUARY_NPC_PLACEMENTS.map((placement) => {
       const card = COMPENDIUM_CHARACTERS.find((c) => c.id === placement.characterId);
       const community = HALL_COMMUNITIES.find((c) => c.id === placement.communityId);
       const npc = createSanctuaryCompendiumNPC(
@@ -506,6 +509,54 @@ export class TempleWorldEngine {
       this.worldGroup.add(npc.group);
       return npc;
     });
+
+    // Spawn 7 representative 3D figures from HISTORICAL_FIGURES_18 showcasing distinctive period attire
+    // & props (pointed Armenian hood, tablets, scholar books, cross staff, and non-figurative symbolic light beacon for Prophet Muhammad).
+    const h18Specs: Array<{
+      id: string;
+      stationId: SanctuaryNpcPlacement['stationId'];
+      x: number;
+      z: number;
+      faceX: number;
+      faceZ: number;
+    }> = [
+      // Temple Mount (North)
+      { id: 'h18_moses', stationId: 'temple_mount', x: -11.2, z: -25.8, faceX: 0, faceZ: -12 },
+      { id: 'h18_maimonides', stationId: 'temple_mount', x: 11.2, z: -25.8, faceX: 0, faceZ: -12 },
+      // Church of the Holy Sepulchre (East)
+      { id: 'h18_eastern_armenian_clergy', stationId: 'church_of_the_holy_sepulchre', x: 24.2, z: -6.2, faceX: 12, faceZ: 0 },
+      { id: 'h18_pope', stationId: 'church_of_the_holy_sepulchre', x: 24.2, z: 6.2, faceX: 12, faceZ: 0 },
+      // Dome of the Rock (West)
+      { id: 'h18_al_ghazali', stationId: 'dome_of_the_rock', x: -24.2, z: -6.2, faceX: -12, faceZ: 0 },
+      { id: 'h18_ibn_rushd', stationId: 'dome_of_the_rock', x: -24.2, z: 6.2, faceX: -12, faceZ: 0 },
+      // Respectful non-figurative symbolic light & crescent beacon (NO human likeness)
+      { id: 'h18_muhammad', stationId: 'dome_of_the_rock', x: -20.6, z: -5.8, faceX: -10, faceZ: 0 },
+    ];
+
+    const h18Nodes: SanctuaryNpcVisual[] = [];
+    for (const spec of h18Specs) {
+      const fig = getHistoricalFigureById(spec.id);
+      if (!fig) continue;
+      const placement: SanctuaryNpcPlacement = {
+        characterId: fig.id,
+        communityId: fig.religion,
+        stationId: spec.stationId,
+        x: spec.x,
+        z: spec.z,
+        faceX: spec.faceX,
+        faceZ: spec.faceZ,
+        robeColor: fig.visual.robeHex,
+        accentColor: fig.visual.accentHex,
+        skinTone: fig.visual.skinHex,
+        headwear: fig.visual.headwear,
+        prop: fig.visual.prop,
+      };
+      const node = createHistorical18SanctuaryNode(fig, fig.name.he, placement, castShadow);
+      this.worldGroup.add(node.group);
+      h18Nodes.push(node);
+    }
+
+    this.sanctuaryNpcs = [...compendiumNodes, ...h18Nodes];
 
     const foliage = createEnvironmentFoliage(castShadow);
     this.worldGroup.add(foliage.group);
@@ -859,16 +910,18 @@ export class TempleWorldEngine {
       );
     });
 
-    // Update 9 Sanctuary Compendium NPC labels
+    // Update Sanctuary Compendium & Historical-18 NPC labels
     this.sanctuaryNpcs.forEach((npc) => {
       const card = COMPENDIUM_CHARACTERS.find((c) => c.id === npc.placement.characterId);
+      const h18 = !card ? getHistoricalFigureById(npc.placement.characterId) : undefined;
       const community = HALL_COMMUNITIES.find((c) => c.id === npc.placement.communityId);
-      if (!card) return;
+      const label = card ? card.names[language] : h18 ? h18.name[language] : null;
+      if (!label) return;
       updateLabelSprite(
         npc.labelSprite,
-        card.names[language],
+        label,
         dir,
-        community ? community.accentColorHex : '#d4a843',
+        h18 ? h18.accentColorHex : community ? community.accentColorHex : '#d4a843',
       );
     });
 
@@ -1835,7 +1888,7 @@ export class TempleWorldEngine {
       );
     });
 
-    // Gentle idle wave + hover/close-proximity bubble for the 9 Sanctuary Compendium NPCs
+    // Gentle idle wave + hover/close-proximity bubble for Sanctuary NPCs & symbolic beacons
     this.sanctuaryNpcs.forEach((npc, idx) => {
       const distToPlayer = this.started
         ? Math.hypot(this.playerPos.x - npc.group.position.x, this.playerPos.z - npc.group.position.z)
@@ -1844,6 +1897,13 @@ export class TempleWorldEngine {
         npc.labelSprite,
         distToPlayer < 3.6 || this.hoveredEntityKey === `comp:${npc.placement.characterId}`,
       );
+      if (npc.isSymbolicBeacon) {
+        if (npc.beaconRing) {
+          npc.beaconRing.rotation.y += dt * 0.48 * motionScale;
+          npc.beaconRing.position.y = 1.82 + Math.sin(t * 1.6 + idx) * 0.08 * motionScale;
+        }
+        return;
+      }
       if (distToPlayer < 4.2) {
         const faceYaw = Math.atan2(
           this.playerPos.x - npc.group.position.x,
@@ -2293,10 +2353,11 @@ export class TempleWorldEngine {
         );
         if (d < 3.6) {
           const card = COMPENDIUM_CHARACTERS.find((c) => c.id === npc.placement.characterId);
+          const h18 = !card ? getHistoricalFigureById(npc.placement.characterId) : undefined;
           nearby = {
             type: 'compendium_character',
             characterId: npc.placement.characterId,
-            label: card ? card.names[this.language] : npc.placement.characterId,
+            label: card ? card.names[this.language] : h18 ? h18.name[this.language] : npc.placement.characterId,
           };
           key = `comp_char_${npc.placement.characterId}_${this.language}`;
           break;
@@ -2404,10 +2465,11 @@ export class TempleWorldEngine {
       if (obj && typeof obj.userData.compendiumCharacterId === 'string') {
         const cid = obj.userData.compendiumCharacterId;
         const card = COMPENDIUM_CHARACTERS.find((c) => c.id === cid);
+        const h18 = !card ? getHistoricalFigureById(cid) : undefined;
         this.callbacks.onInteract({
           type: 'compendium_character',
           characterId: cid,
-          label: card ? card.names[this.language] : cid,
+          label: card ? card.names[this.language] : h18 ? h18.name[this.language] : cid,
         });
         return;
       }

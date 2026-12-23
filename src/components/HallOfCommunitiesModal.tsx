@@ -17,11 +17,13 @@ import {
   Utensils,
   X,
 } from 'lucide-react';
+import { BIBLICAL_CHARACTERS } from '../data/biblicalCharacters';
 import {
   COMPENDIUM_CHARACTERS,
   FUTURE_EXPANSION_COMMUNITIES,
   HALL_COMMUNITIES,
 } from '../data/communitiesAndCharacters';
+import { HISTORICAL_FIGURES_18 } from '../data/historicalFigures18';
 import {
   COMMUNITY_SYMBOL_MISSIONS,
   getSymbolMissionsForCommunity,
@@ -105,7 +107,7 @@ const HALL_COPY = {
   reflectionLabel: { he: 'שאלת התבוננות לסיור', ar: 'سؤال تأمل للزيارة', en: 'Site Reflection Prompt' },
   saveTour: { he: 'שמור הצעת סיור ליומן ה־PDF', ar: 'حفظ اقتراح الزيارة في سجل PDF', en: 'Save Tour to PDF Journal' },
   savedTour: { he: 'נשמר ליומן הסיורים (לחץ להסרה)', ar: 'محفوظ في سجل الزيارات (اضغط للإزالة)', en: 'Saved to Tour Journal (click to remove)' },
-  openFigures: { he: 'לדמויות העדה במאגר (30)', ar: 'استعراض شخصيات المجتمع', en: 'Explore Community Figures' },
+  openFigures: { he: 'לדמויות העדה במאגר', ar: 'استعراض شخصيات المجتمع', en: 'Explore Community Figures' },
   futureTitle: {
     he: 'קהילות ומיעוטים נוספים להרחבות עתידיות:',
     ar: 'مجتمعات وأقليات إضافية للتوسعات المستقبلية:',
@@ -371,9 +373,10 @@ export function HallOfCommunitiesModal({
       updatedAt: Date.now(),
     });
   }, [activeCommunity, treeStep, language, onTreePositionChange]);
-  const compendiumCountForCommunity = COMPENDIUM_CHARACTERS.filter(
-    (ch) => ch.communityId === activeCommunity.id,
-  ).length;
+  const compendiumCountForCommunity =
+    COMPENDIUM_CHARACTERS.filter((ch) => ch.communityId === activeCommunity.id).length +
+    HISTORICAL_FIGURES_18.filter((ch) => ch.religion === activeCommunity.id).length +
+    (activeCommunity.id === 'judaism' ? BIBLICAL_CHARACTERS.length : 0);
   const isTourSaved = selectedTourIds.includes(activeCommunity.tourProposal.id);
   const totalSymbolsCompleted = COMMUNITY_SYMBOL_MISSIONS.filter(
     (m) => completedSymbolMissions[m.id],

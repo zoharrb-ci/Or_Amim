@@ -166,11 +166,11 @@ export const LOCALIZED_GUIDES: Record<LanguageCode, LocalizedGuideBundle> = {
         id: 'student_audio',
         stepNumber: '4',
         accentHex: '#f59e0b',
-        title: 'שָׂפָה, נִקּוּד, שׁוֹפָר וְ־40 דְּמוּיוֹת',
-        text: 'אֶפְשָׁר לְהַחֲלִיף בְּכָל רֶגַע בֵּין עִבְרִית (עִם נִקּוּד לִצְעִירִים), עֲרָבִית וְאַנְגְּלִית. לַחֲצוּ עַל כַּפְתּוֹר הַשּׁוֹפָר כְּדֵי לִשְׁמֹעַ הַקְרָאָה בְּ־3 מְהִירוּיוֹת (בֵּין צַב לְאַרְנָב). בַּמַּאֲגָר מְחַכּוֹת 40 דְּמוּיוֹת עִם כַּרְטִיסִיּוֹת סִפּוּר, עֲרָכִים וּמַנְגִּינוֹת מַסָרְתִּיּוֹת.',
+        title: 'שָׂפָה, נִקּוּד, שׁוֹפָר וְ־65 דְּמוּיוֹת',
+        text: 'אֶפְשָׁר לְהַחֲלִיף בְּכָל רֶגַע בֵּין עִבְרִית (עִם נִקּוּד לִצְעִירִים), עֲרָבִית וְאַנְגְּלִית. לַחֲצוּ עַל כַּפְתּוֹר הַשּׁוֹפָר כְּדֵי לִשְׁמֹעַ הַקְרָאָה בְּ־3 מְהִירוּיוֹת (בֵּין צַב לְאַרְנָב). בַּמַּאֲגָר מְחַכּוֹת 65 דְּמוּיוֹת — כּוֹלֵל 18 דְּמוּיוֹת מֶרְכָּזִיּוֹת בְּ־3 תְּקוּפוֹת — עִם כַּרְטִיסִיּוֹת סִפּוּר, עֲרָכִים וּמַנְגִּינוֹת מַסָרְתִּיּוֹת.',
         tip: 'רְאוּ אֶת הַכֹּהֵן הַגָּדוֹל: חוֹשֶׁן 12 הָאֲבָנִים שֶׁלּוֹ מֻצָּג בְּמָלֵא עַל חֲזִית בִּגְדוֹ, וְסֵמֶל הַמְּנוֹרָה רָקוּם עַל הַגָּב.',
         narrationText:
-          'בְּכָל כַּרְטִיסִיָּה יֵשׁ כַּפְתּוֹר שׁוֹפָר לְהַקְרָאָה בְּשָׁלוֹשׁ מְהִירוּיוֹת בֵּין צַב לְאַרְנָב. אֶפְשָׁר לְהַחֲלִיף שָׂפָה וּלְהַכִּיר אַרְבָּעִים דְּמוּיוֹת.',
+          'בְּכָל כַּרְטִיסִיָּה יֵשׁ כַּפְתּוֹר שׁוֹפָר לְהַקְרָאָה בְּשָׁלוֹשׁ מְהִירוּיוֹת בֵּין צַב לְאַרְנָב. אֶפְשָׁר לְהַחֲלִיף שָׂפָה וּלְהַכִּיר שִׁשִּׁים וְחָמֵשׁ דְּמוּיוֹת.',
       },
       {
         id: 'student_tools',
@@ -221,15 +221,15 @@ export const LOCALIZED_GUIDES: Record<LanguageCode, LocalizedGuideBundle> = {
       {
         id: 'teacher_visuals_chars',
         kicker: 'מרכז אור עמים והמטריצה הגמישה',
-        title: '6 לשוניות מאוחדות, 8 מושגי גוף, 4 משימות ו־40 דמויות',
+        title: '6 לשוניות מאוחדות, 8 מושגי גוף, 4 משימות ו־65 דמויות',
         bullets: [
           'מרכז אור עמים המאוחד מרכז 6 לשוניות עם סינון משותף (עדה / רעיון אוניברסלי / מקום): מקורות, דמויות, שיח, מפה, למידה בגוף ומטריצה (יצוא/יבוא).',
           'בלשונית «למידה בגוף» 4 משימות חקר (מצפן הגוף, פסיפס ציר הזמן, מעבדת גבולות וכבוד, זרע לתעודה אישית) ו־8 מושגי גוף מחוברים נושאית לעדות.',
-          'בקטלוג 40 דמויות עם סמלים מזהים על בגדיהן (וחושן 12 האבנים על חזית הכהן הגדול). בועות דיבור קומיקס מופיעות רק בהתקרבות.',
+          'בקטלוג 65 דמויות (18 דמויות מרכזיות ב־3 תקופות, 10 תנ״כיות, 30 דמויות עדות ו־7 נציגי היכל) עם סמלים מזהים וייצוג אור סמלי מכבד לנביא מוחמד.',
           'המטריצה הפתוחה (CONTENT_MATRIX_SCHEMA.md) מאפשרת להוסיף מקורות, דמויות, שיח ומשימות ב־3 שפות וב־3 רמות מורכבות בקלות.',
         ],
         narrationText:
-          'מרכז אור עמים המאוחד כולל שש לשוניות, שמונה מושגי גוף, ארבע משימות מורחבות וארבעים דמויות.',
+          'מרכז אור עמים המאוחד כולל שש לשוניות, שמונה מושגי גוף, ארבע משימות מורחבות ושישים וחמש דמויות.',
       },
       {
         id: 'teacher_facilitation',
@@ -346,11 +346,11 @@ export const LOCALIZED_GUIDES: Record<LanguageCode, LocalizedGuideBundle> = {
         id: 'student_audio',
         stepNumber: '4',
         accentHex: '#f59e0b',
-        title: 'اللغة والتشكيل والقراءة الصوتية و40 شخصية',
-        text: 'يمكنك التبديل في أي وقت بين العبرية (مع تشكيل للصغار) والعربية والإنجليزية، والاستماع عبر زر القراءة بـ 3 سرعات (بين السلحفاة والأرنب). يضم الدليل 40 شخصية مع بطاقات قصص وقيم وموسيقى تقليدية هادئة.',
+        title: 'اللغة والتشكيل والقراءة الصوتية و65 شخصية',
+        text: 'يمكنك التبديل في أي وقت بين العبرية (مع تشكيل للصغار) والعربية والإنجليزية، والاستماع عبر زر القراءة بـ 3 سرعات (بين السلحفاة والأرنب). يضم الدليل 65 شخصية — منها 18 شخصية محورية عبر 3 حقب — مع بطاقات قصص وقيم وموسيقى تقليدية هادئة.',
         tip: 'تم الحفاظ على صدرية الكاهن الأعظم بأحجارها الاثني عشر كاملةً في المقدمة، مع شعار المنورة على الظهر.',
         narrationText:
-          'في كل بطاقة زر للقراءة بثلاث سرعات بين السلحفاة والأرنب. يمكنك تغيير اللغة والتعرف على أربعين شخصية.',
+          'في كل بطاقة زر للقراءة بثلاث سرعات بين السلحفاة والأرنب. يمكنك تغيير اللغة والتعرف على خمس وستين شخصية.',
       },
       {
         id: 'student_tools',
@@ -401,15 +401,15 @@ export const LOCALIZED_GUIDES: Record<LanguageCode, LocalizedGuideBundle> = {
       {
         id: 'teacher_visuals_chars',
         kicker: 'المركز الموحّد والمصفوفة المرنة',
-        title: '6 تبويبات موحّدة، 8 مفاهيم جسدية، 4 مهام و40 شخصية',
+        title: '6 تبويبات موحّدة، 8 مفاهيم جسدية، 4 مهام و65 شخصية',
         bullets: [
           'يجمع مركز نور الأمم الموحّد 6 تبويبات مع تصفية مشتركة (الطائفة / الفكرة العالمية / المكان): المصادر، الشخصيات، الحوار، الخريطة، تعلّم جسدي، والمصفوفة (تصدير/استيراد).',
           'في تبويب «تعلّم جسدي» 4 مهام بحثية (بوصلة الجسد، فسيفساء الزمن، مختبر الحدود والاحترام، وبذرة الشهادة) مع 8 مفاهيم جسدية مرتبطة موضوعياً بالطوائف.',
-          'يضم الكتالوج 40 شخصية بشعارات مطرزة على الملابس (مع بقاء صدرية الكاهن الأعظم ظاهرة في الأمام)، وفقاعات حوار تظهر عند الاقتراب فقط.',
+          'يضم الكتالوج 65 شخصية (18 شخصية محورية عبر 3 حقب، 10 توراتية، 30 شخصية مجتمعات، و7 ممثلي القاعة) مع تمثيل رمزي بالنور فقط للنبي محمد احتراماً للتقليد الإسلامي.',
           'تتيح المصفوفة المفتوحة (CONTENT_MATRIX_SCHEMA.md) إضافة مصادر وشخصيات وحوارات ومهام جديدة بثلاث لغات وفئتين عمريتين بسهولة.',
         ],
         narrationText:
-          'يضم مركز نور الأمم الموحّد ستة تبويبات وثمانية مفاهيم جسدية وأربع مهام موسّعة وأربعين شخصية.',
+          'يضم مركز نور الأمم الموحّد ستة تبويبات وثمانية مفاهيم جسدية وأربع مهام موسّعة وخمساً وستين شخصية.',
       },
       {
         id: 'teacher_facilitation',
@@ -526,11 +526,11 @@ export const LOCALIZED_GUIDES: Record<LanguageCode, LocalizedGuideBundle> = {
         id: 'student_audio',
         stepNumber: '4',
         accentHex: '#f59e0b',
-        title: 'Language, Niqqud, Narration & 40 Characters',
-        text: 'Switch anytime between Hebrew (with optional niqqud for ages 7–11), Arabic, and English. Tap the Shofar audio button to hear text read aloud at 3 speeds (turtle to rabbit). Browse 40 characters with story cards, values, and gentle traditional melodies.',
+        title: 'Language, Niqqud, Narration & 65 Characters',
+        text: 'Switch anytime between Hebrew (with optional niqqud for ages 7–11), Arabic, and English. Tap the Shofar audio button to hear text read aloud at 3 speeds (turtle to rabbit). Browse 65 characters — including 18 key historical figures across 3 eras — with story cards, values, and gentle traditional melodies.',
         tip: 'The High Priest keeps his full 12-stone Choshen breastplate visible in front, with the Menorah emblem embroidered on his back cloak.',
         narrationText:
-          'Every card includes a Shofar button with three reading speeds between turtle and rabbit. Switch languages anytime and meet forty characters.',
+          'Every card includes a Shofar button with three reading speeds between turtle and rabbit. Switch languages anytime and meet sixty-five characters.',
       },
       {
         id: 'student_tools',
@@ -581,15 +581,15 @@ export const LOCALIZED_GUIDES: Record<LanguageCode, LocalizedGuideBundle> = {
       {
         id: 'teacher_visuals_chars',
         kicker: 'Unified Hub & Extensible Matrix',
-        title: '6 Unified Tabs, 8 Somatic Concepts, 4 Missions & 40 Characters',
+        title: '6 Unified Tabs, 8 Somatic Concepts, 4 Missions & 65 Characters',
         bullets: [
           'The Unified Explorer Hub gathers 6 tabs sharing one filter bar (community / universal idea / place): Sources, Characters, Dialogue, Map, Embodied Learning, and Matrix (export/import).',
           'Inside Embodied Learning live 4 extended missions (Body Compass, Timeline Mosaic, Respect & Boundary Lab, and Personal Certificate Seed) plus 8 somatic concepts thematically linked to communities.',
-          'Includes 40 documented characters wearing embroidered community emblems (keeping the High Priest’s 12-stone Choshen unobstructed in front), with comic speech bubbles appearing only on approach.',
+          'Includes 65 documented characters (18 key figures across 3 faiths × 3 eras, 10 Temple figures, 30 community figures, and 7 Hall representatives) with respectful symbolic light-only representation for Prophet Muhammad.',
           'The open schema (CONTENT_MATRIX_SCHEMA.md) lets educators easily add new trilingual, dual-age sources, characters, dialogue cards, and missions.',
         ],
         narrationText:
-          'The Unified Hub offers six tabs, eight somatic concepts, four extended missions, and forty characters connected by an open trilingual matrix.',
+          'The Unified Hub offers six tabs, eight somatic concepts, four extended missions, and sixty-five characters connected by an open trilingual matrix.',
       },
       {
         id: 'teacher_facilitation',

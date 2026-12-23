@@ -9,6 +9,11 @@ import {
   type SanctuaryNpcPlacement,
 } from '../data/newContent';
 import type {
+  HistoricalFigure18,
+  HistoricalHeadwear,
+  HistoricalProp,
+} from '../data/historicalFigures18';
+import type {
   CommunityId,
   LanguageCode,
   TextDirection,
@@ -58,6 +63,9 @@ export interface SanctuaryNpcVisual {
   armR: THREE.Group;
   baseYaw: number;
   labelSprite: THREE.Sprite;
+  /** True for respectful non-figurative light beacons (e.g., Prophet Muhammad). */
+  isSymbolicBeacon?: boolean;
+  beaconRing?: THREE.Object3D;
 }
 
 function drawTimelineParchmentTexture(
@@ -364,8 +372,8 @@ function buildDignifiedNPC(params: {
   robeColor: number;
   accentColor: number;
   skinTone: number;
-  headwear: 'turban' | 'scarf' | 'mitre' | 'white_kufiya' | 'hood';
-  prop: 'lantern' | 'scroll' | 'staff' | 'tray' | 'none';
+  headwear: HistoricalHeadwear;
+  prop: HistoricalProp;
   castShadow: boolean;
 }): { group: THREE.Group; armL: THREE.Group; armR: THREE.Group } {
   const { communityId, accentHex, robeColor, accentColor, skinTone, headwear, prop, castShadow } = params;
@@ -466,10 +474,96 @@ function buildDignifiedNPC(params: {
     trim.position.y = 2.08;
     group.add(trim);
   } else if (headwear === 'hood') {
-    const hood = new THREE.Mesh(new THREE.SphereGeometry(0.255, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), robeMat);
+    const hood = new THREE.Mesh(
+      new THREE.SphereGeometry(0.255, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.62),
+      robeMat,
+    );
     hood.position.set(0, 1.96, -0.04);
     hood.rotation.x = -0.25;
     group.add(hood);
+  } else if (headwear === 'armenian_hood') {
+    // Iconic pointed conical Armenian cowl (veghar) echoing Mount Ararat
+    const cowlBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.29, 0.34, 12),
+      robeMat,
+    );
+    cowlBase.position.set(0, 2.02, -0.04);
+    cowlBase.castShadow = castShadow;
+    group.add(cowlBase);
+    const araratCone = new THREE.Mesh(
+      new THREE.ConeGeometry(0.26, 0.56, 12),
+      robeMat,
+    );
+    araratCone.position.set(0, 2.42, -0.07);
+    araratCone.rotation.x = -0.14;
+    araratCone.castShadow = castShadow;
+    group.add(araratCone);
+    const trimBand = new THREE.Mesh(
+      new THREE.TorusGeometry(0.245, 0.022, 8, 18),
+      accentMat,
+    );
+    trimBand.rotation.x = Math.PI / 2;
+    trimBand.position.set(0, 2.06, -0.02);
+    group.add(trimBand);
+    const backVeil = new THREE.Mesh(
+      new THREE.BoxGeometry(0.36, 0.58, 0.05),
+      robeMat,
+    );
+    backVeil.position.set(0, 1.72, -0.26);
+    backVeil.rotation.x = 0.08;
+    group.add(backVeil);
+  } else if (headwear === 'tallit_cap') {
+    // Crisp white skullcap paired with draped prayer shawl (tallit) bands
+    const whiteCloth = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 });
+    const stripeMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.6 });
+    const kippah = new THREE.Mesh(
+      new THREE.SphereGeometry(0.18, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52),
+      whiteCloth,
+    );
+    kippah.position.set(0, 2.08, -0.02);
+    group.add(kippah);
+    const tallitDrape = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.315, 0.355, 0.52, 16, 1, true),
+      whiteCloth,
+    );
+    tallitDrape.position.set(0, 1.46, 0);
+    tallitDrape.scale.set(1.06, 1, 0.96);
+    group.add(tallitDrape);
+    [-0.18, 0.18].forEach((sx) => {
+      const frontBand = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.62, 0.04), whiteCloth);
+      frontBand.position.set(sx, 1.32, 0.325);
+      group.add(frontBand);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.06, 0.045), stripeMat);
+      stripe.position.set(sx, 1.12, 0.326);
+      group.add(stripe);
+    });
+  } else if (headwear === 'kufi_cap') {
+    // Fitted crisp white rounded kufi cap
+    const kufiMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.65 });
+    const cap = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.205, 0.215, 0.14, 16),
+      kufiMat,
+    );
+    cap.position.y = 2.1;
+    group.add(cap);
+    const domeTop = new THREE.Mesh(
+      new THREE.SphereGeometry(0.205, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5),
+      kufiMat,
+    );
+    domeTop.position.y = 2.16;
+    domeTop.scale.set(1, 0.48, 1);
+    group.add(domeTop);
+  } else if (headwear === 'headwrap') {
+    // Simple woven scholar cloth headwrap
+    const wrapMat = new THREE.MeshStandardMaterial({ color: robeColor, roughness: 0.78 });
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.065, 10, 18), wrapMat);
+    band.rotation.x = Math.PI / 2;
+    band.position.y = 2.08;
+    group.add(band);
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), accentMat);
+    crown.position.set(0, 2.09, -0.02);
+    crown.scale.set(1, 0.72, 1.05);
+    group.add(crown);
   } else {
     const scarf = new THREE.Mesh(new THREE.SphereGeometry(0.25, 14, 12), accentMat);
     scarf.position.set(0, 1.95, -0.04);
@@ -533,9 +627,189 @@ function buildDignifiedNPC(params: {
     );
     tray.position.set(0, -0.52, 0.22);
     armR.add(tray);
+  } else if (prop === 'tablets') {
+    // Dual rounded-top stone Tablets of the Covenant held respectfully in front
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.72 });
+    const trimGold = new THREE.MeshStandardMaterial({ color: 0xd4a843, metalness: 0.65, roughness: 0.35 });
+    const holder = new THREE.Group();
+    [-0.1, 0.1].forEach((tx) => {
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.34, 0.045), stoneMat);
+      slab.position.set(tx, 0, 0);
+      holder.add(slab);
+      const archTop = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.085, 0.085, 0.045, 12),
+        stoneMat,
+      );
+      archTop.rotation.x = Math.PI / 2;
+      archTop.position.set(tx, 0.17, 0);
+      holder.add(archTop);
+      const line = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.018, 0.052), trimGold);
+      line.position.set(tx, 0.06, 0);
+      holder.add(line);
+      const line2 = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.018, 0.052), trimGold);
+      line2.position.set(tx, -0.02, 0);
+      holder.add(line2);
+    });
+    holder.position.set(0.18, -0.34, 0.24);
+    holder.rotation.x = -0.18;
+    armL.add(holder);
+  } else if (prop === 'book') {
+    // Bound leather/parchment scholarly volume with gold spine band
+    const coverMat = new THREE.MeshStandardMaterial({ color: 0x4c2f24, roughness: 0.78 });
+    const pageMat = new THREE.MeshStandardMaterial({ color: 0xf6eedb, roughness: 0.85 });
+    const spineMat = new THREE.MeshStandardMaterial({ color: 0xd4a843, metalness: 0.7, roughness: 0.32 });
+    const book = new THREE.Group();
+    const pages = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.3, 0.065), pageMat);
+    book.add(pages);
+    const cover = new THREE.Mesh(new THREE.BoxGeometry(0.235, 0.32, 0.08), coverMat);
+    cover.position.set(-0.01, 0, -0.002);
+    book.add(cover);
+    const spine = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.324, 0.086), spineMat);
+    spine.position.set(-0.115, 0, 0);
+    book.add(spine);
+    book.position.set(0.06, -0.44, 0.2);
+    book.rotation.set(-0.28, 0.32, 0);
+    armL.add(book);
+  } else if (prop === 'candle') {
+    // White taper candle with warm glowing amber flame
+    const wax = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.036, 0.042, 0.28, 10),
+      new THREE.MeshStandardMaterial({ color: 0xf8f4ec, roughness: 0.65 }),
+    );
+    wax.position.set(0, -0.42, 0.18);
+    armR.add(wax);
+    const holder = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.085, 0.065, 0.04, 12),
+      new THREE.MeshStandardMaterial({ color: 0xd4a843, metalness: 0.82, roughness: 0.26 }),
+    );
+    holder.position.set(0, -0.56, 0.18);
+    armR.add(holder);
+    const flame = new THREE.Mesh(
+      new THREE.ConeGeometry(0.032, 0.11, 8),
+      new THREE.MeshStandardMaterial({
+        color: 0xfef08a,
+        emissive: 0xf59e0b,
+        emissiveIntensity: 1.7,
+      }),
+    );
+    flame.position.set(0, -0.23, 0.18);
+    armR.add(flame);
+  } else if (prop === 'cross_staff') {
+    // Tall pastoral wooden staff topped with a subtle gilded cross finial
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x6c4c2f, roughness: 0.78 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4a843, metalness: 0.84, roughness: 0.24 });
+    const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.036, 2.28, 8), woodMat);
+    staff.position.set(0.04, -0.04, 0.14);
+    armR.add(staff);
+    const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.28, 0.032), goldMat);
+    vBar.position.set(0.04, 1.18, 0.14);
+    armR.add(vBar);
+    const hBar = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.032, 0.032), goldMat);
+    hBar.position.set(0.04, 1.22, 0.14);
+    armR.add(hBar);
   }
 
   return { group, armL, armR };
+}
+
+/**
+ * Respectful non-figurative symbolic light & crescent beacon
+ * used strictly where religious tradition avoids depicting a human likeness (e.g., Prophet Muhammad).
+ * Contains ZERO human face, body, or portrait geometry.
+ */
+export function buildSymbolicLightBeacon(
+  accentHex: string,
+  castShadow: boolean,
+): { group: THREE.Group; beaconRing: THREE.Object3D } {
+  const group = new THREE.Group();
+  const goldMat = new THREE.MeshPhysicalMaterial({
+    color: 0xe6b422,
+    metalness: 0.88,
+    roughness: 0.22,
+    clearcoat: 0.45,
+  });
+  const stoneMat = new THREE.MeshStandardMaterial({ color: 0xe8dfd0, roughness: 0.72 });
+  const tealMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(accentHex),
+    roughness: 0.35,
+    metalness: 0.2,
+  });
+
+  // Ground shadow disc
+  const shadowDisc = new THREE.Mesh(
+    new THREE.CircleGeometry(0.75, 20),
+    new THREE.MeshBasicMaterial({
+      color: 0x090d16,
+      transparent: true,
+      opacity: 0.32,
+      depthWrite: false,
+    }),
+  );
+  shadowDisc.rotation.x = -Math.PI / 2;
+  shadowDisc.position.y = 0.02;
+  group.add(shadowDisc);
+
+  // Octagonal marble plinth
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.72, 0.36, 8), stoneMat);
+  base.position.y = 0.18;
+  base.castShadow = castShadow;
+  base.receiveShadow = true;
+  group.add(base);
+
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.52, 0.22, 8), tealMat);
+  collar.position.y = 0.47;
+  group.add(collar);
+
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.04, 10, 24), goldMat);
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = 0.58;
+  group.add(rim);
+
+  // Warm soft vertical light column (non-figurative)
+  const glowBeam = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.24, 0.32, 1.85, 20, 1, true),
+    new THREE.MeshBasicMaterial({
+      color: 0xfde68a,
+      transparent: true,
+      opacity: 0.24,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    }),
+  );
+  glowBeam.position.y = 1.5;
+  group.add(glowBeam);
+
+  // Glowing golden orb core + subtle orbiting crescent ring
+  const beaconRing = new THREE.Group();
+  beaconRing.position.y = 1.82;
+
+  const orb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.22, 20, 16),
+    new THREE.MeshStandardMaterial({
+      color: 0xfef9c3,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 1.45,
+      roughness: 0.15,
+    }),
+  );
+  beaconRing.add(orb);
+
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.032, 10, 32), goldMat);
+  halo.rotation.x = Math.PI / 2.8;
+  beaconRing.add(halo);
+
+  // Stylized crescent arc floating atop the halo
+  const crescentOuter = new THREE.Mesh(
+    new THREE.TorusGeometry(0.28, 0.042, 10, 24, Math.PI * 1.42),
+    goldMat,
+  );
+  crescentOuter.position.set(0, 0.54, 0);
+  crescentOuter.rotation.z = Math.PI * 0.3;
+  beaconRing.add(crescentOuter);
+
+  group.add(beaconRing);
+
+  return { group, beaconRing };
 }
 
 /**
@@ -1092,6 +1366,74 @@ export function createSanctuaryCompendiumNPC(
   const labelSprite = makeComicBubbleSprite(displayName, accentHex, 2.05, 'rtl');
   labelSprite.position.set(0, 2.66, 0);
   labelSprite.userData.compendiumCharacterId = placement.characterId;
+  npc.group.add(labelSprite);
+
+  return {
+    placement,
+    group: npc.group,
+    armL: npc.armL,
+    armR: npc.armR,
+    baseYaw,
+    labelSprite,
+  };
+}
+
+/**
+ * Builds a 3D representative node for one of the 18 Historical Figures.
+ * Uses a respectful non-figurative symbolic light beacon when
+ * fig.visual.representationKind === 'symbolic_light' (e.g., Prophet Muhammad).
+ */
+export function createHistorical18SanctuaryNode(
+  fig: HistoricalFigure18,
+  displayName: string,
+  placement: SanctuaryNpcPlacement,
+  castShadow: boolean,
+): SanctuaryNpcVisual {
+  const baseYaw = Math.atan2(placement.faceX - placement.x, placement.faceZ - placement.z);
+
+  if (fig.visual.representationKind === 'symbolic_light') {
+    const beacon = buildSymbolicLightBeacon(fig.accentColorHex, castShadow);
+    beacon.group.position.set(placement.x, 0, placement.z);
+    beacon.group.rotation.y = baseYaw;
+    beacon.group.userData.compendiumCharacterId = fig.id;
+
+    const labelSprite = makeComicBubbleSprite(displayName, fig.accentColorHex, 2.25, 'rtl');
+    labelSprite.position.set(0, 3.05, 0);
+    labelSprite.userData.compendiumCharacterId = fig.id;
+    beacon.group.add(labelSprite);
+
+    const dummyL = new THREE.Group();
+    const dummyR = new THREE.Group();
+    return {
+      placement,
+      group: beacon.group,
+      armL: dummyL,
+      armR: dummyR,
+      baseYaw,
+      labelSprite,
+      isSymbolicBeacon: true,
+      beaconRing: beacon.beaconRing,
+    };
+  }
+
+  const npc = buildDignifiedNPC({
+    communityId: fig.religion,
+    accentHex: fig.accentColorHex,
+    robeColor: fig.visual.robeHex,
+    accentColor: fig.visual.accentHex,
+    skinTone: fig.visual.skinHex,
+    headwear: fig.visual.headwear,
+    prop: fig.visual.prop,
+    castShadow,
+  });
+
+  npc.group.position.set(placement.x, 0, placement.z);
+  npc.group.rotation.y = baseYaw;
+  npc.group.userData.compendiumCharacterId = fig.id;
+
+  const labelSprite = makeComicBubbleSprite(displayName, fig.accentColorHex, 2.15, 'rtl');
+  labelSprite.position.set(0, fig.visual.headwear === 'armenian_hood' ? 2.95 : 2.68, 0);
+  labelSprite.userData.compendiumCharacterId = fig.id;
   npc.group.add(labelSprite);
 
   return {
