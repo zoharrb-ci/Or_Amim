@@ -1062,6 +1062,9 @@ function InnerApp() {
             onOpenGate={tryOpenGate}
             onOpenGuide={() => handleOpenGuide('student')}
             onReturnToStart={handleReturnToFramingStory}
+            showReadingBarButton={isHeJunior}
+            readingBarOpen={!readingOfferDismissed}
+            onToggleReadingBar={() => setReadingOfferDismissed((prev) => !prev)}
           />
 
           {/* Hebrew 7–11 Reading Support Offer Banner (Niqqud + Read-Aloud + 3 Speeds Turtle↔Rabbit) */}

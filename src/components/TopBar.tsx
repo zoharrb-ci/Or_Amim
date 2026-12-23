@@ -1,4 +1,4 @@
-import { Award, Camera, Home, Info, Lock } from 'lucide-react';
+import { Award, BookOpenCheck, Camera, Home, Info, Lock } from 'lucide-react';
 import { EnglishCefrSelector } from './EnglishCefrSelector';
 import { HelpGuidanceButton } from './HelpGuidanceButton';
 import {
@@ -39,6 +39,9 @@ interface TopBarProps {
   onOpenGate: () => void;
   onOpenGuide: () => void;
   onReturnToStart: () => void;
+  showReadingBarButton?: boolean;
+  readingBarOpen?: boolean;
+  onToggleReadingBar?: () => void;
 }
 
 const LANG_OPTIONS: Array<{ code: LanguageCode; short: string; label: string }> = [
@@ -62,6 +65,9 @@ export function TopBar({
   onOpenGate,
   onOpenGuide,
   onReturnToStart,
+  showReadingBarButton = false,
+  readingBarOpen = false,
+  onToggleReadingBar,
 }: TopBarProps) {
   const { activeLanguageCode, setActiveLanguageCode, enabledAppLanguages } = useLiveContent();
   const dir = LANGUAGE_DIRECTION[language];
@@ -252,6 +258,24 @@ export function TopBar({
               <Camera className="w-3.5 h-3.5 text-amber-300 shrink-0" aria-hidden="true" />
               <span className="hidden sm:inline">{CAMERA_LABELS_I18N[cameraMode][language]}</span>
             </button>
+
+            {showReadingBarButton && onToggleReadingBar && (
+              <button
+                type="button"
+                onClick={onToggleReadingBar}
+                aria-pressed={readingBarOpen}
+                aria-label={readingBarOpen ? 'סגירת סרגל ניקוד והקראה' : 'פתיחת סרגל ניקוד והקראה'}
+                title="ניקוד והקראה"
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                  readingBarOpen
+                    ? 'bg-emerald-500/28 border-emerald-300/60 text-emerald-100 hover:bg-emerald-500/40'
+                    : 'bg-emerald-500/12 border-emerald-400/35 text-emerald-200 hover:bg-emerald-500/25'
+                }`}
+              >
+                <BookOpenCheck className="w-3.5 h-3.5 text-emerald-300 shrink-0" aria-hidden="true" />
+                <span className="hidden xl:inline">ניקוד והקראה</span>
+              </button>
+            )}
 
             <HelpGuidanceButton
               topic="world_hud"

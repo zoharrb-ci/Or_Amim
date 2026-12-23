@@ -1,6 +1,7 @@
 import type { AgeTier, EnglishCefrLevel, LanguageCode, LocalizedText } from '../types';
 
 export const ENGLISH_CEFR_LEVELS: readonly EnglishCefrLevel[] = [
+  'A1',
   'A2',
   'B1',
   'B2',
@@ -16,6 +17,13 @@ export interface CefrLevelMeta {
 }
 
 export const CEFR_LEVEL_META: Record<EnglishCefrLevel, CefrLevelMeta> = {
+  A1: {
+    code: 'A1',
+    shortLabel: 'A1',
+    title: 'Beginner',
+    description: 'Very short, easy words',
+    badgeClass: 'bg-teal-500/20 text-teal-200 border-teal-400/40',
+  },
   A2: {
     code: 'A2',
     shortLabel: 'A2',
@@ -47,7 +55,7 @@ export const CEFR_LEVEL_META: Record<EnglishCefrLevel, CefrLevelMeta> = {
 };
 
 export function isEnglishCefrLevel(value: unknown): value is EnglishCefrLevel {
-  return value === 'A2' || value === 'B1' || value === 'B2' || value === 'C1';
+  return value === 'A1' || value === 'A2' || value === 'B1' || value === 'B2' || value === 'C1';
 }
 
 export function defaultCefrFromAgeTier(ageTier?: AgeTier): EnglishCefrLevel {
@@ -64,21 +72,24 @@ export function normalizeCefrLevel(
 
 /**
  * Descending CEFR fallback order per requested level:
- * - C1 -> C1 -> B2 -> B1 -> A2 -> en
- * - B2 -> B2 -> B1 -> A2 -> en
- * - B1 -> B1 -> A2 -> en
- * - A2 -> A2 -> en
+ * - C1 -> C1 -> B2 -> B1 -> A2 -> A1 -> en
+ * - B2 -> B2 -> B1 -> A2 -> A1 -> en
+ * - B1 -> B1 -> A2 -> A1 -> en
+ * - A2 -> A2 -> A1 -> en
+ * - A1 -> A1 -> en
  */
 export function getCefrFallbackChain(level: EnglishCefrLevel): EnglishCefrLevel[] {
   switch (level) {
     case 'C1':
-      return ['C1', 'B2', 'B1', 'A2'];
+      return ['C1', 'B2', 'B1', 'A2', 'A1'];
     case 'B2':
-      return ['B2', 'B1', 'A2'];
+      return ['B2', 'B1', 'A2', 'A1'];
     case 'B1':
-      return ['B1', 'A2'];
+      return ['B1', 'A2', 'A1'];
     case 'A2':
-      return ['A2'];
+      return ['A2', 'A1'];
+    case 'A1':
+      return ['A1'];
   }
 }
 

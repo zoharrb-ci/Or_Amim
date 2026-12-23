@@ -68,7 +68,7 @@ export function EnglishCefrSelector({
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
           {ENGLISH_CEFR_LEVELS.map((lvl) => {
             const item = CEFR_LEVEL_META[lvl];
             const selected = activeLevel === lvl;
@@ -78,7 +78,7 @@ export function EnglishCefrSelector({
                 type="button"
                 onClick={() => handleSelect(lvl)}
                 aria-pressed={selected}
-                className={`rounded-xl border px-2.5 py-2 text-left transition-colors cursor-pointer ${
+                className={`rounded-xl border px-2 py-2 text-left transition-colors cursor-pointer last:col-span-2 sm:last:col-span-1 ${
                   selected
                     ? 'bg-amber-400 border-amber-200 text-slate-950 shadow-sm'
                     : isLight
@@ -88,7 +88,7 @@ export function EnglishCefrSelector({
               >
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-xs font-extrabold">{item.code}</span>
-                  <span className={`text-[10px] font-semibold ${selected ? 'text-slate-900' : 'opacity-75'}`}>
+                  <span className={`text-[10px] font-semibold truncate ${selected ? 'text-slate-900' : 'opacity-75'}`}>
                     {item.title.split('-')[0]}
                   </span>
                 </div>

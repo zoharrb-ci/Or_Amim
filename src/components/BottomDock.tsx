@@ -402,8 +402,10 @@ export function BottomDock({
           )}
         </div>
       </nav>
-      <div className="pointer-events-auto mt-1.5 rounded-lg bg-[#070c16]/70 border border-white/10 px-2.5 py-1 backdrop-blur-sm max-w-full">
-        <LicenseBadgeStrip language={language} theme="dark" compact />
+      <div dir="ltr" className="w-full flex justify-end mt-1.5">
+        <div className="pointer-events-auto rounded-lg bg-[#070c16]/35 hover:bg-[#070c16]/55 border border-white/10 px-2.5 py-1 backdrop-blur-sm max-w-full overflow-x-auto subtle-scroll transition-colors">
+          <LicenseBadgeStrip language={language} theme="dark" compact singleLine />
+        </div>
       </div>
     </div>
   );

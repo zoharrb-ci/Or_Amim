@@ -16,7 +16,7 @@ import {
   LANGUAGE_DIRECTION,
   UI_TRANSLATIONS,
 } from '../i18n/translations';
-import type { GameSessionState, ThreeFaithsStation } from '../types';
+import type { EnglishCefrLevel, GameSessionState, ThreeFaithsStation } from '../types';
 
 interface PrintableJournalProps {
   session: GameSessionState;
@@ -91,7 +91,7 @@ export function PrintableJournal({
   const dir = LANGUAGE_DIRECTION[language];
   const cefrLevel = normalizeCefrLevel(session.cefrLevel, ageTier);
   const cefrMeta = CEFR_LEVEL_META[cefrLevel];
-  const resolveText = (entry: { he: string; ar: string; en: string; enLevels?: Partial<Record<'A2' | 'B1' | 'B2' | 'C1', string>> }) =>
+  const resolveText = (entry: { he: string; ar: string; en: string; enLevels?: Partial<Record<EnglishCefrLevel, string>> }) =>
     resolveLocalizedWithCefr(entry, language, cefrLevel, ageTier);
 
   const selectedStone = selectedFabricStoneId

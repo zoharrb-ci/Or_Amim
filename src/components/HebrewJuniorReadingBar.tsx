@@ -283,9 +283,24 @@ export function HebrewJuniorReadingBar({
         dir="rtl"
         role="region"
         aria-label="עזרי קריאה לעברית 7–11"
-        className={`rounded-2xl border p-3 sm:p-3.5 shadow-lg ${containerCls} ${className}`}
+        className={`relative rounded-2xl border p-3 sm:p-3.5 shadow-lg ${containerCls} ${className}`}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
+        {onDismiss && (
+          <button
+            type="button"
+            onClick={onDismiss}
+            aria-label={showN ? 'סְגוֹר אֶת סַרְגֵּל הַנִּקּוּד וְהַקְּרִיאָה' : 'סגור את סרגל הניקוד וההקראה'}
+            className={`absolute top-2 left-2 z-10 inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+              isLight
+                ? 'bg-white/90 border-stone-300 text-stone-700 hover:bg-stone-200/80'
+                : 'bg-slate-900/90 border-white/25 text-stone-100 hover:bg-white/15 hover:text-white'
+            }`}
+          >
+            <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>{showN ? 'סְגוֹר' : 'סגור'}</span>
+          </button>
+        )}
+        <div className={`flex flex-wrap items-center justify-between gap-2.5 ${onDismiss ? 'pl-16' : ''}`}>
           <div className="flex items-start gap-2 min-w-0">
             <BookOpenCheck
               className={`w-4 h-4 shrink-0 mt-0.5 ${isLight ? 'text-amber-700' : 'text-amber-300'}`}
@@ -347,19 +362,6 @@ export function HebrewJuniorReadingBar({
                 {speedLabel}
               </span>
             </div>
-
-            {onDismiss && (
-              <button
-                type="button"
-                onClick={onDismiss}
-                aria-label="סגירת הצעת עזרי קריאה"
-                className={`p-1 rounded-lg transition-colors cursor-pointer ${
-                  isLight ? 'text-stone-500 hover:bg-stone-200/70' : 'text-stone-400 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
           </div>
         </div>
       </div>

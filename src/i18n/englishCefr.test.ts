@@ -12,11 +12,12 @@ import { VIRTUE_STATIONS } from '../data/newContent';
 import { THREE_FAITHS_STATIONS, UI_TRANSLATIONS, WELCOME_CARDS_I18N } from './translations';
 import type { LocalizedText } from '../types';
 
-test('CEFR fallback chains descend toward A2', () => {
-  assert.deepEqual(getCefrFallbackChain('C1'), ['C1', 'B2', 'B1', 'A2']);
-  assert.deepEqual(getCefrFallbackChain('B2'), ['B2', 'B1', 'A2']);
-  assert.deepEqual(getCefrFallbackChain('B1'), ['B1', 'A2']);
-  assert.deepEqual(getCefrFallbackChain('A2'), ['A2']);
+test('CEFR fallback chains descend toward A1', () => {
+  assert.deepEqual(getCefrFallbackChain('C1'), ['C1', 'B2', 'B1', 'A2', 'A1']);
+  assert.deepEqual(getCefrFallbackChain('B2'), ['B2', 'B1', 'A2', 'A1']);
+  assert.deepEqual(getCefrFallbackChain('B1'), ['B1', 'A2', 'A1']);
+  assert.deepEqual(getCefrFallbackChain('A2'), ['A2', 'A1']);
+  assert.deepEqual(getCefrFallbackChain('A1'), ['A1']);
 });
 
 test('normalizeCefrLevel respects valid codes and defaults by ageTier', () => {
@@ -36,24 +37,35 @@ test('pickEnLevel and resolveLocalizedText follow strict descending fallback to 
     ar: 'مرحبا',
     en: 'Base EN',
     enLevels: {
+      A1: 'Basic A1',
       A2: 'Simple A2',
       B2: 'Rich B2',
     },
   };
 
   assert.equal(resolveLocalizedText(sample, 'he', { cefrLevel: 'C1' }), 'שלום');
-  assert.equal(resolveLocalizedText(sample, 'ar', { cefrLevel: 'A2' }), 'مرحبا');
+  assert.equal(resolveLocalizedText(sample, 'ar', { cefrLevel: 'A1' }), 'مرحبا');
   assert.equal(resolveLocalizedText(sample, 'en', { cefrLevel: 'C1' }), 'Rich B2');
   assert.equal(resolveLocalizedText(sample, 'en', { cefrLevel: 'B2' }), 'Rich B2');
   assert.equal(resolveLocalizedText(sample, 'en', { cefrLevel: 'B1' }), 'Simple A2');
   assert.equal(resolveLocalizedText(sample, 'en', { cefrLevel: 'A2' }), 'Simple A2');
+  assert.equal(resolveLocalizedText(sample, 'en', { cefrLevel: 'A1' }), 'Basic A1');
+
+  const onlyA1: LocalizedText = {
+    he: 'שלום',
+    ar: 'مرحبا',
+    en: 'Base EN',
+    enLevels: { A1: 'Very easy' },
+  };
+  assert.equal(resolveLocalizedText(onlyA1, 'en', { cefrLevel: 'C1' }), 'Very easy');
+  assert.equal(resolveLocalizedText(onlyA1, 'en', { cefrLevel: 'A2' }), 'Very easy');
 
   assert.equal(pickEnLevel({}, 'C1', 'Fallback EN'), 'Fallback EN');
   assert.equal(pickEnLevel({ B1: '   ' }, 'B1', 'Fallback EN'), 'Fallback EN');
   assert.equal(pickEnLevel(undefined, 'B2', 'Fallback EN'), 'Fallback EN');
 });
 
-test('ENGLISH_CEFR_OVERLAY defines non-empty A2/B1/B2/C1 variants for every entry', () => {
+test('ENGLISH_CEFR_OVERLAY defines non-empty A1/A2/B1/B2/C1 variants for every entry', () => {
   const keys = Object.keys(ENGLISH_CEFR_OVERLAY);
   assert.ok(keys.length >= 40, `Expected broad CEFR overlay coverage, got ${keys.length}`);
 

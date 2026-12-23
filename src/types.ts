@@ -1,5 +1,5 @@
 export type LanguageCode = 'he' | 'ar' | 'en';
-export type EnglishCefrLevel = 'A2' | 'B1' | 'B2' | 'C1';
+export type EnglishCefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
 export type TextDirection = 'rtl' | 'ltr';
 export type AgeTier = 'junior' | 'explorer';
 export type ComplexityBand = 'under_9' | '9_14' | '14_plus';

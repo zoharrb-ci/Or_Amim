@@ -4,6 +4,7 @@ interface LicenseBadgeStripProps {
   language: LanguageCode;
   theme?: 'dark' | 'light';
   compact?: boolean;
+  singleLine?: boolean;
   className?: string;
 }
 
@@ -34,6 +35,7 @@ export function LicenseBadgeStrip({
   language,
   theme = 'dark',
   compact = false,
+  singleLine = false,
   className = '',
 }: LicenseBadgeStripProps) {
   const c = COPY[language];
@@ -42,11 +44,55 @@ export function LicenseBadgeStrip({
 
   const containerTone = isLight
     ? 'text-stone-600'
-    : 'text-stone-300/90';
+    : 'text-stone-100/90 drop-shadow-[0_1px_1px_rgba(0,0,0,0.65)]';
 
   const linkTone = isLight
     ? 'text-amber-800 hover:text-amber-950 border-amber-500/45 bg-amber-50/80'
-    : 'text-amber-200 hover:text-amber-100 border-amber-300/35 bg-amber-500/10';
+    : 'text-amber-200 hover:text-amber-100 border-amber-300/35 bg-amber-500/15';
+
+  if (singleLine) {
+    return (
+      <div
+        dir={dir}
+        className={`flex flex-row items-center gap-x-2 whitespace-nowrap leading-none text-[10px] ${containerTone} ${className}`}
+      >
+        <span
+          dir="ltr"
+          className={`font-bold tracking-wide shrink-0 ${
+            isLight ? 'text-stone-800' : 'text-white'
+          }`}
+        >
+          Zohar Rabinovich, Paz Rozen
+        </span>
+        <span aria-hidden="true" className="opacity-45 shrink-0">
+          ·
+        </span>
+        <a
+          href={LICENSE_URLS.nd}
+          target="_blank"
+          rel="noopener noreferrer"
+          dir="ltr"
+          className={`inline-flex items-center px-1.5 py-0.5 rounded border font-bold tracking-wide transition-colors shrink-0 ${linkTone}`}
+        >
+          CC BY-NC-ND
+        </a>
+        <span className="shrink-0">{c.ndSuffix}</span>
+        <span aria-hidden="true" className="opacity-45 shrink-0">
+          |
+        </span>
+        <span className="shrink-0">{c.saPrefix}</span>
+        <a
+          href={LICENSE_URLS.sa}
+          target="_blank"
+          rel="noopener noreferrer"
+          dir="ltr"
+          className={`inline-flex items-center px-1.5 py-0.5 rounded border font-bold tracking-wide transition-colors shrink-0 ${linkTone}`}
+        >
+          CC BY-NC-SA
+        </a>
+      </div>
+    );
+  }
 
   return (
     <div
