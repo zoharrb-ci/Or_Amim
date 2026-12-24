@@ -1,5 +1,11 @@
 run_id,name,event,status,conclusion,created_at,html_url
-51302637237,Archive GitHub Traffic Snapshot,schedule,in_progress,,2026-12-23T09:52:36Z,https://github.com/zoharrb-ci/Or_Amim/actions/runs/51302637237
+51563016488,Archive GitHub Traffic Snapshot,schedule,in_progress,,2026-12-24T10:12:11Z,https://github.com/zoharrb-ci/Or_Amim/actions/runs/51563016488
+51559772602,Deploy Vite app to GitHub Pages,push,completed,success,2026-12-24T09:52:49Z,https://github.com/zoharrb-ci/Or_Amim/actions/runs/51559772602
+51534205518,Deploy Vite app to GitHub Pages,push,completed,success,2026-12-24T07:16:08Z,https://github.com/zoharrb-ci/Or_Amim/actions/runs/51534205518
+51531856720,Deploy Vite app to GitHub Pages,push,completed,success,2026-12-24T07:01:14Z,https://github.com/zoharrb-ci/Or_Amim/actions/runs/51531856720
+51306611506,Deploy Vite app to GitHub Pages,push,completed,success,2026-12-23T10:13:12Z,https://github.com/zoharrb-ci/Or_Amim/actions/runs/51306611506
+51302694504,pages build and deployment,dynamic,completed,success,2026-12-23T09:52:54Z,https://github.com/zoharrb-ci/Or_Amim/actions/runs/51302694504
+51302637237,Archive GitHub Traffic Snapshot,schedule,completed,success,2026-12-23T09:52:36Z,https://github.com/zoharrb-ci/Or_Amim/actions/runs/51302637237
 51298447367,Deploy Vite app to GitHub Pages,push,completed,success,2026-12-23T09:30:35Z,https://github.com/zoharrb-ci/Or_Amim/actions/runs/51298447367
 51298446584,pages build and deployment,dynamic,completed,success,2026-12-23T09:30:35Z,https://github.com/zoharrb-ci/Or_Amim/actions/runs/51298446584
 51293523929,Deploy Vite app to GitHub Pages,push,completed,success,2026-12-23T09:04:56Z,https://github.com/zoharrb-ci/Or_Amim/actions/runs/51293523929
