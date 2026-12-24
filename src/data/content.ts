@@ -77,7 +77,7 @@ export const WELCOME_STORY_CARDS: StoryCard[] = [
   {
     id: 'intro_4',
     kicker: 'כַּרְטִיסִיָּה 4 מִתּוֹךְ 4',
-    title: 'קַרְקֻעַ, דִּיאָלוֹג וּתְעוּדָה אִישִׁית',
+    title: 'קַרְקֻעַ, שִׂיחַ מְכַבֵּד וּתְעוּדָה אִישִׁית',
     text: 'בְּכָל תַּחֲנָה וּבְצִיר הַזְּמַן תִּמְצְאוּ שְׁאֵלַת שִׂיחַ וְתַרְגִּיל גּוּפָנִי קָצָר (רָמוֹת 1–3 לִבְחִירָה). בַּסּוֹף תּוּכְלוּ לִשְׁמֹר מִלָּה אַחַת אוֹ מִשְׁפָּט וּלְהַדְפִּיס תְּעוּדָה!',
     narrationText:
       'בְּכָל תַּחֲנָה תִּמְצְאוּ שְׁאֵלַת שִׂיחַ וְתַרְגִּיל גּוּפָנִי קָצָר לִבְחִירָה. בָּחֲרוּ דְּמוּת וְנֵצֵא לַדֶּרֶךְ!',
@@ -198,6 +198,8 @@ export const HISTORICAL_SOURCES: HistoricalSource[] = [
 export const STATIONS: StationConfig[] = [
   {
     id: 0,
+    entityId: 'temple_station_0',
+    placeId: 'temple_mount',
     codeChar: '4',
     color: 0x10b981,
     hex: '#10b981',
@@ -227,6 +229,8 @@ export const STATIONS: StationConfig[] = [
   },
   {
     id: 1,
+    entityId: 'temple_station_1',
+    placeId: 'temple_mount',
     codeChar: 'ס',
     color: 0xf59e0b,
     hex: '#f59e0b',
@@ -255,6 +259,8 @@ export const STATIONS: StationConfig[] = [
   },
   {
     id: 2,
+    entityId: 'temple_station_2',
+    placeId: 'temple_mount',
     codeChar: '2',
     color: 0x06b6d4,
     hex: '#06b6d4',
@@ -283,6 +289,8 @@ export const STATIONS: StationConfig[] = [
   },
   {
     id: 3,
+    entityId: 'temple_station_3',
+    placeId: 'temple_mount',
     codeChar: 'מ',
     color: 0xa855f7,
     hex: '#a855f7',
@@ -303,7 +311,7 @@ export const STATIONS: StationConfig[] = [
       { label: '2. כְּתֵפַיִם רְגוּעוֹת', colorHex: '#f59e0b', text: 'נוֹשְׁמִים נְשִׁימָה אַחַת עֲמֻקָּה וּמוֹרִידִים כְּתֵפַיִם בְּרֹגַע.' },
     ],
     breathPattern: { inhale: 4, hold: 2, exhale: 5 },
-    arcadeTitle: 'רִקּוּד הַסִּנְכְּרוֹן',
+    arcadeTitle: 'רִקּוּד הַתֵּאוּם',
     arcadeInstruction: 'לַוּוּ אֶת כַּדּוּר הָאוֹר הַצָּהֹב עִם הַחִצִּים ← / → (אוֹ עַכְבָּר) עַד שֶׁמַּד הָאוֹר יִתְמַלֵּא לְ־100%!',
     reflectPrompt: 'מַחְמָאָה אַחַת אוֹ מִלָּה טוֹבָה שֶׁאֲנִי רוֹצֶה לוֹמַר לְמִישֶׁהוּ מֵהַכִּתָּה:',
     riddleNumbers: [7],
@@ -313,6 +321,7 @@ export const STATIONS: StationConfig[] = [
 
 export const RIDDLES: RiddleItem[] = [
   {
+    id: 'riddle_1',
     number: 1,
     title: 'בֵּית הַמִּקְדָּשׁ — הַבַּיִת הַמְּשֻׁתָּף',
     bloomLevel: 'הַתְחָלָה',
@@ -331,6 +340,7 @@ export const RIDDLES: RiddleItem[] = [
     insight: 'יְרוּשָׁלַיִם מְחַבֶּרֶת יְלָדִים וּמִשְׁפָּחוֹת מִכָּל מָקוֹם — כְּמוֹ הַכִּתָּה שֶׁלָּנוּ!',
   },
   {
+    id: 'riddle_2',
     number: 2,
     title: 'עוֹצְרִים לִפְנֵי שֶׁמִּתְרַגְּזִים',
     bloomLevel: 'שַׁעַר 1',
@@ -349,8 +359,9 @@ export const RIDDLES: RiddleItem[] = [
     insight: 'כָּל הַכָּבוֹד! עֲצִירָה וּנְשִׁימָה נוֹתְנוֹת לָנוּ כֹּחַ. קִבַּלְתֶּם אֶת הַתָּו 4!',
   },
   {
+    id: 'riddle_3',
     number: 3,
-    title: 'הַמַּיִם שֶׁבַּכִּיּוֹר (בּוֹנוּס)',
+    title: 'הַמַּיִם שֶׁבַּכִּיּוֹר (תּוֹסֶפֶת)',
     bloomLevel: 'הֲבָנָה',
     difficulty: 'קלה',
     stationId: 0,
@@ -366,6 +377,7 @@ export const RIDDLES: RiddleItem[] = [
     insight: 'בֶּאֱמֶת נִפְלָא! יָדַיִם בּוֹנוֹת חֲבֵרוּת וְשָׁלוֹם.',
   },
   {
+    id: 'riddle_4',
     number: 4,
     title: 'כָּל אֶבֶן הִיא מְיֻחֶדֶת',
     bloomLevel: 'שַׁעַר 2',
@@ -384,6 +396,7 @@ export const RIDDLES: RiddleItem[] = [
     insight: 'מְעֻלֶּה! הַשּׁוֹנוּת שֶׁלָּנוּ הִיא הַיֹּפִי שֶׁל הַכִּתָּה. קִבַּלְתֶּם אֶת הַתָּו ס!',
   },
   {
+    id: 'riddle_5',
     number: 5,
     title: 'בְּיַחַד שׁוֹמְרִים עַל הָאִזּוּן',
     bloomLevel: 'שַׁעַר 3',
@@ -402,8 +415,9 @@ export const RIDDLES: RiddleItem[] = [
     insight: 'נָכוֹן מְאוֹד! שִׁתּוּף פְּעֻלָּה וְהַקְשָׁבָה שׁוֹמְרִים עַל כֻּלָּנוּ. קִבַּלְתֶּם אֶת הַתָּו 2!',
   },
   {
+    id: 'riddle_6',
     number: 6,
-    title: 'כָּל תַּפְקִיד חָשׁוּב (בּוֹנוּס)',
+    title: 'כָּל תַּפְקִיד חָשׁוּב (תּוֹסֶפֶת)',
     bloomLevel: 'הַעֲרָכָה',
     difficulty: 'קלה',
     stationId: 2,
@@ -419,6 +433,7 @@ export const RIDDLES: RiddleItem[] = [
     insight: 'זֶה הַסּוֹד שֶׁל חֲבֵרוּת וְשֶׁל אַחְדוּת!',
   },
   {
+    id: 'riddle_7',
     number: 7,
     title: 'אוֹר שֶׁל שָׁלוֹם',
     bloomLevel: 'שַׁעַר 4',
@@ -437,6 +452,7 @@ export const RIDDLES: RiddleItem[] = [
     insight: 'יָפֶה מְאוֹד! הִבְעַרְתֶּם עוֹד אוֹר שֶׁל שָׁלוֹם. קִבַּלְתֶּם אֶת הַתָּו מ!',
   },
   {
+    id: 'riddle_8',
     number: 8,
     title: 'חוֹשֶׁן הַשָּׁלוֹם — הַצֹּפֶן',
     bloomLevel: 'סִיּוּם',

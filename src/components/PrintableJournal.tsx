@@ -46,7 +46,7 @@ const PRINT_COPY = {
     en: 'Unity Sentence & Chosen Fabric of Light Stone',
   },
   reflectionsTitle: {
-    he: 'תמצית רפלקציות אישיות',
+    he: 'תמצית מחשבות אישיות',
     ar: 'ملخص التأملات الشخصية',
     en: 'Saved Reflections Summary',
   },

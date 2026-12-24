@@ -282,23 +282,23 @@ export const SOMATIC_CONCEPTS: readonly SomaticConceptItem[] = [
       explorer: { he: 'להצטרף במקום להתנגח', ar: 'الانضمام بدل التصادم', en: 'Join Instead of Colliding' },
     },
     bodyCue: {
-      he: 'חיבור לאנרגיה של האחר בלי לוותר על המרכז שלנו.',
+      he: 'חיבור לכוח ולתנועה של האחר בלי לוותר על המרכז שלנו.',
       ar: 'ملاقاة طاقة الآخر دون التفريط بمركزنا الداخلي.',
       en: 'Meeting another’s energy without abandoning your own center.',
     },
     socialLink: {
-      he: 'מניעת חרם והדרה; דיאלוג מכבד עם דעה שונה.',
+      he: 'מניעת חרם והדרה; שיח מכבד עם דעה שונה.',
       ar: 'منع الإقصاء والحوار المحترم مع الرأي المختلف.',
       en: 'Preventing exclusion and nurturing dialogue across differing views.',
     },
     activity: {
       junior: {
-        he: 'תְּנוּעָה בְּזוּגוֹת עִם מוּסִיקָה וּשְׁמִירָה עַל מֶרְחָק בָּטוּחַ וְנָעִים.',
+        he: 'תְּנוּעָה בְּזוּגוֹת עִם נְעִימָה וּשְׁמִירָה עַל מֶרְחָק בָּטוּחַ וְנָעִים.',
         ar: 'حركة في أزواج مع موسيقى هادئة وحفظ مسافة آمنة ومريحة.',
         en: 'Move in pairs to gentle music while keeping a safe, welcoming distance.',
       },
       explorer: {
-        he: 'עבודה בזוגות: הצטרפות לתנועה באנרגיה שונה והפיכתה למסלול משותף ללא התנגשות.',
+        he: 'עבודה בזוגות: הצטרפות לתנועה בעוצמה שונה והפיכתה למסלול משותף ללא התנגשות.',
         ar: 'عمل ثنائي: الانضمام إلى حركة مختلفة الطاقة وتحويلها إلى مسار مشترك دون صدام.',
         en: 'In pairs, meet a contrasting motion and turn it smoothly into a shared path.',
       },
@@ -392,7 +392,7 @@ export const SOMATIC_CONCEPTS: readonly SomaticConceptItem[] = [
       },
       {
         level: 3,
-        label: { he: 'אתיקה בין־דתית', ar: 'أخلاقيات الحوار', en: 'Interfaith Ethics' },
+        label: { he: 'מוסר וכבוד בין־דתי', ar: 'أخلاقيات الحوار', en: 'Interfaith Ethics' },
         task: {
           he: 'הַסְבִּירוּ מַדּוּעַ שְׁמִירָה עַל סוֹדִיּוּת דָּתִית הִיא גְּבוּל מְכַבֵּד וְלֹא חוֹמָה.',
           ar: 'اشرحوا لماذا حفظ الخصوصية الدينية حدّ محترم وليس جداراً.',
@@ -654,7 +654,7 @@ export const EXTENDED_LEARNING_MISSIONS: readonly ExtendedLearningMission[] = [
       en: 'Mosaic of Time & Places',
     },
     encouragementNote: {
-      he: 'אפשר לדלג בין תקופות ולחזור אליהן בכל עת; הלמידה היא ספירלית.',
+      he: 'אפשר לדלג בין תקופות ולחזור אליהן בכל עת; הלמידה מתקדמת במעגלים מתרחבים.',
       ar: 'يمكنكم التنقل بحرية بين الحقب والعودة إليها متى شئتم.',
       en: 'Skip freely across eras and return anytime; learning unfolds in spirals.',
     },
@@ -734,7 +734,7 @@ export const EXTENDED_LEARNING_MISSIONS: readonly ExtendedLearningMission[] = [
       he: [
         'בחרו סמל אחד מהעדות או אבן אחת מאריג האור.',
         'בחרו משפט מוכן או כתבו משפט קצר של כבוד ואחדות.',
-        'שמרו ביומן והדפיסו כתעודת PDF בסיום המסע.',
+        'שמרו ביומן והדפיסו כתעודת סיום בסיום המסע.',
       ],
       ar: [
         'اختاروا رمزاً واحداً من الطوائف أو حجراً من نسيج النور.',
@@ -793,7 +793,7 @@ export const TIMELINE_DUAL_LEARNING_CUES: Record<string, TimelineDualLearningCue
     },
     dialoguePrompt: {
       junior: { he: 'אֵיךְ נוֹהֲגִים בְּכָבוֹד כְּשֶׁנִּכְנָסִים לְחֶדֶר?', ar: 'كيف نظهر الاحترام عند دخول الغرفة؟', en: 'How do we show respect when entering a room?' },
-      explorer: { he: 'אילו קודי כבוד יומיומיים מאחדים בין תרבויות שונות?', ar: 'ما آداب الاحترام اليومية المشتركة بين الثقافات؟', en: 'Which everyday codes of honor unite different cultures?' },
+      explorer: { he: 'אילו כללי כבוד יומיומיים מאחדים בין תרבויות שונות?', ar: 'ما آداب الاحترام اليومية المشتركة بين الثقافات؟', en: 'Which everyday codes of honor unite different cultures?' },
     },
   },
   tl_samaritan_gerizim: {
@@ -817,7 +817,7 @@ export const TIMELINE_DUAL_LEARNING_CUES: Record<string, TimelineDualLearningCue
     },
     dialoguePrompt: {
       junior: { he: 'מָה הוֹפֵךְ מָקוֹם לְמָקוֹם שֶׁנָּעִים לְכֻלָּם לָבוֹא אֵלָיו?', ar: 'ما الذي يجعل المكان مريحاً ومرحِّباً بالجميع؟', en: 'What makes a place feel welcoming for everyone?' },
-      explorer: { he: 'כיצד חלום „בית תפילה לכל העמים” מהדהד בדיאלוג הבין־דתי?', ar: 'كيف يتردد صدى «بيت صلاة لجميع الشعوب» في حوار اليوم؟', en: 'How does the vision of a house for all peoples echo in interfaith dialogue?' },
+      explorer: { he: 'כיצד חלום „בית תפילה לכל העמים” מהדהד בשיח הבין־דתי?', ar: 'كيف يتردد صدى «بيت صلاة لجميع الشعوب» في حوار اليوم؟', en: 'How does the vision of a house for all peoples echo in interfaith dialogue?' },
     },
   },
   tl_second_temple: {
@@ -846,10 +846,10 @@ export const TIMELINE_DUAL_LEARNING_CUES: Record<string, TimelineDualLearningCue
   },
   tl_dome_of_rock: {
     somaticConceptId: 'som_attunement',
-    unifyingValue: { he: 'יופי גאומטרי, שקט פנימי והשראה', ar: 'الجمال الهندسي والسكينة والتأمل', en: 'Harmony, Serenity & Sacred Geometry' },
+    unifyingValue: { he: 'יופי צורני, שקט פנימי והשראה', ar: 'الجمال الهندسي والسكينة والتأمل', en: 'Harmony, Serenity & Sacred Geometry' },
     embodiedCue: {
       junior: { he: 'צַיְּרוּ בָּאֲוִיר מְתֻמָּן אִטִּי עִם שְׁאִיפָה וּנְשִׁיפָה.', ar: 'ارسموا مثمّناً هادئاً في الهواء مع التنفس.', en: 'Trace a slow octagon in the air while breathing softly.' },
-      explorer: { he: 'קצב סימטרי: שאיפה ל־4, השהיה ל־2, נשיפה ל־4 — כדוגמה לקצב הגאומטריה.', ar: 'إيقاع متناظر: شهيق 4، توقف 2، زفير 4 — تناغماً مع الهندسة المعمارية.', en: 'Symmetric breathing: inhale 4, rest 2, exhale 4 — echoing architectural harmony.' },
+      explorer: { he: 'קצב מאוזן: שאיפה ל־4, השהיה ל־2, נשיפה ל־4 — כדוגמה לקצב הצורות.', ar: 'إيقاع متناظر: شهيق 4، توقف 2، زفير 4 — تناغماً مع الهندسة المعمارية.', en: 'Symmetric breathing: inhale 4, rest 2, exhale 4 — echoing architectural harmony.' },
     },
     dialoguePrompt: {
       junior: { he: 'אֵיזֶה צֶבַע אוֹ צוּרָה מַרְגִּיעִים אֶתְכֶם?', ar: 'أي لون أو شكل يمنحكم شعوراً بالهدوء؟', en: 'What color or pattern helps you feel calm?' },
@@ -861,7 +861,7 @@ export const TIMELINE_DUAL_LEARNING_CUES: Record<string, TimelineDualLearningCue
     unifyingValue: { he: 'לימוד מעמיק, חשיבה עצמאית וסקרנות', ar: 'التعلّم العميق والتفكير المستقل والفضول', en: 'Close Reading & Thoughtful Inquiry' },
     embodiedCue: {
       junior: { he: 'שִׂימוּ שְׁתֵּי יָדַיִם כְּמוֹ סֵפֶר פָּתוּחַ וְנִשְׁמוּ בְּשֶׁקֶט.', ar: 'افتحوا اليدين ككتاب مفتوح وتنفسوا بهدوء.', en: 'Cup both hands like an open book and breathe calmly.' },
-      explorer: { he: 'האטה לפני פרשנות: קוראים מחדש בלי למהר למסקנה אוטומטית.', ar: 'التمهل قبل الحكم: نعيد القراءة بتأنٍ وفضول.', en: 'Slow down before interpreting: pause and read with fresh curiosity.' },
+      explorer: { he: 'האטה לפני פרשנות: קוראים מחדש בלי למהר למסקנה נמהרת.', ar: 'التمهل قبل الحكم: نعيد القراءة بتأنٍ وفضول.', en: 'Slow down before interpreting: pause and read with fresh curiosity.' },
     },
     dialoguePrompt: {
       junior: { he: 'לָמָּה כְּדַאי לִשְׁאֹל שְׁאֵלוֹת טוֹבוֹת כְּשֶׁקּוֹרְאִים סִפּוּר?', ar: 'لماذا يفيدنا طرح الأسئلة الجيدة عند القراءة؟', en: 'Why is asking curious questions helpful when we read?' },
@@ -918,7 +918,7 @@ export const TIMELINE_DUAL_LEARNING_CUES: Record<string, TimelineDualLearningCue
   },
   tl_bahai_founding: {
     somaticConceptId: 'som_blending',
-    unifyingValue: { he: 'אחדות האנושות, שלום והתמזגות הרמונית', ar: 'وحدة الإنسانية والسلام والانسجام', en: 'Unity of Humanity & Harmony' },
+    unifyingValue: { he: 'אחדות האנושות, שלום והתמזגות מאוזנת', ar: 'وحدة الإنسانية والسلام والانسجام', en: 'Unity of Humanity & Harmony' },
     embodiedCue: {
       junior: { he: 'הַבִּיטוּ לְרֶגַע בִּשְׁקֶט כְּמוֹ בְּגַן יָפֶה וְקַחוּ נְשִׁימָה עֲדִינָה.', ar: 'تأملوا بهدوء كأنكم في حديقة جميلة وتنفسوا بلطف.', en: 'Look softly as if resting in a peaceful garden and take one slow breath.' },
       explorer: { he: 'הרפיית עיניים ולסת: תרגול מבט פתוח הרואה את האנושות כגן מגוון אחד.', ar: 'إرخاء الفك والعينين: نظرة مفتوحة ترى الإنسانية كحديقة واحدة متنوعة.', en: 'Soften gaze and jaw, imagining humanity as flowers of one garden.' },
@@ -949,7 +949,7 @@ export const TIMELINE_DUAL_LEARNING_CUES: Record<string, TimelineDualLearningCue
     },
     dialoguePrompt: {
       junior: { he: 'אֵיךְ מַרְאִים אַהֲבָה וְשָׁלוֹם לְמִישֶׁהוּ שֶׁחָדָשׁ בַּכִּתָּה?', ar: 'كيف نُظهر اللطف والسلام لزميل جديد في الصف؟', en: 'How do we show warmth to someone new in class?' },
-      explorer: { he: 'איך מוטו של אהבה לכולם מתמודד עם מצבי מתח יומיומיים?', ar: 'كيف يصمد شعار المحبة للجميع في مواقف التوتر اليومية؟', en: 'How can “love for all” guide real-world moments of tension?' },
+      explorer: { he: 'איך אמרת „אהבה לכולם” מתמודדת עם מצבי מתח יומיומיים?', ar: 'كيف يصمد شعار المحبة للجميع في مواقف التوتر اليومية؟', en: 'How can “love for all” guide real-world moments of tension?' },
     },
   },
   tl_jerusalem_1967: {
@@ -990,7 +990,7 @@ export function getTimelineLearningCue(milestoneId: string): TimelineDualLearnin
           en: 'Take one slow breath and notice something new.',
         },
         explorer: {
-          he: 'רגע של האטה ונשימה כדי לחבר בין הזיכרון ההיסטורי לשיח היום.',
+          he: 'רגע של האטה ונשימה כדי לחבר בין הזיכרון מן העבר לשיח היום.',
           ar: 'لحظة تمهل ونفس لربط الذاكرة التاريخية بحوار اليوم.',
           en: 'Pause and breathe to connect historical memory with dialogue today.',
         },
@@ -1002,7 +1002,7 @@ export function getTimelineLearningCue(milestoneId: string): TimelineDualLearnin
           en: 'What is one new thing you discovered at this stop?',
         },
         explorer: {
-          he: 'איזה ערך משותף עולה מן התחנה ההיסטורית הזאת?',
+          he: 'איזה ערך משותף עולה מן התחנה מן העבר הזאת?',
           ar: 'ما القيمة المشتركة التي تبرز من هذه المحطة التاريخية؟',
           en: 'What shared value emerges from this historical milestone?',
         },

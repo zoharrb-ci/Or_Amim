@@ -52,7 +52,7 @@ export const HALL_COMMUNITIES: CommunityProfile[] = [
       en: 'Avoiding exclusivity claims that erase the presence or memory of others in the shared space.',
     },
     redLineRule: {
-      he: 'מבוסס על מקורות מסורתיים והקשר חינוכי־השוואתי ללא טענה ארכיאולוגית למבנה קיים.',
+      he: 'מבוסס על מקורות מסורתיים והקשר חינוכי־השוואתי ללא טענה מחקרית למבנה קיים.',
       ar: 'مستند إلى مصادر تقليدية وسياق تربوي مقارن دون ادعاء أثري لبناء قائم.',
       en: 'Grounded in traditional sources and comparative educational context without archaeological claims of an existing structure.',
     },
@@ -96,13 +96,13 @@ export const HALL_COMMUNITIES: CommunityProfile[] = [
       en: 'Islam',
     },
     representativeTitle: {
-      he: 'נציגת מסורת כיפת הסלע והקליגרפיה',
+      he: 'נציגת מסורת כיפת הסלע ואמנות הכתב',
       ar: 'ممثلة تقليد قبة الصخرة والخط العربي',
       en: 'Representative of Dome of the Rock & Calligraphy',
     },
     representativeId: 'rep_islam',
     attireAndTraits: {
-      he: 'טורקיז וזהב מאופק, קווים גאומטריים וצעיף רך',
+      he: 'טורקיז וזהב מאופק, קווים וצורות מדויקות וצעיף רך',
       ar: 'فيروزي وذهبي هادئ، خطوط هندسية ووشاح ناعم',
       en: 'Turquoise & muted gold, geometric lines & soft scarf',
     },
@@ -118,16 +118,16 @@ export const HALL_COMMUNITIES: CommunityProfile[] = [
     },
     values: [
       { he: 'רחמים וחסד', ar: 'الرحمة والإحسان', en: 'Mercy & Compassion' },
-      { he: 'הרמוניה גאומטרית ואור', ar: 'التناغم الهندسي والنور', en: 'Geometric Harmony & Light' },
+      { he: 'איזון צורות ואור', ar: 'التناغم الهندسي والنور', en: 'Geometric Harmony & Light' },
       { he: 'הכנסת אורחים וכבוד האדם', ar: 'كرم الضيافة وكرامة الإنسان', en: 'Hospitality & Human Dignity' },
     ],
     boundariesNote: {
-      he: 'מניעת סטריאוטיפים והקפדה על שפה מדויקת ומכבדת כלפי האמונה והמרחב המקודש.',
+      he: 'מניעת דעות קדומות והקפדה על שפה מדויקת ומכבדת כלפי האמונה והמרחב המקודש.',
       ar: 'تجنب الصور النمطية والحرص على لغة دقيقة ومحترمة تجاه الإيمان والمكان المقدس.',
       en: 'Preventing stereotypes and maintaining accurate, respectful language toward faith and sacred spaces.',
     },
     redLineRule: {
-      he: 'היכרות אדריכלית ותרבותית מכבדת ללא הכללות או סטריאוטיפים.',
+      he: 'היכרות אדריכלית ותרבותית מכבדת ללא הכללות או דעות קדומות.',
       ar: 'معرفة معمارية وثقافية محترمة دون تعميمات أو صور نمطية.',
       en: 'Respectful architectural and cultural literacy free of generalizations or stereotypes.',
     },
@@ -153,10 +153,10 @@ export const HALL_COMMUNITIES: CommunityProfile[] = [
       requiresVerification: true,
       etiquetteRules: [
         { he: 'לבוש צנוע וכבוד למתפללים במרחב הציבורי', ar: 'لباس محتشم واحترام للمصلين في الفضاء العام', en: 'Modest dress and respect for worshippers in public spaces' },
-        { he: 'קריאת סימטריה, קליגרפיה ואדריכלות אור', ar: 'قراءة التناظر والخط العربي وعمارة النور', en: 'Observing symmetry, calligraphy, and architecture of light' },
+        { he: 'קריאת איזון שווה, אמנות הכתב ואדריכלות אור', ar: 'قراءة التناظر والخط العربي وعمارة النور', en: 'Observing symmetry, calligraphy, and architecture of light' },
       ],
       reflectionPrompt: {
-        he: 'כיצד דפוס גאומטרי מאוזן מזכיר לנו מקום שווה לכל קהילה בעיר?',
+        he: 'כיצד דפוס צורות מאוזן מזכיר לנו מקום שווה לכל קהילה בעיר?',
         ar: 'كيف يذكّرنا النمط الهندسي المتوازن بمكان متساوٍ لكل مجتمع في المدينة؟',
         en: 'How does a balanced geometric pattern remind us of equal footing for every community?',
       },
@@ -182,7 +182,7 @@ export const HALL_COMMUNITIES: CommunityProfile[] = [
       en: 'Deep burgundy & natural cotton, calm and open presence',
     },
     musicCue: {
-      he: 'פעמון רחוק, מקהלה אקוסטית ועוגב עדין',
+      he: 'פעמון רחוק, מקהלה מהדהדת ועוגב עדין',
       ar: 'جرس بعيد وجوقة صوتية وأرغن لطيف',
       en: 'Distant bell, acoustic choir & gentle organ',
     },
@@ -347,7 +347,7 @@ export const HALL_COMMUNITIES: CommunityProfile[] = [
       { he: 'אחווה וכבוד למילה', ar: 'الأخوة واحترام الكلمة', en: 'Brotherhood & Honoring One’s Word' },
     ],
     boundariesNote: {
-      he: 'כבוד למארחים, להקשבה לסיפורי זקני הקהילה ולהימנעות מתיאורים רומנטיים מיושנים.',
+      he: 'כבוד למארחים, להקשבה לסיפורי זקני הקהילה ולהימנעות מתיאורים מיושנים ולא מדויקים.',
       ar: 'احترام المضيفين والإصغاء لحكايات الكبار وتجنب الصور النمطية.',
       en: 'Respecting hosts, listening to community elders, and avoiding reductive clichés.',
     },
@@ -416,7 +416,7 @@ export const HALL_COMMUNITIES: CommunityProfile[] = [
       en: 'Khabze teaches restraint, honoring one’s word, and kinship — even amidst disagreement.',
     },
     values: [
-      { he: 'ה״חאבזה״ — קוד אתי של כבוד ואיפוק', ar: '«الخابزة» — مدونة أخلاقية للاحترام وضبط النفس', en: 'Khabze — Ethical Code of Honor & Restraint' },
+      { he: 'ה״חאבזה״ — כללי כבוד, מוסר ואיפוק', ar: '«الخابزة» — مدونة أخلاقية للاحترام وضبط النفس', en: 'Khabze — Ethical Code of Honor & Restraint' },
       { he: 'שימור השפה האדיגית והמורשת', ar: 'الحفاظ على اللغة الأديغية والتراث', en: 'Preserving the Adyghe Language & Heritage' },
       { he: 'אירוח, מחול וכבוד לקשישים', ar: 'الضيافة والرقص التراثي واحترام الكبار', en: 'Hospitality, Dance & Reverence for Elders' },
     ],
@@ -454,7 +454,7 @@ export const HALL_COMMUNITIES: CommunityProfile[] = [
         { he: 'כיבוד המרחב הכפרי והקשבה לסיפורי השפה האדיגית והחאבזה', ar: 'احترام الفضاء القروي والإصغاء لقصص اللغة والخابزة', en: 'Respecting village neighborhoods and listening to Adyghe heritage stories' },
       ],
       reflectionPrompt: {
-        he: 'איזה עיקרון מתוך קוד האיפוק והכבוד למילה („חאבזה”) תרצו לאמץ בשיח הכיתתי?',
+        he: 'איזה עיקרון מתוך כללי האיפוק והכבוד למילה („חאבזה”) תרצו לאמץ בשיח הכיתתי?',
         ar: 'أي مبدأ من مدونة ضبط النفس واحترام الكلمة تودون اعتماده في حواركم؟',
         en: 'Which principle of restraint and honoring one’s word would you bring into group dialogue?',
       },
@@ -480,7 +480,7 @@ export const HALL_COMMUNITIES: CommunityProfile[] = [
       en: 'Light, clean and serene attire, tranquil composure',
     },
     musicCue: {
-      he: 'מיתרים הרמוניים וצליל פעמון עדין',
+      he: 'מיתרים משתלבים וצליל פעמון עדין',
       ar: 'أوتار متناغمة وصوت جرس لطيف',
       en: 'Harmonic strings & delicate chime',
     },
@@ -492,7 +492,7 @@ export const HALL_COMMUNITIES: CommunityProfile[] = [
     values: [
       { he: 'אחדות האנושות בתוך גיוון', ar: 'وحدة الإنسانية في التنوع', en: 'Unity of Humanity in Diversity' },
       { he: 'שוויון מגדרי וחיפוש אמת', ar: 'المساواة بين الجنسين والبحث عن الحقيقة', en: 'Gender Equality & Search for Truth' },
-      { he: 'שקט, סימטריה ואדריכלות גנים', ar: 'السكينة والتناظر وعمارة الحدائق', en: 'Serenity, Symmetry & Garden Craft' },
+      { he: 'שקט, איזון שווה ואדריכלות גנים', ar: 'السكينة والتناظر وعمارة الحدائق', en: 'Serenity, Symmetry & Garden Craft' },
     ],
     boundariesNote: {
       he: 'שמירה על שקט, צניעות בלבוש וכבוד לאתרים המקודשים והגנים בחיפה ובעכו.',
@@ -500,7 +500,7 @@ export const HALL_COMMUNITIES: CommunityProfile[] = [
       en: 'Maintaining silence, modest dress, and reverence in the sacred gardens of Haifa and Acre.',
     },
     redLineRule: {
-      he: 'הימנעות מהפיכת המרחב השקט לרעשני; התבוננות שקטה ביופי ובהרמוניה.',
+      he: 'הימנעות מהפיכת המרחב השקט לרעשני; התבוננות שקטה ביופי ובהשתלבות.',
       ar: 'تجنب الضوضاء في المساحات الهادئة والتأمل بوقار في الجمال والتناغم.',
       en: 'Preserving stillness and quiet reflection in sacred garden spaces.',
     },
@@ -526,7 +526,7 @@ export const HALL_COMMUNITIES: CommunityProfile[] = [
       requiresVerification: true,
       etiquetteRules: [
         { he: 'לבוש מכבד (כתפיים וברכיים מכוסות), שקט ואין להכניס מזון לגנים', ar: 'لباس محتشم وهدوء ومنع إدخال الطعام إلى الحدائق', en: 'Modest attire, quiet voices, and no food inside the gardens' },
-        { he: 'התבוננות בסימטריה, שקט וגאומטריה', ar: 'التأمل في التناظر والسكينة والهندسة', en: 'Contemplating symmetry, stillness, and garden geometry' },
+        { he: 'התבוננות באיזון שווה, שקט וצורות מדויקות', ar: 'التأمل في التناظر والسكينة والهندسة', en: 'Contemplating symmetry, stillness, and garden geometry' },
       ],
       reflectionPrompt: {
         he: 'אילו „פרחים שונים” בקבוצה שלנו הופכים את הגן המשותף ליפה וחזק יותר?',
@@ -560,7 +560,7 @@ export const FUTURE_EXPANSION_COMMUNITIES: Array<{
   {
     id: 'karaites',
     name: { he: 'קראים', ar: 'القراؤون', en: 'Karaites' },
-    note: { he: 'מסורת מקראית ייחודית ודיאלוג יהודי מגוון', ar: 'تقليد كتابي فريد وحوار ثقافي متنوع', en: 'Distinct scriptural tradition & intra-community diversity' },
+    note: { he: 'מסורת מקראית ייחודית ושיח יהודי מגוון', ar: 'تقليد كتابي فريد وحوار ثقافي متنوع', en: 'Distinct scriptural tradition & intra-community diversity' },
   },
 ];
 
@@ -655,7 +655,7 @@ export const COMPENDIUM_CHARACTERS: HoshenHosenCharacterCard[] = [
     representationType: 'historical',
     names: { he: 'הלנה הקדושה', ar: 'القديسة هيلانة', en: 'Saint Helena' },
     roleInGame: { he: 'חוקרת זיכרון ומסעות', ar: 'باحثة الذاكرة والرحلات', en: 'Explorer of Memory & Journeys' },
-    learningFocus: { he: 'חיבור בין היסטוריה, אדריכלות ושימור', ar: 'الربط بين التاريخ والعمارة والحفاظ على التراث', en: 'Connecting history, architecture & preservation' },
+    learningFocus: { he: 'חיבור בין סיפור העבר, אדריכלות ושימור', ar: 'الربط بين التاريخ والعمارة والحفاظ على التراث', en: 'Connecting history, architecture & preservation' },
     attireAndTraits: { he: 'גלימת מסע ארגמנית וצעיף פשתן בהיר', ar: 'رداء سفر أرجواني ووشاح كتان فاتح', en: 'Burgundy travel cloak & light linen scarf' },
     opening: { he: 'מסע ארוך לימד אותי שאבן שמתגלה בזהירות מחברת דורות שלמים.', ar: 'علّمتني الرحلات أن الحجر الذي يُصان بعناية يصل بين أجيال كاملة.', en: 'Long journeys taught me that a stone preserved with care connects whole generations.' },
   }),
@@ -664,10 +664,10 @@ export const COMPENDIUM_CHARACTERS: HoshenHosenCharacterCard[] = [
     communityId: 'christianity',
     representationType: 'archetype',
     names: { he: 'הפטריארך תיאופילוס', ar: 'البطريرك', en: 'Patriarch Guide' },
-    roleInGame: { he: 'שומר סף ברוטונדה', ar: 'حارس العتبة في الروتوندا', en: 'Rotunda Threshold Keeper' },
+    roleInGame: { he: 'שומר סף באולם העגול', ar: 'حارس العتبة في الروتوندا', en: 'Rotunda Threshold Keeper' },
     learningFocus: { he: 'ריבוי קהילות תחת קורת גג אחת', ar: 'تعدد الطوائف تحت سقف واحد', en: 'Multiple communities under one roof' },
     attireAndTraits: { he: 'גלימה כהה מכובדת ומטה עץ מגולף', ar: 'رداء داكن وقور وعصا خشبية منقوشة', en: 'Dignified dark robe & carved wooden staff' },
-    opening: { he: 'ברוטונדה לומדים שהסדר והשקט מאפשרים לכל עדה להתפלל בשלום.', ar: 'في الروتوندا نتعلم أن النظام والهدوء يتيحان لكل طائفة أن تصلي بسلام.', en: 'In the Rotunda we learn that order and stillness allow every community to pray in peace.' },
+    opening: { he: 'באולם העגול לומדים שהסדר והשקט מאפשרים לכל עדה להתפלל בשלום.', ar: 'في الروتوندا نتعلم أن النظام والهدوء يتيحان لكل طائفة أن تصلي بسلام.', en: 'In the Rotunda we learn that order and stillness allow every community to pray in peace.' },
   }),
   makeCharacter({
     id: 'chr_mary',
@@ -725,9 +725,9 @@ export const COMPENDIUM_CHARACTERS: HoshenHosenCharacterCard[] = [
     representationType: 'archetype',
     names: { he: 'מקהלת הפעמונים', ar: 'جوقة الأجراس', en: 'Bell Choir' },
     roleInGame: { he: 'קול קהילתי של זמן', ar: 'صوت جماعي للزمن', en: 'Communal Voice of Time' },
-    learningFocus: { he: 'תזמון, הקשבה הדדית והרמוניה', ar: 'التوقيت والإصغاء المتبادل والتناغم', en: 'Timing, mutual listening & harmony' },
+    learningFocus: { he: 'תזמון, הקשבה הדדית והשתלבות', ar: 'التوقيت والإصغاء المتبادل والتناغم', en: 'Timing, mutual listening & harmony' },
     attireAndTraits: { he: 'גלימות ארגמן ושמנת עם פעמוני ברונזה', ar: 'أردية أرجوانية وكريمية وأجراس برونزية', en: 'Burgundy & cream choir robes with bronze bells' },
-    opening: { he: 'הרמוניה נוצרת כשיודעים מתי לצלצל ומתי להשאיר שקט לקול הבא.', ar: 'يولد التناغم حين نعرف متى نرِنّ ومتى نترك صمتاً للصوت التالي.', en: 'Harmony arises when we know when to chime and when to leave room for the next voice.' },
+    opening: { he: 'השתלבות נעימה נוצרת כשיודעים מתי לצלצל ומתי להשאיר שקט לקול הבא.', ar: 'يولد التناغم حين نعرف متى نرِنّ ومتى نترك صمتاً للصوت التالي.', en: 'Harmony arises when we know when to chime and when to leave room for the next voice.' },
   }),
   makeCharacter({
     id: 'chr_young_pilgrim',
@@ -776,9 +776,9 @@ export const COMPENDIUM_CHARACTERS: HoshenHosenCharacterCard[] = [
     id: 'isl_calligrapher',
     communityId: 'islam',
     representationType: 'archetype',
-    names: { he: 'אדריכל הקליגרפיה', ar: 'خطاط القبة', en: 'Dome Calligrapher' },
+    names: { he: 'אמן הכתב של הכיפה', ar: 'خطاط القبة', en: 'Dome Calligrapher' },
     roleInGame: { he: 'מעצב כתובות של חסד', ar: 'مصمم نقوش الرحمة', en: 'Designer of Inscriptions of Mercy' },
-    learningFocus: { he: 'משמעת, קצב ואסתטיקה מכבדת', ar: 'الانضباط والإيقاع والجمال المحترم', en: 'Discipline, rhythm & respectful aesthetics' },
+    learningFocus: { he: 'משמעת, קצב ויופי מכבד', ar: 'الانضباط والإيقاع والجمال المحترم', en: 'Discipline, rhythm & respectful aesthetics' },
     attireAndTraits: { he: 'טורקיז וזהב מאופק, קולמוס ודיו זהב', ar: 'فيروزي وذهبي هادئ وقلم خط وحبر ذهبي', en: 'Turquoise & muted gold, reed pen & inkwell' },
     opening: { he: 'כל אות נכתבת בנשימה רגועה — כך גם המילים שאנו בוחרים לומר לאחרים.', ar: 'كل حرف يُكتب بنفسٍ هادئ — وكذلك الكلمات التي نختارها للآخرين.', en: 'Every letter is drawn on a steady breath — just like the words we choose for one another.' },
   }),
@@ -796,9 +796,9 @@ export const COMPENDIUM_CHARACTERS: HoshenHosenCharacterCard[] = [
     id: 'isl_geometry_scholar',
     communityId: 'islam',
     representationType: 'archetype',
-    names: { he: 'חוקרת גאומטריה אסלאמית', ar: 'باحثة الهندسة', en: 'Islamic Geometry Scholar' },
+    names: { he: 'חוקרת צורות ואדריכלות אסלאמית', ar: 'باحثة الهندسة', en: 'Islamic Geometry Scholar' },
     roleInGame: { he: 'מפרקת דפוסים מתומנים', ar: 'تحلل الأنماط المثمّنة', en: 'Unpacks Octagonal Patterns' },
-    learningFocus: { he: 'סימטריה, איזון וחיבור', ar: 'التناظر والتوازن والترابط', en: 'Symmetry, balance & connection' },
+    learningFocus: { he: 'איזון שווה, יציבות וחיבור', ar: 'التناظر والتوازن والترابط', en: 'Symmetry, balance & connection' },
     attireAndTraits: { he: 'צעיף טורקיז מעודן ולוחות שרטוט', ar: 'وشاح فيروزي لطيف وألواح رسم هندسي', en: 'Delicate turquoise scarf & drafting boards' },
     opening: { he: 'במתומן ובכוכב אין קו בודד — כל זווית תומכת בחברתה.', ar: 'في المثمن والنجمة لا خط وحيد — كل زاوية تسند أختها.', en: 'In an octagon and star no line stands alone — every angle supports its neighbor.' },
   }),
@@ -808,7 +808,7 @@ export const COMPENDIUM_CHARACTERS: HoshenHosenCharacterCard[] = [
     representationType: 'archetype',
     names: { he: 'מספרת סיפורי דרך', ar: 'راوية الحكايات', en: 'Wayfarer Storyteller' },
     roleInGame: { he: 'משמרת זיכרון שבעל פה', ar: 'حافظة الذاكرة الشفهية', en: 'Keeper of Oral Memory' },
-    learningFocus: { he: 'אמפתיה דרך סיפור משותף', ar: 'التعاطف عبر الحكاية المشتركة', en: 'Empathy through shared storytelling' },
+    learningFocus: { he: 'הזדהות והבנה דרך סיפור משותף', ar: 'التعاطف عبر الحكاية المشتركة', en: 'Empathy through shared storytelling' },
     attireAndTraits: { he: 'גלימת משי רך בגווני חול וטורקיז', ar: 'رداء ناعم بألوان الرمل والفيروز', en: 'Soft sand & turquoise woven shawl' },
     opening: { he: 'כששומעים את הסיפור של השכן, הפחד הופך להיכרות.', ar: 'عندما نسمع حكاية الجار، يتحول الخوف إلى معرفة.', en: 'When we hear a neighbor’s story, unfamiliarity turns into understanding.' },
   }),
@@ -817,7 +817,7 @@ export const COMPENDIUM_CHARACTERS: HoshenHosenCharacterCard[] = [
     communityId: 'islam',
     representationType: 'historical',
     names: { he: 'א־ראזי / רופא הקהילה', ar: 'الرازي', en: 'Al-Razi' },
-    roleInGame: { he: 'חלוץ רפואה ואתיקה', ar: 'رائد الطب والأخلاق', en: 'Pioneer of Medicine & Ethics' },
+    roleInGame: { he: 'חלוץ רפואה ומוסר', ar: 'رائد الطب والأخلاق', en: 'Pioneer of Medicine & Ethics' },
     learningFocus: { he: 'חמלה מעשית ואחריות ציבורית', ar: 'الرحمة العملية والمسؤولية العامة', en: 'Practical compassion & public care' },
     attireAndTraits: { he: 'גלימת רופא מסורתית ותיק עשבי מרפא', ar: 'رداء طبيب تقليدي وحقيبة أعشاب طبية', en: 'Traditional physician robe & herbal apothecary satchel' },
     opening: { he: 'רפואה טובה מטפלת בכל אדם בשווה — עני כעשיר, קרוב כזר.', ar: 'الطب الحقيقي يعالج كل إنسان بالتساوي — القريب والغريب معاً.', en: 'Good medicine cares for every human equally — neighbor and stranger alike.' },
@@ -954,7 +954,7 @@ export const COMPENDIUM_CHARACTERS: HoshenHosenCharacterCard[] = [
     roleInGame: { he: 'מחבר בין התחנות במשחק', ar: 'يربط بين محطات اللعبة', en: 'Connects All Stations of the Journey' },
     learningFocus: { he: 'סובלנות, חברות ואחדות', ar: 'التسامح والصداقة والوحدة', en: 'Tolerance, friendship & unity' },
     attireAndTraits: { he: 'צעיף עם ארבעת גווני העוגנים של אריג האור', ar: 'وشاح بألوان المحطات الأربع في نسيج النور', en: 'Scarf woven with the four anchor colors of the Fabric of Light' },
-    opening: { he: 'ארבע תחנות, קהילות רבות — ואבן מרכז אחת פתוחה לדיאלוג מכבד.', ar: 'أربع محطات ومجتمعات متعددة — وحجر مركزي واحد مفتوح للحوار المحترم.', en: 'Four stations, many communities — and one open center stone for respectful dialogue.' },
+    opening: { he: 'ארבע תחנות, קהילות רבות — ואבן מרכז אחת פתוחה לשיח מכבד.', ar: 'أربع محطات ومجتمعات متعددة — وحجر مركزي واحد مفتوح للحوار المحترم.', en: 'Four stations, many communities — and one open center stone for respectful dialogue.' },
   }),
 ];
 
@@ -970,7 +970,7 @@ export const FABRIC_OF_LIGHT_STONES: FabricOfLightStone[] = [
   { id: 'stone_05_humility', index: 5, colorHex: '#C27D38', name: { he: 'אבן הענווה', ar: 'حجر التواضع', en: 'Stone of Humility' }, valueLabel: { he: 'ענווה ואיפוק', ar: 'تواضع وضبط نفس', en: 'Humility' } },
   { id: 'stone_06_boundaries', index: 6, colorHex: '#3B6E8C', name: { he: 'אבן הגבולות', ar: 'حجر الحدود', en: 'Stone of Boundaries' }, valueLabel: { he: 'כיבוד פרטיות', ar: 'احترام الخصوصية', en: 'Respecting Privacy' } },
   { id: 'stone_07_memory', index: 7, colorHex: '#B8860B', name: { he: 'אבן הזיכרון', ar: 'حجر الذاكرة', en: 'Stone of Memory' }, valueLabel: { he: 'זיכרון ללא חומה', ar: 'ذاكرة بلا جدار', en: 'Memory Without Walls' } },
-  { id: 'stone_08_symmetry', index: 8, colorHex: '#0F766E', name: { he: 'אבן האיזון', ar: 'حجر التوازن', en: 'Stone of Balance' }, valueLabel: { he: 'איזון והרמוניה', ar: 'توازن وتناغم', en: 'Harmony' } },
+  { id: 'stone_08_symmetry', index: 8, colorHex: '#0F766E', name: { he: 'אבן האיזון', ar: 'حجر التوازن', en: 'Stone of Balance' }, valueLabel: { he: 'איזון והשתלבות', ar: 'توازن وتناغم', en: 'Harmony' } },
   { id: 'stone_09_hope', index: 9, colorHex: '#9D4EDD', name: { he: 'אבן התקווה', ar: 'حجر الرجاء', en: 'Stone of Hope' }, valueLabel: { he: 'אור משותף', ar: 'نور مشترك', en: 'Shared Light' } },
   { id: 'stone_10_solidarity', index: 10, colorHex: '#2F6F4E', name: { he: 'אבן הערבות', ar: 'حجر التكافل', en: 'Stone of Solidarity' }, valueLabel: { he: 'שותפות גורל', ar: 'مصير مشترك', en: 'Solidarity' } },
   { id: 'stone_11_curiosity', index: 11, colorHex: '#0284C7', name: { he: 'אבן הסקרנות', ar: 'حجر الفضول', en: 'Stone of Curiosity' }, valueLabel: { he: 'שאלה מכבדת', ar: 'سؤال محترم', en: 'Respectful Inquiry' } },

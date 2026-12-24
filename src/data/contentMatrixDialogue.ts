@@ -211,10 +211,10 @@ const OTHER_COMMUNITIES_DIALOGUE: MatrixDialogueItem[] = [
     placeId: 'church_of_the_holy_sepulchre',
     tag: { he: 'מזרח · כנסיית הקבר', ar: 'شرق · كنيسة القيامة', en: 'East · Holy Sepulchre' },
     title: { he: 'אוֹר שֶׁל תִּקְוָה וְחֶמְלָה', ar: 'نور الأمل والرحمة', en: 'Light of Hope & Kindness' },
-    sourceCite: { he: 'הרוטונדה בירושלים (335 לספירה)', ar: 'الروتوندا في القدس (335 م)', en: 'The Rotunda (335 CE)' },
+    sourceCite: { he: 'האולם העגול בירושלים (335 לספירה)', ar: 'الروتوندا في القدس (335 م)', en: 'The Rotunda (335 CE)' },
     story: {
       junior: {
-        he: 'בְּתוֹךְ הָרוֹטוֹנְדָה מַדְלִיקִים נֵרוֹת קְטַנִּים. גַּם אִישׁ שֶׁעָצוּב מְקַבֵּל תִּקְוָה.',
+        he: 'בְּתוֹךְ הָאוּלָם הֶעָגֹל מַדְלִיקִים נֵרוֹת קְטַנִּים. גַּם אִישׁ שֶׁעָצוּב מְקַבֵּל תִּקְוָה.',
         ar: 'داخل الروتوندا يضيء الناس شموعاً صغيرة لتنير القلب بالأمل والسكينة.',
         en: 'Inside the Rotunda, soft candles remind visitors of hope and gentle care.',
       },
@@ -243,9 +243,9 @@ const OTHER_COMMUNITIES_DIALOGUE: MatrixDialogueItem[] = [
     communityId: 'christianity',
     universalIdeas: ['dialogue_balance', 'covenant_trust'],
     placeId: 'church_of_the_holy_sepulchre',
-    tag: { he: 'מזרח · סטטוס־קוו', ar: 'شرق · الوضع القائم', en: 'East · Status Quo' },
+    tag: { he: 'מזרח · שמירת הסדר הקיים', ar: 'شرق · الوضع القائم', en: 'East · Status Quo' },
     title: { he: 'כְּלָלִים מְשֻׁתָּפִים לְשָׁמְרַת הַשָּׁלוֹם', ar: 'قواعد مشتركة لحفظ السلام', en: 'Shared Rules for Peace' },
-    sourceCite: { he: 'הסדרי הסטטוס־קוו (1852)', ar: 'ترتيبات الوضع القائم (1852)', en: 'Status Quo Agreements (1852)' },
+    sourceCite: { he: 'הסדרי שמירת הסדר הקיים (1852)', ar: 'ترتيبات الوضع القائم (1852)', en: 'Status Quo Agreements (1852)' },
     story: {
       junior: {
         he: 'כַּמָּה קְבוּצוֹת חוֹלְקוֹת בַּיִת חָשׁוּב אֶחָד. כְּדֵי לֹא לָרִיב הֵן קוֹבְעוֹת זְמַנִּים בְּשָׁלוֹם.',
@@ -253,7 +253,7 @@ const OTHER_COMMUNITIES_DIALOGUE: MatrixDialogueItem[] = [
         en: 'Several communities share one sacred place by agreeing on fair times and clear rules.',
       },
       explorer: {
-        he: 'הסדרי הסטטוס־קוו ממחישים כיצד שמירה על כללים מוסכמים מאפשרת למסורות שונות לחלוק מרחב אחד לאורך מאות שנים.',
+        he: 'הסדרי שמירת הסדר הקיים ממחישים כיצד שמירה על כללים מוסכמים מאפשרת למסורות שונות לחלוק מרחב אחד לאורך מאות שנים.',
         ar: 'تُظهر ترتيبات الوضع القائم كيف يسمح احترام القواعد المشتركة بتعايش الجماعات في مكان واحد عبر القرون.',
         en: 'Status Quo stewardship shows how honoring clear agreements enables distinct groups to share one space for centuries.',
       },
@@ -323,7 +323,7 @@ const OTHER_COMMUNITIES_DIALOGUE: MatrixDialogueItem[] = [
         en: 'Green, red, yellow, blue, and white share one emblem — each color has its place.',
       },
       explorer: {
-        he: 'דגל חמשת הצבעים הגלוי משקף הרמוניה מוסרית וערבות הדדית: כאשר כוח אחד אינו דורס את האחר נוצרת יציבות.',
+        he: 'דגל חמשת הצבעים הגלוי משקף איזון מוסרי וערבות הדדית: כאשר כוח אחד אינו דורס את האחר נוצרת יציבות.',
         ar: 'يعكس علم الألوان الخمسة العام الانسجام الأخلاقي والتكافل حين تحترم كل قيمة الأخرى.',
         en: 'The public five-color emblem reflects moral harmony where no value overwhelms the others.',
       },
@@ -429,7 +429,7 @@ const OTHER_COMMUNITIES_DIALOGUE: MatrixDialogueItem[] = [
         en: 'Circassian tradition teaches respecting elders and speaking calmly even when upset.',
       },
       explorer: {
-        he: 'קוד האדיגה חאבזה רואה באיפוק ובנימוס לא חולשה אלא ביטוי של שליטה עצמית, אומץ ודאגה לאחר.',
+        he: 'כללי הכבוד של האדיגה חאבזה רואים באיפוק ובנימוס לא חולשה אלא ביטוי של שליטה עצמית, אומץ ודאגה לאחר.',
         ar: 'يرى قانون أديغة خابزة أن ضبط النفس والأدب علامة قوة وشجاعة واحترام للآخرين.',
         en: 'Adyghe Khabze views restraint and courtesy not as weakness, but as self-mastery and courage.',
       },
@@ -533,7 +533,7 @@ const OTHER_COMMUNITIES_DIALOGUE: MatrixDialogueItem[] = [
         en: 'When facing a problem, everyone shares an idea calmly, then the group picks the wisest path.',
       },
       explorer: {
-        he: 'התייעצות בונה מבקשת לשים רעיונות במרכז ולהיפרד מן האגו: ברגע שרעיון נאמר, הוא שייך לקבוצה כולה.',
+        he: 'התייעצות בונה מבקשת לשים רעיונות במרכז ולהיפרד מן הגאווה: ברגע שרעיון נאמר, הוא שייך לקבוצה כולה.',
         ar: 'يضع التشاور البنّاء الأفكار في المركز بعيداً عن التعصب للرأي الشخصي.',
         en: 'Constructive consultation treats ideas as shared gifts belonging to the whole group once voiced.',
       },

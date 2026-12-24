@@ -42,7 +42,7 @@ const BLOCK_REASON: LocalizedText = {
 };
 
 const BLOCK_REFRAME: LocalizedText = {
-  he: 'היומן המשותף מיועד לדיאלוג; נסו לתאר תחושה, ערך של כבוד או שאלה פתוחה.',
+  he: 'היומן המשותף מיועד לשיח מכבד; נסו לתאר תחושה, ערך של כבוד או שאלה פתוחה.',
   ar: 'اليومية المشتركة مخصصة للحوار؛ جرّبوا وصف شعور أو قيمة احترام أو سؤال مفتوح.',
   en: 'The shared journal is for dialogue; try describing a feeling, a value of respect, or an open question.',
 };
@@ -158,7 +158,7 @@ export const RESPECT_CHECK_QUESTIONS: Array<{
       en: 'Maqam Nabi Shu’ayb · Druze Ethics',
     },
     question: {
-      he: 'מהו הכלל האתי המחייב בביקור במתחם נבי שועייב ובמפגש עם העדה הדרוזית?',
+      he: 'מהו כלל הכבוד המחייב בביקור במתחם נבי שועייב ובמפגש עם העדה הדרוזית?',
       ar: 'ما هي القاعدة الأخلاقية الملزمة عند زيارة مقام النبي شعيب واللقاء مع الطائفة الدرزية؟',
       en: 'What is the essential ethical rule when visiting Maqam Nabi Shu’ayb and engaging with the Druze community?',
     },
@@ -186,7 +186,7 @@ export const RESPECT_CHECK_QUESTIONS: Array<{
         },
         isCorrect: false,
         feedback: {
-          he: 'דיאלוג כן נשען על כבוד מלא לגבולות הפרטיות של כל קהילה.',
+          he: 'שיח כן נשען על כבוד מלא לגבולות הפרטיות של כל קהילה.',
           ar: 'الحوار الصادق يقوم على الاحترام الكامل لحدود خصوصية كل مجتمع.',
           en: 'Authentic dialogue rests on honoring each community’s privacy boundaries.',
         },
@@ -196,12 +196,12 @@ export const RESPECT_CHECK_QUESTIONS: Array<{
   {
     id: 'rq_status_quo',
     contextLabel: {
-      he: 'כנסיית הקבר והר הבית · סטטוס־קוו',
+      he: 'כנסיית הקבר והר הבית · הסכם הסדר הקיים',
       ar: 'كنيسة القيامة وجبل الهيكل · الوضع القائم',
       en: 'Holy Sepulchre & Temple Mount · Status Quo',
     },
     question: {
-      he: 'מה מבטא עקרון הסטטוס־קוו בכנסיית הקבר ובאתרים משותפים בירושלים?',
+      he: 'מה מבטא עקרון שמירת הסדר הקיים בכנסיית הקבר ובאתרים משותפים בירושלים?',
       ar: 'ما الذي يعبر عنه مبدأ «الوضع القائم» (ستاتوس كو) في كنيسة القيامة والأماكن المشتركة بالقدس؟',
       en: 'What does the Status Quo principle represent at the Holy Sepulchre and shared Jerusalem sites?',
     },
@@ -229,7 +229,7 @@ export const RESPECT_CHECK_QUESTIONS: Array<{
         },
         isCorrect: false,
         feedback: {
-          he: 'שינוי חד־צדדי פוגע באמון; הסטטוס־קוו נשען על הסכמה וכבוד לכל צד.',
+          he: 'שינוי חד־צדדי פוגע באמון; הסכם השמירה על הסדר הקיים נשען על הסכמה וכבוד לכל צד.',
           ar: 'التغيير الأحادي يضر بالثقة؛ يعتمد الوضع القائم على التوافق واحترام الجميع.',
           en: 'Unilateral change erodes trust; the Status Quo relies on consent and respect for all parties.',
         },

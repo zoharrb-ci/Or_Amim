@@ -222,17 +222,17 @@ export const UI_TRANSLATIONS = {
     en: 'Print / PDF',
   },
   copyAll: {
-    he: 'העתקת טקסט',
+    he: 'העתקת הכתוב',
     ar: 'نسخ النص',
     en: 'Copy Text',
   },
   journalTitle: {
-    he: 'יומן הרפלקציה המשותף',
+    he: 'יומן המחשבות המשותף',
     ar: 'دفتر التأمل المشترك',
     en: 'Shared Reflection Journal',
   },
   journalEmpty: {
-    he: 'אין עדיין רפלקציות שמורות. היכנסו לאחד מארבעת המוקדים ושמרו משפט או תובנה של אחדות.',
+    he: 'אין עדיין מחשבות שמורות. היכנסו לאחד מארבעת המוקדים ושמרו משפט או תובנה של אחדות.',
     ar: 'لا توجد تأملات محفوظة بعد. ادخلوا إحدى المحطات الأربع واحفظوا جملة أو فكرة للوحدة.',
     en: 'No reflections saved yet. Visit one of the four stations and record a unity insight.',
   },
@@ -394,7 +394,7 @@ export const THREE_FAITHS_STATIONS: ThreeFaithsStation[] = [
       en: 'A single stone does not build a sanctuary; their connection creates a home.',
     },
     sourceNote: {
-      he: 'מבוסס על מקורות מסורתיים והקשר חינוכי־השוואתי (ללא טענה ארכיאולוגית למבנה קיים).',
+      he: 'מבוסס על מקורות מסורתיים והקשר חינוכי־השוואתי (ללא טענה לממצא חפירה של מבנה קיים).',
       ar: 'مستند إلى مصادر تقليدية وسياق تربوي مقارن.',
       en: 'Grounded in traditional sources and comparative educational context.',
     },
@@ -470,7 +470,7 @@ export const THREE_FAITHS_STATIONS: ThreeFaithsStation[] = [
       },
       explorer: {
         prompt: {
-          he: 'כיצד ניתן להפוך זיכרון היסטורי עמוק למשאב של חוסן קהילתי?',
+          he: 'כיצד ניתן להפוך זיכרון דורות עמוק למשאב של חוסן קהילתי?',
           ar: 'كيف نحول الذاكرة التاريخية العميقة إلى مورد للصمود المجتمعي؟',
           en: 'How can deep historical memory become a resource for community resilience?',
         },
@@ -483,7 +483,7 @@ export const THREE_FAITHS_STATIONS: ThreeFaithsStation[] = [
           {
             id: 'shared_stewardship',
             label: {
-              he: 'שמירה על זיכרון תוך פתיחות לדיאלוג',
+              he: 'שמירה על זיכרון תוך פתיחות לשיח מכבד',
               ar: 'حفظ الذاكرة مع الانفتاح على الحوار',
               en: 'Preserving memory while staying open to dialogue',
             },
@@ -531,17 +531,17 @@ export const THREE_FAITHS_STATIONS: ThreeFaithsStation[] = [
       en: 'Dome of the Rock',
     },
     subtitle: {
-      he: 'גאומטריה, אור ורחמים',
+      he: 'צורות מדויקות, אור ורחמים',
       ar: 'الهندسة والنور والرحمة',
       en: 'Geometry, Light & Mercy',
     },
     narrative: {
-      he: 'המבנה המתומן והכיפה המוזהבת מדגישים הרמוניה גאומטרית, הכנסת אורחים וכתובות המזכירות חסד וסובלנות.',
+      he: 'המבנה המתומן והכיפה המוזהבת מדגישים איזון צורני והשתלבות, הכנסת אורחים וכתובות המזכירות חסד וסובלנות.',
       ar: 'يبرز البناء المثمّن والقبة الذهبية تناغماً هندسياً وكرم ضيافة ونقوشاً تذكّر بالرحمة والتسامح.',
       en: 'The octagonal plan and golden dome highlight geometric harmony, hospitality, and inscriptions of mercy.',
     },
     unityQuote: {
-      he: 'במעגל של אור וסימטריה אין פינה שמודרת מן המבט.',
+      he: 'במעגל של אור ואיזון שווה אין פינה שמודרת מן המבט.',
       ar: 'في دائرة النور والتناظر لا زاوية تُستبعد من النظر.',
       en: 'In a circle of light and symmetry, no corner is left outside the gaze.',
     },
@@ -571,19 +571,19 @@ export const THREE_FAITHS_STATIONS: ThreeFaithsStation[] = [
       en: 'Dates, spiced coffee & pastries',
     },
     ethicalBoundary: {
-      he: 'מניעת סטריאוטיפים',
+      he: 'מניעת דעות קדומות',
       ar: 'تجنب الصور النمطية',
       en: 'Preventing stereotypes',
     },
     redLineRule: {
-      he: 'סדר וחסד מזמינים: הימנעות מהכללות וסטריאוטיפים והתמקדות באמנות, אור והכנסת אורחים.',
+      he: 'סדר וחסד מזמינים: הימנעות מהכללות ומדעות קדומות והתמקדות באמנות, אור והכנסת אורחים.',
       ar: 'النظام والرحمة يدعوان الجميع: الابتعاد عن الصور النمطية والتركيز على الفن والنور والضيافة.',
       en: 'Welcoming order and mercy: avoiding generalizations and highlighting craft, light, and hospitality.',
     },
     challenges: {
       junior: {
         prompt: {
-          he: 'מה עוזר לדפוס גאומטרי להישאר מאוזן?',
+          he: 'מה עוזר לדפוס צורות להישאר מאוזן?',
           ar: 'ما الذي يساعد النمط الهندسي على البقاء متوازناً؟',
           en: 'What helps a geometric pattern stay balanced?',
         },
@@ -595,7 +595,7 @@ export const THREE_FAITHS_STATIONS: ThreeFaithsStation[] = [
         options: [
           {
             id: 'symmetry',
-            label: { he: 'סימטריה והרמוניה', ar: 'التناظر والانسجام', en: 'Symmetry & harmony' },
+            label: { he: 'איזון שווה והשתלבות', ar: 'التناظر والانسجام', en: 'Symmetry & harmony' },
             isUnityAligned: true,
             feedback: {
               he: 'מעולה — כל צלע תומכת באחרת.',
@@ -635,7 +635,7 @@ export const THREE_FAITHS_STATIONS: ThreeFaithsStation[] = [
           {
             id: 'plural_reverence',
             label: {
-              he: 'כבוד הדדי למורכבות היסטורית',
+              he: 'כבוד הדדי למורכבות דברי העבר',
               ar: 'الاحترام المتبادل للتعقيد التاريخي',
               en: 'Mutual respect for historical complexity',
             },
@@ -698,7 +698,7 @@ export const THREE_FAITHS_STATIONS: ThreeFaithsStation[] = [
       en: 'When different candles illuminate the same hall, darkness recedes for all.',
     },
     sourceNote: {
-      he: 'מבוסס על היכרות היסטורית־תרבותית עם המרחב הבין־עדתי בירושלים.',
+      he: 'מבוסס על היכרות תרבותית ועם דברי העבר של המרחב הבין־עדתי בירושלים.',
       ar: 'مستند إلى معرفة تاريخية وثقافية بالفضاء الطائفي في القدس.',
       en: 'Grounded in historical and cultural literacy of Jerusalem’s intercommunal space.',
     },
@@ -938,7 +938,7 @@ export const THREE_FAITHS_STATIONS: ThreeFaithsStation[] = [
       },
       explorer: {
         prompt: {
-          he: 'מדוע כיבוד זכותה של קהילה לשמור על סודיות דתית פנימית הוא תנאי לדיאלוג כן?',
+          he: 'מדוע כיבוד זכותה של קהילה לשמור על סודיות דתית פנימית הוא תנאי לשיח כן?',
           ar: 'لماذا يُعد احترام حق المجتمع في حفظ خصوصيته الدينية شرطاً لحوار صادق؟',
           en: 'Why is respecting a community’s right to religious confidentiality essential for authentic dialogue?',
         },
@@ -971,7 +971,7 @@ export const THREE_FAITHS_STATIONS: ThreeFaithsStation[] = [
             },
             isUnityAligned: false,
             feedback: {
-              he: 'חטטנות פוגעת באמון; דיאלוג אמיתי מתקיים מתוך כבוד לגבולות.',
+              he: 'חטטנות פוגעת באמון; שיח אמיתי מתקיים מתוך כבוד לגבולות.',
               ar: 'التطفل يضر بالثقة؛ الحوار الصادق يقوم على احترام الحدود.',
               en: 'Prying harms trust; genuine dialogue thrives when boundaries are respected.',
             },

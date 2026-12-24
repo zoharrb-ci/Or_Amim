@@ -1,5 +1,8 @@
 import {
+  ChevronDown,
+  ChevronUp,
   Compass,
+  Filter,
   Image as ImageIcon,
   MessageSquare,
   RotateCcw,
@@ -8,7 +11,7 @@ import {
   Wind,
   X,
 } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { prophetVoice } from '../audio/prophetVoice';
 import { HALL_COMMUNITIES } from '../data/communitiesAndCharacters';
 import {
@@ -21,17 +24,20 @@ import {
   type PlaceId,
   type UniversalIdeaId,
 } from '../data/contentMatrix';
+import { normalizeComplexityBand } from '../game/complexity';
 import { useLiveContent } from '../hooks/LiveContentContext';
 import { LANGUAGE_DIRECTION } from '../i18n/translations';
 import type {
   AgeTier,
   CommunityId,
+  ComplexityBand,
   HistoricalSource,
   LanguageCode,
   StationId,
   UnityTokenId,
   VirtueId,
 } from '../types';
+import { AgeBandSelector } from './AgeBandSelector';
 import { ExplorerCharactersView } from './ExplorerCharactersView';
 import { ExplorerDialogueView } from './ExplorerDialogueView';
 import { ExplorerEmbodiedView } from './ExplorerEmbodiedView';
@@ -44,6 +50,8 @@ import { HelpGuidanceButton } from './HelpGuidanceButton';
 interface UnifiedExplorerModalProps {
   language: LanguageCode;
   ageTier: AgeTier;
+  complexityBand?: ComplexityBand;
+  onComplexityBandChange?: (band: ComplexityBand) => void;
   activeTab: ExplorerTab;
   onTabChange: (tab: ExplorerTab) => void;
   communityFilter: CommunityFilterValue;
@@ -69,22 +77,29 @@ interface UnifiedExplorerModalProps {
   onClose: () => void;
 }
 
+const JUNIOR_CORE_COMMUNITIES: readonly (typeof HALL_COMMUNITY_IDS)[number][] = [
+  'judaism',
+  'islam',
+  'christianity',
+];
+const JUNIOR_BATCH_SIZE = 6;
+
 const HUB_COPY = {
   title: {
-    he: 'מרכז אור עמים — מקורות, דמויות, שיח ומשימות',
-    ar: 'مركز نور الأمم — المصادر والشخصيات والحوار والمهام',
-    en: 'Light of Nations Hub — Sources, Figures, Dialogue & Map',
+    he: 'מרכז אור עמים',
+    ar: 'مركز نور الأمم',
+    en: 'Light of Nations Hub',
   },
   subtitle: {
     junior: {
-      he: 'בוחרים עדה, רעיון או מקום — ורואים הכל יחד בשפה פשוטה.',
-      ar: 'نختار طائفة أو فكرة أو مكاناً — ونستكشف كل شيء بلغة بسيطة.',
-      en: 'Pick a community, idea, or place — explore everything together in simple words.',
+      he: 'בוחרים עדה ורואים את הדמויות והמשימות בשלבים רגועים.',
+      ar: 'نختار طائفة ونستكشف الشخصيات والمهام بخطوات هادئة.',
+      en: 'Pick a community and explore figures and missions step by step.',
     },
     explorer: {
-      he: 'גלו יחד את 4 האתרים המרכזיים ו־7 הקהילות של היכל העדות — לפי קהילה, ערך ומקום.',
-      ar: 'استكشفوا معاً المحطات الأربع والمجتمعات السبع — حسب المجتمع والقيمة والمكان.',
-      en: 'Explore the 4 landmarks and 7 Hall communities together — by community, value, and place.',
+      he: 'מקורות, דמויות, שיח ומשימות — מסודרים לפי קהילה, ערך ומקום.',
+      ar: 'المصادر والشخصيات والحوار والمهام — مرتّبة حسب المجتمع والقيمة والمكان.',
+      en: 'Sources, figures, dialogue, and missions — organized by community, value, and place.',
     },
   },
   tabs: {
@@ -96,15 +111,25 @@ const HUB_COPY = {
     matrix: { he: 'מבט כולל', ar: 'نظرة شاملة', en: 'Full Overview' },
   },
   all: { he: 'הכל', ar: 'الكل', en: 'All' },
+  moreCommunities: { he: 'עוד קהילות', ar: 'المزيد من الطوائف', en: 'More Communities' },
+  fewerCommunities: { he: 'פחות', ar: 'أقل', en: 'Less' },
+  advancedFilter: { he: 'סינון מתקדם', ar: 'تصفية متقدمة', en: 'More Filters' },
   ideaLabel: { he: 'ערך משותף:', ar: 'القيمة:', en: 'Shared Value:' },
   placeLabel: { he: 'מקום:', ar: 'المكان:', en: 'Place:' },
   resetFilters: { he: 'נקה סינון', ar: 'مسح التصفية', en: 'Reset Filters' },
+  showMoreItems: {
+    he: (shown: number, total: number) => `הצג עוד (${shown} מתוך ${total})`,
+    ar: (shown: number, total: number) => `عرض المزيد (${shown} من ${total})`,
+    en: (shown: number, total: number) => `Show more (${shown} of ${total})`,
+  },
   close: { he: 'סגירה', ar: 'إغلاق', en: 'Close' },
 };
 
 export function UnifiedExplorerModal({
   language,
   ageTier,
+  complexityBand: complexityBandProp,
+  onComplexityBandChange,
   activeTab,
   onTabChange,
   communityFilter,
@@ -131,7 +156,17 @@ export function UnifiedExplorerModal({
 }: UnifiedExplorerModalProps) {
   const { bundle } = useLiveContent();
   const dir = LANGUAGE_DIRECTION[language];
-  const isJunior = ageTier === 'junior';
+  const activeBand = complexityBandProp ?? normalizeComplexityBand(ageTier);
+  const isJunior = activeBand === 'under_9' || ageTier === 'junior';
+
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(
+    () => ideaFilter !== 'all' || placeFilter !== 'all',
+  );
+  const [showAllJuniorCommunities, setShowAllJuniorCommunities] = useState(
+    () =>
+      communityFilter !== 'all' && !JUNIOR_CORE_COMMUNITIES.includes(communityFilter),
+  );
+  const [juniorVisibleCount, setJuniorVisibleCount] = useState(JUNIOR_BATCH_SIZE);
 
   useEffect(() => {
     return () => {
@@ -140,13 +175,30 @@ export function UnifiedExplorerModal({
   }, []);
 
   useEffect(() => {
+    setJuniorVisibleCount(JUNIOR_BATCH_SIZE);
+  }, [activeTab, communityFilter, ideaFilter, placeFilter, activeBand]);
+
+  useEffect(() => {
+    if (ideaFilter !== 'all' || placeFilter !== 'all') {
+      setShowAdvancedFilters(true);
+    }
+  }, [ideaFilter, placeFilter]);
+
+  useEffect(() => {
     if (isJunior && activeTab !== 'characters' && activeTab !== 'map' && activeTab !== 'embodied') {
       onTabChange('characters');
     }
   }, [isJunior, activeTab, onTabChange]);
 
-  const halveForJunior = <T,>(arr: T[]): T[] =>
-    isJunior && arr.length > 2 ? arr.slice(0, Math.ceil(arr.length / 2)) : arr;
+  const halveForJunior = <T extends { id: string }>(arr: T[], preserveId?: string): T[] => {
+    if (!isJunior || arr.length <= 2) return arr;
+    const sliced = arr.slice(0, Math.ceil(arr.length / 2));
+    if (preserveId && !sliced.some((item) => item.id === preserveId)) {
+      const pinned = arr.find((item) => item.id === preserveId);
+      if (pinned) return [pinned, ...sliced];
+    }
+    return sliced;
+  };
 
   const filteredSources = halveForJunior(
     bundle.sources.filter((s) =>
@@ -157,6 +209,7 @@ export function UnifiedExplorerModal({
     bundle.characters.filter((c) =>
       matchesMatrixFilter(c, communityFilter, ideaFilter, placeFilter),
     ),
+    initialCharacterId ?? undefined,
   );
   const filteredDialogue = halveForJunior(
     bundle.dialogueCards.filter((d) =>
@@ -181,7 +234,35 @@ export function UnifiedExplorerModal({
     }),
   );
 
-  // Live count per community button matching the active tab (and current idea/place filters)
+  // Progressive batching for younger learners so they aren't overwhelmed by dozens of cards at once
+  const stagedCharacters =
+    isJunior && !initialCharacterId
+      ? filteredCharacters.slice(0, juniorVisibleCount)
+      : filteredCharacters;
+  const stagedMissions = isJunior
+    ? filteredMissions.slice(0, juniorVisibleCount)
+    : filteredMissions;
+
+  const activeTotalCount =
+    activeTab === 'characters'
+      ? filteredCharacters.length
+      : activeTab === 'map'
+        ? filteredMissions.length
+        : 0;
+  const activeShownCount =
+    activeTab === 'characters'
+      ? stagedCharacters.length
+      : activeTab === 'map'
+        ? stagedMissions.length
+        : 0;
+  const canShowMoreJunior =
+    isJunior &&
+    (activeTab === 'characters' || activeTab === 'map') &&
+    activeShownCount < activeTotalCount;
+
+  const visibleCommunityIds =
+    isJunior && !showAllJuniorCommunities ? JUNIOR_CORE_COMMUNITIES : HALL_COMMUNITY_IDS;
+
   const countForCommunity = (comm: CommunityFilterValue): number => {
     if (activeTab === 'embodied') {
       return bundle.somaticConcepts.filter((c) => {
@@ -206,6 +287,7 @@ export function UnifiedExplorerModal({
 
   const hasSecondaryFilter =
     communityFilter !== 'all' || ideaFilter !== 'all' || placeFilter !== 'all';
+  const hasAdvancedSelection = ideaFilter !== 'all' || placeFilter !== 'all';
 
   const resetAllFilters = () => {
     onCommunityFilterChange('all');
@@ -229,7 +311,7 @@ export function UnifiedExplorerModal({
     >
       <div className="hud-surface-strong w-full max-w-6xl max-h-[92vh] rounded-2xl border border-amber-400/25 shadow-2xl flex flex-col overflow-hidden">
         {/* Header */}
-        <header className="px-4 sm:px-6 pt-4 pb-3 border-b hairline-divider flex items-start justify-between gap-3">
+        <header className="px-4 sm:px-6 pt-4 pb-3 border-b hairline-divider flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 space-y-0.5">
             <h2
               id="unified-explorer-title"
@@ -241,8 +323,17 @@ export function UnifiedExplorerModal({
               {HUB_COPY.subtitle[ageTier][language]}
             </p>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <HelpGuidanceButton topic="explorer_hub" language={language} />
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {onComplexityBandChange && (
+              <AgeBandSelector
+                language={language}
+                value={activeBand}
+                onChange={onComplexityBandChange}
+                theme="dark"
+                size="sm"
+              />
+            )}
+            {!isJunior && <HelpGuidanceButton topic="explorer_hub" language={language} />}
             <button
               type="button"
               onClick={() => {
@@ -262,7 +353,7 @@ export function UnifiedExplorerModal({
           <HebrewJuniorReadingBar variant="inline" theme="dark" />
         </div>
 
-        {/* Level 1 Tabs */}
+        {/* Stage 1: Primary Tabs */}
         <nav
           aria-label={HUB_COPY.title[language]}
           role="tablist"
@@ -303,13 +394,13 @@ export function UnifiedExplorerModal({
               >
                 <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{HUB_COPY.tabs[id][language]}</span>
-                <span className="tabular-nums opacity-80">({count})</span>
+                {!isJunior && <span className="tabular-nums opacity-80">({count})</span>}
               </button>
             );
           })}
         </nav>
 
-        {/* Level 2 Shared 3-Axis Filter Bar (All + 7 Communities + Universal Idea + Place) */}
+        {/* Stage 2: Community Filter Row + Optional Progressive Advanced Filters */}
         <div className="px-4 sm:px-6 py-2.5 border-b hairline-divider bg-slate-950/35 space-y-2">
           <div className="flex items-center gap-1.5 overflow-x-auto subtle-scroll pb-0.5">
             <button
@@ -329,7 +420,7 @@ export function UnifiedExplorerModal({
                 </>
               )}
             </button>
-            {HALL_COMMUNITY_IDS.map((commId) => {
+            {visibleCommunityIds.map((commId) => {
               const comm = HALL_COMMUNITIES.find((c) => c.id === commId);
               if (!comm) return null;
               const active = communityFilter === commId;
@@ -343,11 +434,7 @@ export function UnifiedExplorerModal({
                       ? 'text-slate-950 border-transparent'
                       : 'bg-slate-900/70 text-stone-200 hover:text-white border-white/10'
                   }`}
-                  style={
-                    active
-                      ? { backgroundColor: comm.accentColorHex }
-                      : undefined
-                  }
+                  style={active ? { backgroundColor: comm.accentColorHex } : undefined}
                 >
                   {comm.name[language]}
                   {!isJunior && (
@@ -359,10 +446,51 @@ export function UnifiedExplorerModal({
                 </button>
               );
             })}
+
+            {isJunior && (
+              <button
+                type="button"
+                onClick={() => setShowAllJuniorCommunities((prev) => !prev)}
+                aria-expanded={showAllJuniorCommunities}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white/6 hover:bg-white/14 text-sky-200 border border-sky-400/25 cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <span>
+                  {showAllJuniorCommunities
+                    ? HUB_COPY.fewerCommunities[language]
+                    : HUB_COPY.moreCommunities[language]}
+                </span>
+                {showAllJuniorCommunities ? (
+                  <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+              </button>
+            )}
+
+            {!isJunior && (
+              <button
+                type="button"
+                onClick={() => setShowAdvancedFilters((prev) => !prev)}
+                aria-expanded={showAdvancedFilters}
+                className={`ms-auto inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  showAdvancedFilters || hasAdvancedSelection
+                    ? 'bg-sky-500/20 border-sky-400/45 text-sky-100'
+                    : 'bg-white/5 border-white/12 text-stone-300 hover:bg-white/10'
+                }`}
+              >
+                <Filter className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{HUB_COPY.advancedFilter[language]}</span>
+                {showAdvancedFilters ? (
+                  <ChevronUp className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                )}
+              </button>
+            )}
           </div>
 
-          {!isJunior && (
-            <div className="flex flex-wrap items-center gap-2 text-xs">
+          {!isJunior && showAdvancedFilters && (
+            <div className="flex flex-wrap items-center gap-2 text-xs pt-1 border-t border-white/10">
               <label className="inline-flex items-center gap-1.5 text-stone-300">
                 <span className="whitespace-nowrap">{HUB_COPY.ideaLabel[language]}</span>
                 <select
@@ -427,7 +555,7 @@ export function UnifiedExplorerModal({
             <ExplorerCharactersView
               language={language}
               ageTier={ageTier}
-              characters={filteredCharacters}
+              characters={stagedCharacters}
               initialSelectedId={initialCharacterId}
               onTeleportToCharacter={onTeleportToCharacter}
               onOpenHallCommunity={onOpenHallCommunity}
@@ -454,7 +582,7 @@ export function UnifiedExplorerModal({
             <ExplorerMapMissionsView
               language={language}
               ageTier={ageTier}
-              missions={filteredMissions}
+              missions={stagedMissions}
               completedStations={completedStations}
               completedVirtues={completedVirtues}
               completedSubStations={completedSubStations}
@@ -503,6 +631,19 @@ export function UnifiedExplorerModal({
               onSelectIdea={onIdeaFilterChange}
               onSelectPlace={onPlaceFilterChange}
             />
+          )}
+
+          {canShowMoreJunior && (
+            <div className="pt-5 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setJuniorVisibleCount((n) => n + JUNIOR_BATCH_SIZE)}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/45 text-amber-100 text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <ChevronDown className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{HUB_COPY.showMoreItems[language](activeShownCount, activeTotalCount)}</span>
+              </button>
+            </div>
           )}
         </div>
       </div>

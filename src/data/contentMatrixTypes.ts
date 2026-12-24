@@ -136,6 +136,7 @@ export type MatrixRowEntityType = 'source' | 'glossary' | 'character' | 'dialogu
 
 export interface MatrixOverviewRow {
   id: string;
+  entityId: string;
   entityType: MatrixRowEntityType;
   explorerTab: ExplorerTab;
   communityId: HallCommunityId | 'universal';
@@ -169,7 +170,7 @@ export const UNIVERSAL_IDEAS: readonly UniversalIdeaMeta[] = [
         en: 'Stop and breathe before replying.',
       },
       explorer: {
-        he: 'עצירה מודעת מאפשרת הקשבה לפני תגובה אוטומטית.',
+        he: 'עצירה מודעת מאפשרת הקשבה לפני תגובה מהירה בלי מחשבה.',
         ar: 'التوقف الواعي يتيح الإصغاء قبل رد الفعل التلقائي.',
         en: 'A mindful pause opens room for listening before reacting.',
       },
@@ -195,7 +196,7 @@ export const UNIVERSAL_IDEAS: readonly UniversalIdeaMeta[] = [
   {
     id: 'dialogue_balance',
     colorHex: '#10B981',
-    label: { he: 'איזון ודיאלוג', ar: 'التوازن والحوار', en: 'Balance & Dialogue' },
+    label: { he: 'איזון ושיח מכבד', ar: 'التوازن والحوار', en: 'Balance & Dialogue' },
     shortHint: {
       junior: {
         he: 'מְדַבְּרִים בְּתוֹרוֹת וּמַקְשִׁיבִים עַד הַסּוֹף.',
@@ -271,7 +272,7 @@ export const UNIVERSAL_IDEAS: readonly UniversalIdeaMeta[] = [
         en: 'A kind word adds light for everyone.',
       },
       explorer: {
-        he: 'אור, למידה וסמל משותף מזכירים כי ידע מעמיק אמפתיה.',
+        he: 'אור, למידה וסמל משותף מזכירים כי ידע מעמיק הזדהות והבנה.',
         ar: 'النور والمعرفة والرموز المشتركة تذكّرنا بأن الفهم يعمّق التعاطف.',
         en: 'Light, study, and shared symbols remind us knowledge deepens empathy.',
       },

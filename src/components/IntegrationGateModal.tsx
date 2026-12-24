@@ -72,7 +72,7 @@ const CERTIFICATE_COPY = {
     en: 'Anonymous Class Share (clears personal identifiers on PDF export)',
   },
   anonymousLabel: {
-    he: 'קבוצת דיאלוג (שיתוף אנונימי)',
+    he: 'קבוצת שיח (שיתוף ללא שם)',
     ar: 'مجموعة حوار (مشاركة مجهولة الهوية)',
     en: 'Dialogue Group (Anonymous Class Share)',
   },
@@ -601,7 +601,7 @@ export const IntegrationGateModal: React.FC<IntegrationGateModalProps> = ({
                     ? 'تأملات محفوظة'
                     : language === 'en'
                       ? 'Saved Reflections'
-                      : 'רפלקציות שנשמרו'}
+                      : 'מחשבות שנשמרו'}
                 </h3>
                 <ul className="mt-2 list-disc space-y-1 ps-5 text-xs text-stone-700">
                   {journalEntries.map((entry, idx) => (

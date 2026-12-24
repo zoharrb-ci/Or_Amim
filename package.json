@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "vitest run src/game/progression.test.ts src/data/contentMatrix.test.ts src/backoffice/contentAdapter.test.ts",
+    "test": "vitest run src/game/progression.test.ts src/data/contentMatrix.test.ts src/data/entityRegistry.test.ts src/backoffice/contentAdapter.test.ts",
     "test:unit": "node --import tsx --test src/audio/*.test.ts src/data/biblicalCharacters.test.ts src/data/guides.test.ts src/data/historicalFigures18.test.ts src/game/prophetTips.test.ts src/i18n/*.test.ts"
   },
   "dependencies": {

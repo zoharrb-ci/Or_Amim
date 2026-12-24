@@ -5,18 +5,16 @@ import type { GuideTab } from '../data/guides';
 import {
   LANGUAGE_DIRECTION,
   LANGUAGE_LABELS,
-  THREE_FAITHS_STATIONS,
   UI_TRANSLATIONS,
   WELCOME_CARDS_I18N,
 } from '../i18n/translations';
 import {
-  COMPLEXITY_BANDS,
-  COMPLEXITY_BAND_SHORT_LABELS,
   complexityBandToLegacyTier,
   normalizeComplexityBand,
 } from '../game/complexity';
 import type { AgeTier, ComplexityBand, Gender, LanguageCode } from '../types';
 import { useReadingSupport } from '../hooks/ReadingSupportContext';
+import { AgeBandSelector, ReadingFocusToggle } from './AgeBandSelector';
 import { EnglishCefrSelector } from './EnglishCefrSelector';
 import { HebrewJuniorReadingBar } from './HebrewJuniorReadingBar';
 import { HelpGuidanceButton } from './HelpGuidanceButton';
@@ -75,6 +73,7 @@ export function WelcomeOverlay({
   const [confirmReset, setConfirmReset] = useState(false);
   const { formatHebrew, t } = useReadingSupport();
   const activeBand = complexityBandProp ?? normalizeComplexityBand(ageTier);
+  const isYoungest = activeBand === 'under_9';
   const handleSelectBand = (band: ComplexityBand) => {
     if (onComplexityBandChange) {
       onComplexityBandChange(band);
@@ -113,32 +112,26 @@ export function WelcomeOverlay({
         {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b hairline-divider pb-4">
           <div className="space-y-1">
-            <p className="text-xs sm:text-sm font-medium text-sky-300">
-              {t(UI_TRANSLATIONS.appSubtitle)}
-            </p>
+            {!isYoungest && (
+              <p className="text-xs sm:text-sm font-medium text-sky-300">
+                {t(UI_TRANSLATIONS.appSubtitle)}
+              </p>
+            )}
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#f8f3e8] leading-tight">
               {t(UI_TRANSLATIONS.appTitle)}
             </h1>
           </div>
-          <div className="flex flex-col items-end gap-2 shrink-0">
-            <div className="flex items-center gap-1.5" aria-label="4 stations">
-              {THREE_FAITHS_STATIONS.map((st) => (
-                <span
-                  key={st.id}
-                  className="w-3.5 h-3.5 rounded-full border border-white/30"
-                  style={{ backgroundColor: st.accentColorHex }}
-                  title={st.title[language]}
-                />
-              ))}
-            </div>
-            <HelpGuidanceButton
-              topic="welcome"
-              language={language}
-              onOpenFullGuide={() => {
-                prophetVoice.stop();
-                onOpenGuide('student');
-              }}
-            />
+          <div className="flex items-center gap-1.5 shrink-0">
+            {!isYoungest && (
+              <HelpGuidanceButton
+                topic="welcome"
+                language={language}
+                onOpenFullGuide={() => {
+                  prophetVoice.stop();
+                  onOpenGuide('student');
+                }}
+              />
+            )}
             <button
               type="button"
               onClick={() => {
@@ -153,7 +146,7 @@ export function WelcomeOverlay({
           </div>
         </div>
 
-        {/* Language & Age Tier Quick Selectors */}
+        {/* Language, Unified 3-Tier Age Band & Reading Focus */}
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-2xl bg-slate-900/75 border hairline-divider p-3 space-y-2">
             <span className="block text-[11px] font-semibold text-stone-400">
@@ -179,26 +172,20 @@ export function WelcomeOverlay({
           </div>
 
           <div className="rounded-2xl bg-slate-900/75 border hairline-divider p-3 space-y-2">
-            <span className="block text-[11px] font-semibold text-stone-400">
-              {UI_TRANSLATIONS.ageTierLabel[language]}
-            </span>
-            <div className="grid grid-cols-3 gap-1">
-              {COMPLEXITY_BANDS.map((band) => (
-                <button
-                  key={band}
-                  type="button"
-                  onClick={() => handleSelectBand(band)}
-                  aria-pressed={activeBand === band}
-                  className={`rounded-xl py-1.5 px-1.5 text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                    activeBand === band
-                      ? 'bg-sky-400 text-slate-950'
-                      : 'bg-slate-950/60 text-stone-300 hover:text-white'
-                  }`}
-                >
-                  {COMPLEXITY_BAND_SHORT_LABELS[band][language]}
-                </button>
-              ))}
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-stone-400">
+                {UI_TRANSLATIONS.ageTierLabel[language]}
+              </span>
+              <ReadingFocusToggle language={language} theme="dark" compact />
             </div>
+            <AgeBandSelector
+              language={language}
+              value={activeBand}
+              onChange={handleSelectBand}
+              theme="dark"
+              size="sm"
+              fullWidth
+            />
           </div>
         </div>
 

@@ -327,8 +327,11 @@ export function buildLiveContentBundle(
   });
 
   // Append custom concepts
+  const seenConceptIds = new Set<string>(somaticConcepts.map((c) => c.id));
   for (const ov of publishedItems) {
     if (ov.contentType !== 'concept' || !ov.isCustom) continue;
+    if (!ov.itemId || seenConceptIds.has(ov.itemId)) continue;
+    seenConceptIds.add(ov.itemId);
     catalogRecords.push({
       itemId: ov.itemId,
       contentType: 'concept',
@@ -419,8 +422,11 @@ export function buildLiveContentBundle(
     };
   });
 
+  const seenCardIds = new Set<string>(dialogueCards.map((d) => d.id));
   for (const ov of publishedItems) {
     if (ov.contentType !== 'card' || !ov.isCustom) continue;
+    if (!ov.itemId || seenCardIds.has(ov.itemId)) continue;
+    seenCardIds.add(ov.itemId);
     catalogRecords.push({
       itemId: ov.itemId,
       contentType: 'card',
@@ -493,8 +499,11 @@ export function buildLiveContentBundle(
     };
   });
 
+  const seenSourceIds = new Set<string>(sources.map((s) => s.id));
   for (const ov of publishedItems) {
     if (ov.contentType !== 'source' || !ov.isCustom) continue;
+    if (!ov.itemId || seenSourceIds.has(ov.itemId)) continue;
+    seenSourceIds.add(ov.itemId);
     catalogRecords.push({
       itemId: ov.itemId,
       contentType: 'source',
@@ -618,8 +627,14 @@ export function buildLiveContentBundle(
     };
   });
 
+  const seenMissionIds = new Set<string>([
+    ...missions.map((m) => m.id),
+    ...extendedMissions.map((m) => m.id),
+  ]);
   for (const ov of publishedItems) {
     if (ov.contentType !== 'mission' || !ov.isCustom) continue;
+    if (!ov.itemId || seenMissionIds.has(ov.itemId)) continue;
+    seenMissionIds.add(ov.itemId);
     catalogRecords.push({
       itemId: ov.itemId,
       contentType: 'mission',
@@ -694,8 +709,11 @@ export function buildLiveContentBundle(
     };
   });
 
+  const seenCharacterIds = new Set<string>(characters.map((c) => c.id));
   for (const ov of publishedItems) {
     if (ov.contentType !== 'character' || !ov.isCustom) continue;
+    if (!ov.itemId || seenCharacterIds.has(ov.itemId)) continue;
+    seenCharacterIds.add(ov.itemId);
     catalogRecords.push({
       itemId: ov.itemId,
       contentType: 'character',
@@ -751,8 +769,10 @@ export function buildLiveContentBundle(
       itemId: m.id,
       contentType: 'timeline',
       communityId: ov?.communityId ?? m.communityId,
-      universalIdeas: ov?.universalIdeas ?? ['diversity', 'peace_unity'],
-      placeId: ov?.placeId ?? 'hall_of_communities',
+      universalIdeas:
+        ov?.universalIdeas ??
+        ((m.universalIdeas?.length ? m.universalIdeas : ['diversity', 'peace_unity']) as UniversalIdeaId[]),
+      placeId: ov?.placeId ?? ((m.placeId as PlaceId | undefined) ?? 'hall_of_communities'),
       accentHex: ov?.accentHex ?? '#D4A843',
       isCustom: false,
       builtInTranslations: builtIn,
@@ -799,8 +819,11 @@ export function buildLiveContentBundle(
     return fallback;
   };
 
+  const seenTimelineIds = new Set<string>(timelineMilestones.map((m) => m.id));
   for (const ov of publishedItems) {
     if (ov.contentType !== 'timeline' || !ov.isCustom) continue;
+    if (!ov.itemId || seenTimelineIds.has(ov.itemId)) continue;
+    seenTimelineIds.add(ov.itemId);
     catalogRecords.push({
       itemId: ov.itemId,
       contentType: 'timeline',
@@ -835,6 +858,8 @@ export function buildLiveContentBundle(
       yearSort: parsedYearSort,
       yearLabel: yearLabelLocalized,
       communityId: (ov.communityId === 'universal' ? 'judaism' : ov.communityId) as CommunityId,
+      placeId: ov.placeId,
+      universalIdeas: ov.universalIdeas,
       title: buildCustomLocalizedText(ov.translations, activeLang, fallbackLang, 'title'),
       description: buildCustomLocalizedText(ov.translations, activeLang, fallbackLang, 'description'),
     };
@@ -859,6 +884,7 @@ export function buildLiveContentBundle(
   const matrixRows: MatrixOverviewRow[] = [
     ...sources.map<MatrixOverviewRow>((s) => ({
       id: s.id,
+      entityId: s.id,
       entityType: s.kind,
       explorerTab: 'sources',
       communityId: s.communityId,
@@ -871,6 +897,7 @@ export function buildLiveContentBundle(
     })),
     ...characters.map<MatrixOverviewRow>((c) => ({
       id: c.id,
+      entityId: c.id,
       entityType: 'character',
       explorerTab: 'characters',
       communityId: c.communityId,
@@ -882,6 +909,7 @@ export function buildLiveContentBundle(
     })),
     ...dialogueCards.map<MatrixOverviewRow>((d) => ({
       id: d.id,
+      entityId: d.id,
       entityType: 'dialogue',
       explorerTab: 'dialogue',
       communityId: d.communityId,
@@ -894,6 +922,7 @@ export function buildLiveContentBundle(
     })),
     ...missions.map<MatrixOverviewRow>((m) => ({
       id: m.id,
+      entityId: m.id,
       entityType: 'mission',
       explorerTab: 'map',
       communityId: m.communityId,

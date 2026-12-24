@@ -12,14 +12,17 @@ import {
   Image as ImageIcon,
   ListChecks,
   MessageSquare,
+  MoreHorizontal,
   RotateCcw,
   SlidersHorizontal,
   Sparkles,
   Sun,
   Users,
 } from 'lucide-react';
+import { useState } from 'react';
 import {
   CAMERA_LABELS_I18N,
+  LANGUAGE_DIRECTION,
   LIGHTING_LABELS_I18N,
   UI_TRANSLATIONS,
 } from '../i18n/translations';
@@ -65,6 +68,11 @@ interface BottomDockProps {
   onOpenJournal: () => void;
   onTouchMove: (fwd: number, turn: number) => void;
 }
+
+const DOCK_COPY = {
+  moreTools: { he: 'עוד כלים', ar: 'أدوات إضافية', en: 'More Tools' },
+  lessTools: { he: 'הסתר כלים', ar: 'إخفاء الأدوات', en: 'Hide Tools' },
+};
 
 function ShofarMuteGlyph({ muted }: { muted: boolean }) {
   return (
@@ -112,9 +120,15 @@ export function BottomDock({
   onOpenJournal,
   onTouchMove,
 }: BottomDockProps) {
+  const [moreToolsOpen, setMoreToolsOpen] = useState(false);
   const isJunior = ageTier === 'junior';
+  const dir = LANGUAGE_DIRECTION[language];
+
   return (
-    <div className="no-print fixed inset-x-0 bottom-0 z-20 flex flex-col items-center px-3 pb-3 sm:pb-4 pointer-events-none">
+    <div
+      dir={dir}
+      className="no-print fixed inset-x-0 bottom-0 z-20 flex flex-col items-center px-3 pb-3 sm:pb-4 pointer-events-none"
+    >
       {/* Compact mobile steering D-pad — fixed LTR directional buttons */}
       <div
         dir="ltr"
@@ -166,6 +180,139 @@ export function BottomDock({
         </div>
       </div>
 
+      {/* Progressive Stage 2: Secondary Tools Drawer (revealed on demand, hidden for under-9) */}
+      {!collapsed && !isJunior && moreToolsOpen && (
+        <div
+          role="region"
+          aria-label={DOCK_COPY.moreTools[language]}
+          className="pointer-events-auto hud-surface-strong mb-1.5 rounded-2xl border border-white/15 px-2.5 py-2 shadow-2xl max-w-[96vw]"
+        >
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setMoreToolsOpen(false);
+                onOpenDialogue();
+              }}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium text-stone-200 hover:bg-white/10 transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <MessageSquare className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />
+              <span>{UI_TRANSLATIONS.dialogueButton[language]}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMoreToolsOpen(false);
+                onOpenGallery();
+              }}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium text-stone-200 hover:bg-white/10 transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <ImageIcon className="w-3.5 h-3.5 text-amber-200" aria-hidden="true" />
+              <span>{UI_TRANSLATIONS.galleryButton[language]}</span>
+            </button>
+
+            <span className="h-4 w-px bg-white/15 mx-0.5" aria-hidden="true" />
+
+            <button
+              type="button"
+              onClick={onCycleCamera}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium text-stone-200 hover:bg-white/10 transition-colors whitespace-nowrap cursor-pointer"
+              title="(C)"
+            >
+              <Camera className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
+              <span>{CAMERA_LABELS_I18N[cameraMode][language]}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onResetCamera}
+              className="flex items-center gap-1 px-2 py-1.5 rounded-xl text-xs font-medium text-stone-300 hover:bg-white/10 transition-colors whitespace-nowrap cursor-pointer"
+              title={`${UI_TRANSLATIONS.resetCamera[language]} (R)`}
+              aria-label={UI_TRANSLATIONS.resetCamera[language]}
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-amber-200" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={onCycleLighting}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium text-stone-200 hover:bg-white/10 transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <Sun className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
+              <span>{LIGHTING_LABELS_I18N[lightingMode][language]}</span>
+            </button>
+
+            <div className="flex items-center gap-1.5 px-2">
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={muted ? 0 : volume}
+                onChange={(e) => onVolumeChange(parseFloat(e.target.value))}
+                aria-label="Volume"
+                className="w-16 accent-amber-400 cursor-pointer"
+              />
+            </div>
+
+            {onToggleReducedMotion && (
+              <button
+                type="button"
+                onClick={onToggleReducedMotion}
+                aria-pressed={reducedMotion}
+                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                  reducedMotion
+                    ? 'bg-sky-500/25 text-sky-100 border border-sky-400/40'
+                    : 'text-stone-300 hover:bg-white/10'
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />
+                <span>{UI_TRANSLATIONS.reducedMotionLabel[language]}</span>
+              </button>
+            )}
+
+            {onOpenAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMoreToolsOpen(false);
+                  onOpenAdmin();
+                }}
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium text-stone-300 hover:bg-white/10 transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <BarChart3 className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
+                <span>{UI_TRANSLATIONS.adminButton[language]}</span>
+              </button>
+            )}
+
+            {onOpenBackOffice && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMoreToolsOpen(false);
+                  onOpenBackOffice();
+                }}
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-amber-200 border border-amber-400/30 bg-amber-500/10 hover:bg-amber-500/20 transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
+                <span>
+                  {language === 'ar'
+                    ? 'لوحة الإدارة'
+                    : language === 'en'
+                      ? 'Back Office'
+                      : 'ניהול תוכן'}
+                </span>
+              </button>
+            )}
+
+            {language === 'en' && (
+              <EnglishCefrSelector variant="badge" theme="dark" className="shrink-0" />
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Collapse / Expand toggle tab */}
       <button
         type="button"
@@ -186,7 +333,7 @@ export function BottomDock({
         )}
       </button>
 
-      {/* Main unified horizontal dock */}
+      {/* Main calm horizontal dock — Stage 1 Core Actions only */}
       <nav
         aria-label="Controls"
         className={`pointer-events-auto hud-surface rounded-2xl px-2.5 py-2 shadow-2xl max-w-[96vw] transition-transform duration-200 ${
@@ -196,7 +343,7 @@ export function BottomDock({
         }`}
       >
         <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto subtle-scroll">
-          {lastTreePosition && (
+          {!isJunior && lastTreePosition && (
             <MissionPositionIndicator
               variant="pill"
               language={language}
@@ -208,82 +355,15 @@ export function BottomDock({
               totalCount={totalStationsCount}
             />
           )}
-          {!isJunior && (
-            <>
-              <button
-                type="button"
-                onClick={onCycleCamera}
-                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium text-stone-200 hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                title="(C)"
-              >
-                <Camera className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
-                <span>{CAMERA_LABELS_I18N[cameraMode][language]}</span>
-              </button>
 
-              <button
-                type="button"
-                onClick={onResetCamera}
-                className="flex items-center gap-1 px-2 py-2 rounded-xl text-xs font-medium text-stone-300 hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                title={`${UI_TRANSLATIONS.resetCamera[language]} (R)`}
-                aria-label={UI_TRANSLATIONS.resetCamera[language]}
-              >
-                <RotateCcw className="w-3.5 h-3.5 text-amber-200" aria-hidden="true" />
-              </button>
-
-              <button
-                type="button"
-                onClick={onCycleLighting}
-                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium text-stone-200 hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Sun className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
-                <span>{LIGHTING_LABELS_I18N[lightingMode][language]}</span>
-              </button>
-            </>
-          )}
-
-          {/* Audio Control */}
-          {isJunior ? (
-            <button
-              type="button"
-              onClick={onToggleMute}
-              aria-label={muted ? 'Unmute' : 'Mute'}
-              className="flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-medium text-stone-200 hover:bg-white/10 shrink-0 cursor-pointer"
-            >
-              <ShofarMuteGlyph muted={muted} />
-            </button>
-          ) : (
-            <>
-              <div className="hidden lg:flex items-center gap-1.5 px-2 border-r border-l hairline-divider shrink-0">
-                <button
-                  type="button"
-                  onClick={onToggleMute}
-                  aria-label={muted ? 'Unmute' : 'Mute'}
-                  className="p-1.5 rounded-lg text-stone-200 hover:bg-white/10 transition-colors cursor-pointer"
-                >
-                  <ShofarMuteGlyph muted={muted} />
-                </button>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  value={muted ? 0 : volume}
-                  onChange={(e) => onVolumeChange(parseFloat(e.target.value))}
-                  aria-label="Volume"
-                  className="w-16 accent-amber-400 cursor-pointer"
-                />
-              </div>
-
-              <button
-                type="button"
-                onClick={onToggleMute}
-                aria-label={muted ? 'Unmute' : 'Mute'}
-                className="lg:hidden flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-medium text-stone-200 hover:bg-white/10 shrink-0 cursor-pointer"
-              >
-                <ShofarMuteGlyph muted={muted} />
-              </button>
-            </>
-          )}
+          <button
+            type="button"
+            onClick={onToggleMute}
+            aria-label={muted ? 'Unmute' : 'Mute'}
+            className="flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-medium text-stone-200 hover:bg-white/10 shrink-0 cursor-pointer"
+          >
+            <ShofarMuteGlyph muted={muted} />
+          </button>
 
           <div className="h-5 w-px bg-white/15 shrink-0 mx-0.5" aria-hidden="true" />
 
@@ -316,28 +396,6 @@ export function BottomDock({
             <span>{UI_TRANSLATIONS.charactersButton[language]}</span>
           </button>
 
-          {!isJunior && (
-            <>
-              <button
-                type="button"
-                onClick={onOpenDialogue}
-                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium text-stone-200 hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <MessageSquare className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />
-                <span>{UI_TRANSLATIONS.dialogueButton[language]}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onOpenGallery}
-                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium text-stone-200 hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <ImageIcon className="w-3.5 h-3.5 text-amber-200" aria-hidden="true" />
-                <span>{UI_TRANSLATIONS.galleryButton[language]}</span>
-              </button>
-            </>
-          )}
-
           <button
             type="button"
             onClick={onOpenJournal}
@@ -349,64 +407,33 @@ export function BottomDock({
             </span>
           </button>
 
-          {!isJunior && onToggleReducedMotion && (
+          {!isJunior && (
             <button
               type="button"
-              onClick={onToggleReducedMotion}
-              aria-pressed={reducedMotion}
-              title={UI_TRANSLATIONS.reducedMotionLabel[language]}
-              className={`flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                reducedMotion
-                  ? 'bg-sky-500/25 text-sky-100 border border-sky-400/40'
-                  : 'text-stone-300 hover:bg-white/10'
+              onClick={() => setMoreToolsOpen((prev) => !prev)}
+              aria-expanded={moreToolsOpen}
+              className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer border ${
+                moreToolsOpen
+                  ? 'bg-sky-500/22 border-sky-400/50 text-sky-100'
+                  : 'border-white/12 bg-white/[0.04] text-stone-300 hover:bg-white/10 hover:text-white'
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />
-              <span className="hidden xl:inline">
-                {UI_TRANSLATIONS.reducedMotionLabel[language]}
+              <MoreHorizontal className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                {moreToolsOpen ? DOCK_COPY.lessTools[language] : DOCK_COPY.moreTools[language]}
               </span>
             </button>
-          )}
-
-          {!isJunior && onOpenAdmin && (
-            <button
-              type="button"
-              onClick={onOpenAdmin}
-              title={UI_TRANSLATIONS.adminButton[language]}
-              className="flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-medium text-stone-300 hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <BarChart3 className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
-              <span className="hidden xl:inline">{UI_TRANSLATIONS.adminButton[language]}</span>
-            </button>
-          )}
-
-          {!isJunior && onOpenBackOffice && (
-            <button
-              type="button"
-              onClick={onOpenBackOffice}
-              title="Back Office"
-              className="flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-semibold text-amber-200 border border-amber-400/30 bg-amber-500/10 hover:bg-amber-500/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
-              <span className="hidden xl:inline">
-                {language === 'ar'
-                  ? 'لوحة الإدارة'
-                  : language === 'en'
-                    ? 'Back Office'
-                    : 'ניהול תוכן'}
-              </span>
-            </button>
-          )}
-          {language === 'en' && (
-            <EnglishCefrSelector variant="badge" theme="dark" className="shrink-0" />
           )}
         </div>
       </nav>
-      <div dir="ltr" className="w-full flex justify-end mt-1.5">
-        <div className="pointer-events-auto rounded-lg bg-[#070c16]/35 hover:bg-[#070c16]/55 border border-white/10 px-2.5 py-1 backdrop-blur-sm max-w-full overflow-x-auto subtle-scroll transition-colors">
-          <LicenseBadgeStrip language={language} theme="dark" compact singleLine />
+
+      {!isJunior && (
+        <div dir="ltr" className="w-full flex justify-end mt-1.5">
+          <div className="pointer-events-auto rounded-lg bg-[#070c16]/35 hover:bg-[#070c16]/55 border border-white/10 px-2.5 py-1 backdrop-blur-sm max-w-full overflow-x-auto subtle-scroll transition-colors">
+            <LicenseBadgeStrip language={language} theme="dark" compact singleLine />
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

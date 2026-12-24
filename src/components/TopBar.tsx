@@ -1,9 +1,8 @@
 import { Award, BookOpenCheck, Camera, Home, Info, Lock } from 'lucide-react';
+import { AgeBandSelector, ReadingFocusToggle } from './AgeBandSelector';
 import { EnglishCefrSelector } from './EnglishCefrSelector';
 import { HelpGuidanceButton } from './HelpGuidanceButton';
 import {
-  COMPLEXITY_BANDS,
-  COMPLEXITY_BAND_SHORT_LABELS,
   complexityBandToLegacyTier,
   normalizeComplexityBand,
 } from '../game/complexity';
@@ -72,6 +71,7 @@ export function TopBar({
   const { activeLanguageCode, setActiveLanguageCode, enabledAppLanguages } = useLiveContent();
   const dir = LANGUAGE_DIRECTION[language];
   const activeBand = complexityBandProp ?? normalizeComplexityBand(ageTier);
+  const isYoungest = activeBand === 'under_9';
   const handleSelectBand = (band: ComplexityBand) => {
     if (onComplexityBandChange) {
       onComplexityBandChange(band);
@@ -137,14 +137,9 @@ export function TopBar({
             </span>
           </div>
 
-          {/* Center HUD: 4 Unity Keys + Gate button + Language + Age Tier (Desktop) */}
-          <div className="hidden lg:flex hud-surface pointer-events-auto rounded-2xl px-3 py-1.5 items-center gap-2.5 text-xs text-stone-200 whitespace-nowrap shrink-0">
-            <div className="flex items-center gap-2">
-              {ageTier !== 'junior' && (
-                <span className="text-stone-300 font-medium">
-                  {UI_TRANSLATIONS.keysCollected[language]}:
-                </span>
-              )}
+          {/* Center HUD: 4 Unity Keys + Gate button + Language + Consistent 3-Tier Age Band + Reading Focus (Desktop) */}
+          <div className="hidden lg:flex hud-surface pointer-events-auto rounded-2xl px-3 py-1.5 items-center gap-2 text-xs text-stone-200 whitespace-nowrap shrink-0">
+            <div className="flex items-center gap-1.5">
               {renderTokenNodes()}
               <span className="tabular-nums font-bold text-stone-100">
                 {collectedTokens.length}/4
@@ -171,7 +166,7 @@ export function TopBar({
               ) : (
                 <Lock className="w-3.5 h-3.5 shrink-0 text-amber-300" aria-hidden="true" />
               )}
-              {ageTier !== 'junior' && <span>{UI_TRANSLATIONS.openGateShort[language]}</span>}
+              {!isYoungest && <span>{UI_TRANSLATIONS.openGateShort[language]}</span>}
             </button>
 
             <span className="text-stone-600" aria-hidden="true">
@@ -206,58 +201,49 @@ export function TopBar({
               ))}
             </div>
 
-            {/* 3-Tier Complexity Band Switcher */}
-            <div
-              role="group"
-              aria-label={UI_TRANSLATIONS.ageTierLabel[language]}
-              className="inline-flex items-center gap-0.5 rounded-xl bg-slate-950/70 p-0.5 border border-white/10"
-            >
-              {COMPLEXITY_BANDS.map((band) => (
-                <button
-                  key={band}
-                  type="button"
-                  onClick={() => handleSelectBand(band)}
-                  aria-pressed={activeBand === band}
-                  className={`rounded-lg px-2 py-1 text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                    activeBand === band
-                      ? 'bg-sky-400 text-slate-950'
-                      : 'text-stone-300 hover:text-white'
-                  }`}
-                >
-                  {COMPLEXITY_BAND_SHORT_LABELS[band][language]}
-                </button>
-              ))}
-            </div>
+            {/* Unified 3-Tier Age Band Selector */}
+            <AgeBandSelector
+              language={language}
+              value={activeBand}
+              onChange={handleSelectBand}
+              theme="dark"
+              size="sm"
+            />
+
+            {/* Consistent Reading Focus Toggle */}
+            <ReadingFocusToggle language={language} theme="dark" compact />
 
             {language === 'en' && (
               <EnglishCefrSelector variant="compact" theme="dark" />
             )}
           </div>
 
-          {/* Action cluster: Viewpoint Toggle + Guide + Home */}
+          {/* Action cluster: Viewpoint Toggle (hidden in under_9 to reduce clutter) + Reading Bar + Guide + Home */}
           <div className="hud-surface pointer-events-auto rounded-2xl p-1 flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              onClick={onCycleCamera}
-              aria-label={`${
-                language === 'ar'
-                  ? 'تبديل نقطة الرؤية'
-                  : language === 'en'
-                    ? 'Switch Viewpoint'
-                    : 'החלפת נקודת מבט'
-              }: ${CAMERA_LABELS_I18N[cameraMode][language]}`}
-              title={`${
-                language === 'ar'
-                  ? 'نقطة الرؤية'
-                  : language === 'en'
-                    ? 'Viewpoint'
-                    : 'נקודת מבט'
-              }: ${CAMERA_LABELS_I18N[cameraMode][language]} (C)`}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/18 hover:bg-amber-500/30 border border-amber-400/40 text-amber-100 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <Camera className="w-3.5 h-3.5 text-amber-300 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">{CAMERA_LABELS_I18N[cameraMode][language]}</span>
-            </button>
+            {!isYoungest && (
+              <button
+                type="button"
+                onClick={onCycleCamera}
+                aria-label={`${
+                  language === 'ar'
+                    ? 'تبديل نقطة الرؤية'
+                    : language === 'en'
+                      ? 'Switch Viewpoint'
+                      : 'החלפת נקודת מבט'
+                }: ${CAMERA_LABELS_I18N[cameraMode][language]}`}
+                title={`${
+                  language === 'ar'
+                    ? 'نقطة الرؤية'
+                    : language === 'en'
+                      ? 'Viewpoint'
+                      : 'נקודת מבט'
+                }: ${CAMERA_LABELS_I18N[cameraMode][language]} (C)`}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/18 hover:bg-amber-500/30 border border-amber-400/40 text-amber-100 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Camera className="w-3.5 h-3.5 text-amber-300 shrink-0" aria-hidden="true" />
+                <span className="hidden sm:inline">{CAMERA_LABELS_I18N[cameraMode][language]}</span>
+              </button>
+            )}
 
             {showReadingBarButton && onToggleReadingBar && (
               <button
@@ -277,12 +263,14 @@ export function TopBar({
               </button>
             )}
 
-            <HelpGuidanceButton
-              topic="world_hud"
-              language={language}
-              onOpenFullGuide={onOpenGuide}
-              className="!rounded-xl !p-1.5"
-            />
+            {!isYoungest && (
+              <HelpGuidanceButton
+                topic="world_hud"
+                language={language}
+                onOpenFullGuide={onOpenGuide}
+                className="!rounded-xl !p-1.5"
+              />
+            )}
 
             <button
               type="button"
@@ -310,7 +298,7 @@ export function TopBar({
           </div>
         </div>
 
-        {/* Mobile / Tablet compact second row: Keys + Gate + Lang + Age */}
+        {/* Mobile / Tablet compact second row: Keys + Gate + Lang + Age + Reading Focus */}
         <div className="flex lg:hidden justify-center">
           <div className="hud-surface pointer-events-auto rounded-2xl px-2.5 py-1 flex items-center gap-2 text-[11px] text-stone-200 whitespace-nowrap overflow-x-auto max-w-full subtle-scroll">
             {renderTokenNodes()}
@@ -353,21 +341,15 @@ export function TopBar({
               ))}
             </div>
 
-            <div className="inline-flex items-center gap-0.5 rounded-lg bg-slate-950/70 p-0.5 border border-white/10">
-              {COMPLEXITY_BANDS.map((band) => (
-                <button
-                  key={band}
-                  type="button"
-                  onClick={() => handleSelectBand(band)}
-                  aria-pressed={activeBand === band}
-                  className={`rounded px-1.5 py-0.5 text-[10px] font-bold cursor-pointer whitespace-nowrap ${
-                    activeBand === band ? 'bg-sky-400 text-slate-950' : 'text-stone-300'
-                  }`}
-                >
-                  {band === 'under_9' ? '<9' : band === '9_14' ? '9–14' : '14+'}
-                </button>
-              ))}
-            </div>
+            <AgeBandSelector
+              language={language}
+              value={activeBand}
+              onChange={handleSelectBand}
+              theme="dark"
+              size="xs"
+            />
+
+            <ReadingFocusToggle language={language} theme="dark" compact />
 
             {language === 'en' && (
               <EnglishCefrSelector variant="compact" theme="dark" />

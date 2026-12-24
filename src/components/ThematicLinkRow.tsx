@@ -21,7 +21,7 @@ interface ThematicLinkRowProps {
 }
 
 const UNIVERSAL_LABEL = {
-  he: 'כל העדות (אוניברסלי)',
+  he: 'כל העדות (משותף לכולם)',
   ar: 'كل الطوائف (إنساني)',
   en: 'Universal (All Communities)',
 };

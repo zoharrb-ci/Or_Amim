@@ -61,7 +61,7 @@ const CHAR_MODAL_COPY = {
   islamShort: { he: 'אסלאם', ar: 'الإسلام', en: 'Islam' },
   symbolsHeading: { he: 'סמלים כלליים', ar: 'الرموز العامة', en: 'Key Symbols' },
   themesHeading: {
-    he: '3 רעיונות אוניברסליים מחברים',
+    he: '3 רעיונות משותפים מחברים',
     ar: '3 أفكار عالمية مشتركة',
     en: '3 Connecting Universal Themes',
   },
@@ -81,7 +81,7 @@ const CHAR_MODAL_COPY = {
     en: '30 Interfaith Figures',
   },
   historicalBadge: {
-    he: 'דמות היסטורית',
+    he: 'דמות מן העבר',
     ar: 'شخصية تاريخية',
     en: 'Historical Figure',
   },

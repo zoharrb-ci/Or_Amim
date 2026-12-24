@@ -250,7 +250,7 @@ function mapBiblicalCharacters(): MatrixCharacterItem[] {
         en: 'Historically inspired garments; the High Priest wears the full 12-stone Choshen.',
       },
       ethicalNote: {
-        he: 'דמות מקראית־היסטורית המטיילת במרחב בית המקדש.',
+        he: 'דמות מקראית מן העבר המטיילת במרחב בית המקדש.',
         ar: 'شخصية تاريخية توراتية تتجول في ساحة الهيكل.',
         en: 'Historical biblical figure walking inside the Temple courtyard.',
       },
@@ -261,7 +261,7 @@ function mapBiblicalCharacters(): MatrixCharacterItem[] {
           en: 'What lesson can we bring from this figure into our classroom?',
         },
         explorer: {
-          he: `כיצד דמותו של ${ch.name} ממחישה את החיבור בין זיכרון היסטורי לבניית חוסן משותף?`,
+          he: `כיצד דמותו של ${ch.name} ממחישה את החיבור בין זיכרון הדורות לבניית חוסן משותף?`,
           ar: 'كيف تعكس هذه الشخصية الصلة بين الذاكرة التاريخية وبناء الصمود المشترك؟',
           en: 'How does this figure connect historical memory with building shared resilience?',
         },
@@ -299,7 +299,7 @@ function mapCompendiumCharacters(): MatrixCharacterItem[] {
       name: ch.names,
       role: ch.roleInGame,
       period: {
-        he: ch.representationType === 'historical' ? 'דמות היסטורית' : 'ארכיטיפוס פדגוגי',
+        he: ch.representationType === 'historical' ? 'דמות מן העבר' : 'דמות מלווה ללימוד',
         ar: ch.representationType === 'historical' ? 'شخصية تاريخية' : 'نموذج تربوي',
         en: ch.representationType === 'historical' ? 'Historical Figure' : 'Pedagogical Archetype',
       },
@@ -413,7 +413,7 @@ function mapHistorical18Characters(): MatrixCharacterItem[] {
       ch.religion === 'judaism'
         ? { he: 'נעימת נבל קדומה', ar: 'لحن قيثارة هادئ', en: 'Gentle harp cue' }
         : ch.religion === 'christianity'
-          ? { he: 'נעימת פעמון וקאמרית שקטה', ar: 'لحن أجراس هادئ', en: 'Soft bell & choral cue' }
+          ? { he: 'נעימת פעמון וכלי מיתר שקטה', ar: 'لحن أجراس هادئ', en: 'Soft bell & choral cue' }
           : { he: 'נעימת עוד ונאי שלווה', ar: 'لحن عود وناي هادئ', en: 'Gentle oud & ney cue' },
     openHallCommunityId: ch.religion,
   }));
@@ -439,7 +439,7 @@ function stationToCommunity(stationId: StationId): HallCommunityId {
   }
 }
 
-function stationToPlace(stationId: StationId): PlaceId {
+export function stationToPlace(stationId: StationId): PlaceId {
   switch (stationId) {
     case 'temple_mount':
       return 'temple_mount';
@@ -559,6 +559,7 @@ export const UNIFIED_MISSIONS: MatrixMissionItem[] = buildUnifiedMissions();
 export const CONTENT_MATRIX_ROWS: MatrixOverviewRow[] = [
   ...UNIFIED_SOURCES.map((s): MatrixOverviewRow => ({
     id: `row_${s.id}`,
+    entityId: s.id,
     entityType: s.kind,
     explorerTab: 'sources',
     communityId: s.communityId,
@@ -572,6 +573,7 @@ export const CONTENT_MATRIX_ROWS: MatrixOverviewRow[] = [
   })),
   ...UNIFIED_CHARACTERS.map((c): MatrixOverviewRow => ({
     id: `row_${c.id}`,
+    entityId: c.id,
     entityType: 'character',
     explorerTab: 'characters',
     communityId: c.communityId,
@@ -583,6 +585,7 @@ export const CONTENT_MATRIX_ROWS: MatrixOverviewRow[] = [
   })),
   ...UNIFIED_DIALOGUE_CARDS.map((d): MatrixOverviewRow => ({
     id: `row_${d.id}`,
+    entityId: d.id,
     entityType: 'dialogue',
     explorerTab: 'dialogue',
     communityId: d.communityId,
@@ -596,6 +599,7 @@ export const CONTENT_MATRIX_ROWS: MatrixOverviewRow[] = [
   })),
   ...UNIFIED_MISSIONS.map((m): MatrixOverviewRow => ({
     id: `row_${m.id}`,
+    entityId: m.id,
     entityType: 'mission',
     explorerTab: 'map',
     communityId: m.communityId,

@@ -49,7 +49,7 @@ const COPY = {
   },
   allEras: { he: 'כל התקופות', ar: 'كل الحقب', en: 'All Eras' },
   themesHeading: {
-    he: '3 רעיונות אוניברסליים מחברים',
+    he: '3 רעיונות משותפים מחברים',
     ar: '3 أفكار عالمية مشتركة',
     en: '3 Connecting Universal Themes',
   },

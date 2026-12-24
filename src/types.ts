@@ -6,6 +6,7 @@ export type ComplexityBand = 'under_9' | '9_14' | '14_plus';
 export type AnyAgeTier = AgeTier | ComplexityBand;
 
 export interface LastTreePosition {
+  entityId?: string;
   spaceLabel: string;
   branchLabel: string;
   stepIndex: 1 | 2 | 3;
@@ -140,6 +141,8 @@ export interface TimelineMilestone {
   yearSort: number; // Negative for BCE, positive for CE
   yearLabel: LocalizedText;
   communityId: CommunityId;
+  placeId?: string;
+  universalIdeas?: string[];
   title: LocalizedText;
   description: LocalizedText;
   isTraditional?: boolean;
@@ -318,6 +321,7 @@ export interface HistoricalSource {
 }
 
 export interface RiddleItem {
+  id: string; // Stable language- and age-invariant identifier (e.g. 'riddle_1')
   number: number; // 1..8
   title: string;
   bloomLevel: string;
@@ -348,6 +352,8 @@ export interface ExerciseStep {
 
 export interface StationConfig {
   id: number; // 0..3
+  entityId?: string; // Stable string identifier (e.g. 'temple_station_0')
+  placeId?: string;
   codeChar: string;
   color: number;
   hex: string;

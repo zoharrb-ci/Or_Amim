@@ -105,7 +105,7 @@ const TEMPLE_SOURCE_META: Record<
     descArExplorer: 'ترمز المنورة ذات السبعة فروع إلى الحكمة واليقظة وتكامل الأصوات نحو النور.',
     descEnJunior: 'Seven branches grow from one stem. Each kind word adds warm light.',
     descEnExplorer: 'The seven-branched Menorah symbolizes wisdom, vigilance, and light shared from a common root.',
-    descHeExplorer: 'מנורת שבעת הקנים צומחת מגזע אחד ומסמלת אור, חכמה ורציפות היסטורית בירושלים.',
+    descHeExplorer: 'מנורת שבעת הקנים צומחת מגזע אחד ומסמלת אור, חכמה ורציפות של דורות בירושלים.',
     noteAr: 'كل كلمة لطيفة تشبه شعلة جديدة.',
     noteEn: 'Every kind word adds another steady flame.',
     tagAr: 'بوابة 4',
@@ -122,7 +122,7 @@ const TEMPLE_SOURCE_META: Record<
     descArExplorer: 'نحت تاريخي في القدس يؤكد قيمة الروح والحكمة بدلاً من العنف والقوة.',
     descEnJunior: 'It reminds us: not by force, but by wisdom, kindness, and spirit.',
     descEnExplorer: 'A modern Jerusalem landmark highlighting spirit, wisdom, and peace over force.',
-    descHeExplorer: 'ציטוט מנבואת זכריה („לא בחיל ולא בכוח”) מדגיש פתרון קונפליקטים בחכמה ובשלום.',
+    descHeExplorer: 'ציטוט מנבואת זכריה („לא בחיל ולא בכוח”) מדגיש פתרון מחלוקות בחכמה ובשלום.',
     noteAr: 'رمز للسلام والأمل حتى اليوم.',
     noteEn: 'A symbol of peace and wisdom alive today.',
     tagAr: 'بوابة 4',
@@ -313,7 +313,7 @@ const GLOSSARY_I18N: Record<
     subEn: 'Term 8 · Shared Roles',
     descAr: 'مجموعات مختلفة ساعدت معاً في الهيكل. كل دور كان مهماً.',
     descEn: 'Different community groups sharing tasks together — every role mattered equally.',
-    descHeExp: 'המעמדות שילבו כהנים, לויים ונציגי עם ברוטציה ובאחריות אזרחית משותפת.',
+    descHeExp: 'המעמדות שילבו כהנים, לויים ונציגי עם בתורנות ובאחריות אזרחית משותפת.',
     noteAr: 'لكل طالب دور مهم في الصف.',
     noteEn: 'Every student’s contribution matters in class.',
     tagAr: 'بوابة 3',
@@ -388,7 +388,7 @@ const GLOSSARY_I18N: Record<
     subEn: 'Term 13 · Closing Gate',
     descAr: 'المحطة الأخيرة حيث نجمع كل ما تعلمناه ونعاهد أنفسنا على الاحترام والسلام.',
     descEn: 'The final doorway uniting all four rings, respect rules, and your ambassador pledge.',
-    descHeExp: 'שער הסיום משלב בין ידע היסטורי לבדיקת כבוד יישומית ולהתחייבות אישית לדיאלוג.',
+    descHeExp: 'שער הסיום משלב בין ידע מן העבר לבדיקת כבוד יישומית ולהתחייבות אישית לשיח מכבד.',
     noteAr: 'تنتظرك داخل قبة قاعة الطوائف.',
     noteEn: 'Awaits inside the domed Hall of Communities.',
     tagAr: 'بوابة الختام',
@@ -464,7 +464,7 @@ const OTHER_COMMUNITIES_SOURCES: MatrixSourceItem[] = [
         en: 'An octagonal golden dome with blue tiles and mosaics. It invites calm wonder.',
       },
       explorer: {
-        he: 'כיפת הסלע, שהושלמה בירושלים בשנת 691 לספירה בתקופה האומיית, היא מופת של גאומטריה מתומנת, קליגרפיה ופסיפסים המשקפים אור.',
+        he: 'כיפת הסלע, שהושלמה בירושלים בשנת 691 לספירה בתקופה האומיית, היא מופת של צורות מתומנות, אמנות הכתב ופסיפסים המשקפים אור.',
         ar: 'تُعدّ قبة الصخرة (691 م) تحفة معمارية أموية مثمّنة تجمع الهندسة والخط العربي والفسيفساء المتلألئة بالنور.',
         en: 'Completed in 691 CE during the Umayyad period, the Dome of the Rock is a masterpiece of octagonal geometry, calligraphy, and light-catching mosaics.',
       },
@@ -482,7 +482,7 @@ const OTHER_COMMUNITIES_SOURCES: MatrixSourceItem[] = [
     universalIdeas: ['diversity', 'light_wisdom'],
     placeId: 'dome_of_the_rock',
     stationTag: { he: 'מילון · אסלאם', ar: 'قاموس · الإسلام', en: 'Glossary · Islam' },
-    title: { he: 'גֵּאוֹמֶטְרְיָה מֻסְלְמִית (עִטּוּר כּוֹכָבִי)', ar: 'الهندسة الإسلامية والزخرفة النجمية', en: 'Geometric Star Patterns' },
+    title: { he: 'אֻמָּנוּת צוּרוֹת מֻסְלְמִית (עִטּוּר כּוֹכָבִי)', ar: 'الهندسة الإسلامية والزخرفة النجمية', en: 'Geometric Star Patterns' },
     subtitle: { he: 'סדר, יופי ואיזון', ar: 'نظام وجمال وتوازن', en: 'Order, Beauty & Balance' },
     description: {
       junior: {
@@ -491,14 +491,14 @@ const OTHER_COMMUNITIES_SOURCES: MatrixSourceItem[] = [
         en: 'Repeating star shapes drawn with care. Every line fits together with the next.',
       },
       explorer: {
-        he: 'אמנות הפסיפס והכוכבים הגאומטריים באסלאם מבטאת הרמוניה בין ריבוי צורות למבנה אחד שלם.',
+        he: 'אמנות הפסיפס והכוכבים הצורניים באסלאם מבטאת איזון ושלמות בין ריבוי צורות למבנה אחד שלם.',
         ar: 'يعبّر فن الزخرفة الهندسية والنجوم عن الانسجام بين تعدد الأشكال ووحدة التكوين.',
         en: 'Islamic geometric art expresses harmony where many distinct facets compose one unified pattern.',
       },
     },
     note: {
       junior: { he: 'גַּם בַּכִּתָּה כָּל אֶחָד מַשְׁלִים אֶת הָאַחֵר.', ar: 'في الصف أيضاً يكمل كل واحد الآخر.', en: 'In class too, every person helps complete the picture.' },
-      explorer: { he: 'חיבור מתמטיקה, אסתטיקה והתבוננות שקטה.', ar: 'لقاء الرياضيات والجمال والتأمل الهادئ.', en: 'Where mathematics, aesthetics, and quiet contemplation meet.' },
+      explorer: { he: 'חיבור בין חשבון, יופי אמנותי והתבוננות שקטה.', ar: 'لقاء الرياضيات والجمال والتأمل الهادئ.', en: 'Where mathematics, aesthetics, and quiet contemplation meet.' },
     },
   },
   {
@@ -536,7 +536,7 @@ const OTHER_COMMUNITIES_SOURCES: MatrixSourceItem[] = [
     universalIdeas: ['light_wisdom', 'dialogue_balance'],
     placeId: 'church_of_the_holy_sepulchre',
     stationTag: { he: 'מזרח · כנסיית הקבר', ar: 'شرق · كنيسة القيامة', en: 'East · Holy Sepulchre' },
-    title: { he: 'כְּנֵסִיַּת הַקֶּבֶר — נֵר הַתִּקְוָה וְהָרוֹטוֹנְדָה', ar: 'كنيسة القيامة — شمعة الأمل والروتوندا', en: 'Church of the Holy Sepulchre — Rotunda & Light' },
+    title: { he: 'כְּנֵסִיַּת הַקֶּבֶר — נֵר הַתִּקְוָה וְהָאוּלָם הֶעָגֹל', ar: 'كنيسة القيامة — شمعة الأمل والروتوندا', en: 'Church of the Holy Sepulchre — Rotunda & Light' },
     subtitle: { he: '335 לספירה · ירושלים העתיקה', ar: '335 م · القدس القديمة', en: '335 CE · Old City Jerusalem' },
     description: {
       junior: {
@@ -545,14 +545,14 @@ const OTHER_COMMUNITIES_SOURCES: MatrixSourceItem[] = [
         en: 'An ancient sunlit Rotunda glowing with warm candles. Many traditions share it carefully.',
       },
       explorer: {
-        he: 'נחנכה בשנת 335 לספירה ומשמשת מוקד צליינות מרכזי. הסדרי הסטטוס־קוו (1852) מסדירים בה שיתוף פעולה בין עדות נוצריות רבות.',
+        he: 'נחנכה בשנת 335 לספירה ומשמשת מוקד צליינות מרכזי. הסדרי שמירת הסדר הקיים (1852) מסדירים בה שיתוף פעולה בין עדות נוצריות רבות.',
         ar: 'دُشّنت عام 335 م وتعدّ مركز حج رئيسياً، حيث تنظّم ترتيبات الوضع القائم (1852) التعاون بين الطوائف المسيحية.',
         en: 'Dedicated in 335 CE, the church is a central pilgrimage landmark where Status Quo agreements guide cooperation among diverse Christian communities.',
       },
     },
     note: {
       junior: { he: 'שׁוֹמְרִים עַל קוֹל שָׁקֵט כְּדֵי לְכַבֵּד אֶת הַמִּתְפַּלְּלִים.', ar: 'نحافظ على الهدوء احتراماً للمصلين.', en: 'Keep voices soft inside to honor everyone praying.' },
-      explorer: { he: 'דוגמה חיה להסכמות היסטוריות של חיים משותפים במרחב מקודש.', ar: 'مثال حي للاتفاقات التاريخية حول التعايش في المكان المقدس.', en: 'A living example of historic shared stewardship inside one sacred site.' },
+      explorer: { he: 'דוגמה חיה להסכמות ותיקות של חיים משותפים במרחב מקודש.', ar: 'مثال حي للاتفاقات التاريخية حول التعايش في المكان المقدس.', en: 'A living example of historic shared stewardship inside one sacred site.' },
     },
     imageUrl: christianSepulchreImg,
   },
@@ -563,7 +563,7 @@ const OTHER_COMMUNITIES_SOURCES: MatrixSourceItem[] = [
     universalIdeas: ['dialogue_balance', 'covenant_trust'],
     placeId: 'church_of_the_holy_sepulchre',
     stationTag: { he: 'מילון · נצרות', ar: 'قاموس · المسيحية', en: 'Glossary · Christianity' },
-    title: { he: 'סְטָטוּס־קְווֹ (הֶסְכֵּם חַיִּים מְשֻׁתָּפִים)', ar: 'الوضع القائم (اتفاق التعايش)', en: 'Status Quo Stewardship' },
+    title: { he: 'הֶסְכֵּם שְׁמִירַת הַסֵּדֶר הַקַּיָּם (חַיִּים מְשֻׁתָּפִים)', ar: 'الوضع القائم (اتفاق التعايش)', en: 'Status Quo Stewardship' },
     subtitle: { he: 'כללים משותפים למניעת מחלוקת', ar: 'قواعد مشتركة لتجنب الخلاف', en: 'Shared Rules for Harmony' },
     description: {
       junior: {
@@ -572,7 +572,7 @@ const OTHER_COMMUNITIES_SOURCES: MatrixSourceItem[] = [
         en: 'Clear agreed rules that help different groups share one important place peacefully.',
       },
       explorer: {
-        he: 'הסדרי הסטטוס־קוו (1757, 1852, 1856, 1878) מגדירים אחריות ולוחות זמנים משותפים כדי לצמצם חיכוכים ולשמור על שלום.',
+        he: 'הסדרי שמירת הסדר הקיים (1757, 1852, 1856, 1878) מגדירים אחריות ולוחות זמנים משותפים כדי לצמצם חיכוכים ולשמור על שלום.',
         ar: 'تحدّد ترتيبات الوضع القائم (1757–1878) المسؤوليات والمواعيد المشتركة لتخفيف التوتر وحفظ السلام.',
         en: 'Historical Status Quo decrees establish shared responsibilities and schedules to prevent friction and preserve calm.',
       },
@@ -605,7 +605,7 @@ const OTHER_COMMUNITIES_SOURCES: MatrixSourceItem[] = [
     },
     note: {
       junior: { he: 'לֶהָבָה אַחַת מַדְלִיקָה עוֹד לֶהָבָה.', ar: 'شعلة واحدة تضيء شعلة أخرى.', en: 'One small flame can kindly light another.' },
-      explorer: { he: 'סמל אוניברסלי המחבר מסורות רבות סביב האור.', ar: 'رمز إنساني يجمع تقاليد عديدة حول النور.', en: 'A universal metaphor connecting traditions through light.' },
+      explorer: { he: 'סמל משותף לכל אדם המחבר מסורות רבות סביב האור.', ar: 'رمز إنساني يجمع تقاليد عديدة حول النور.', en: 'A universal metaphor connecting traditions through light.' },
     },
   },
 
@@ -633,7 +633,7 @@ const OTHER_COMMUNITIES_SOURCES: MatrixSourceItem[] = [
     },
     note: {
       junior: { he: 'מְכַבְּדִים פְּרָטִיּוּת, שֶׁקֶט וְלְבוּשׁ צָנוּעַ.', ar: 'نحترم الخصوصية والهدوء واللباس المحتشم.', en: 'Honor privacy, quietness, and modest dress.' },
-      explorer: { he: 'גבול אתי: מציגים סמלים ומרחב חיצוני גלויים בלבד, ללא חטטנות בסודות דתיים.', ar: 'ضابط أخلاقي: عرض الرموز العامة والساحة الخارجية فقط دون الخوض في الأسرار الدينية.', en: 'Ethical rule: public courtyard and emblems only — no probing of private doctrines.' },
+      explorer: { he: 'כלל כבוד: מציגים סמלים ומרחב חיצוני גלויים בלבד, ללא חטטנות בסודות דתיים.', ar: 'ضابط أخلاقي: عرض الرموز العامة والساحة الخارجية فقط دون الخوض في الأسرار الدينية.', en: 'Ethical rule: public courtyard and emblems only — no probing of private doctrines.' },
     },
     imageUrl: druzeCourtyardImg,
   },
@@ -653,13 +653,13 @@ const OTHER_COMMUNITIES_SOURCES: MatrixSourceItem[] = [
         en: 'A public emblem with five colors: green, red, yellow, blue, and white — standing for moral harmony.',
       },
       explorer: {
-        he: 'הסמל הציבורי הגלוי בן חמשת הצבעים מבטא ערכים מוסריים אוניברסליים וערבות הדדית בלי לחשוף נכסים פנימיים של העדה.',
+        he: 'הסמל הציבורי הגלוי בן חמשת הצבעים מבטא ערכים מוסריים משותפים לכל אדם וערבות הדדית בלי לחשוף נכסים פנימיים של העדה.',
         ar: 'يعبّر شعار الألوان الخمسة العام عن قيم إنسانية وتكافل اجتماعي مع احترام الخصوصية الداخلية.',
         en: 'The public five-color emblem expresses universal moral balance and solidarity while fully respecting inner privacy.',
       },
     },
     note: {
-      junior: { he: 'חֲמִשָּׁה צְבָעִים שֶׁחַיִּים יַחַד בְּהַרְמוֹנְיָה.', ar: 'خمسة ألوان تجتمع في انسجام.', en: 'Five colors standing together in balance.' },
+      junior: { he: 'חֲמִשָּׁה צְבָעִים שֶׁחַיִּים יַחַד בְּאִזּוּן וּבְהִשְׁתַּלְּבוּת.', ar: 'خمسة ألوان تجتمع في انسجام.', en: 'Five colors standing together in balance.' },
       explorer: { he: 'סמל ציבורי מכובד המשקף שייכות ושיתוף.', ar: 'رمز عام يعكس الانتماء والتكافل.', en: 'A respectful public symbol reflecting community solidarity.' },
     },
   },
@@ -788,7 +788,7 @@ const OTHER_COMMUNITIES_SOURCES: MatrixSourceItem[] = [
         en: 'Peaceful stone-and-wood villages in the Galilee keep Adyghe language, weaving, and courtesy alive.',
       },
       explorer: {
-        he: 'בכפר כמא (נוסד 1878) ובריחאניה נשמרים השפה האדיגית, אדריכלות הבזלת והאבן ומלאכת האריגה המסורתית לצד קוד הכבוד החברתי.',
+        he: 'בכפר כמא (נוסד 1878) ובריחאניה נשמרים השפה האדיגית, אדריכלות הבזלת והאבן ומלאכת האריגה המסורתית לצד כללי הכבוד החברתיים.',
         ar: 'في كفر كما (1878) والريحانية تُصان اللغة الأديغية وعمارة البازلت والحرف التقليدية إلى جانب قانون الخابزة.',
         en: 'In Kfar Kama (1878) and Rehaniya, communities preserve the Adyghe language, basalt architecture, woven crafts, and ethical courtesy.',
       },
@@ -806,7 +806,7 @@ const OTHER_COMMUNITIES_SOURCES: MatrixSourceItem[] = [
     universalIdeas: ['covenant_trust', 'inner_stillness'],
     placeId: 'galilee',
     stationTag: { he: 'מילון · צ׳רקסים', ar: 'قاموس · الشركس', en: 'Glossary · Circassian' },
-    title: { he: 'אֲדִיגֶה חַאבְּזֶה (קֹד הַכָּבוֹד)', ar: 'أديغة خابزة (قانون الاحترام)', en: 'Adyghe Khabze (Code of Honor)' },
+    title: { he: 'אֲדִיגֶה חַאבְּזֶה (כְּלָלֵי הַכָּבוֹד)', ar: 'أديغة خابزة (قانون الاحترام)', en: 'Adyghe Khabze (Code of Honor)' },
     subtitle: { he: 'נימוס, איפוק וכבוד לזולת', ar: 'الأدب وضبط النفس والاحترام', en: 'Courtesy, Restraint & Respect' },
     description: {
       junior: {
@@ -815,7 +815,7 @@ const OTHER_COMMUNITIES_SOURCES: MatrixSourceItem[] = [
         en: 'An ethical code teaching respect for elders, kindness, and calm self-control.',
       },
       explorer: {
-        he: 'אדיגה חאבזה הוא קוד התנהגות מסורתי עתיק המדגיש כבוד הדדי, נדיבות, איפוק בשעת כעס ויושרה.',
+        he: 'אדיגה חאבזה הם כללי התנהגות מסורתיים עתיקים המדגישים כבוד הדדי, נדיבות, איפוק בשעת כעס ויושרה.',
         ar: 'أديغة خابزة منظومة أخلاقية عريقة تؤكد الاحترام المتبادل والكرم وضبط النفس والصدق.',
         en: 'Adyghe Khabze is an ancient ethical code valuing mutual respect, modesty, restraint, and honesty.',
       },
@@ -848,7 +848,7 @@ const OTHER_COMMUNITIES_SOURCES: MatrixSourceItem[] = [
     },
     note: {
       junior: { he: 'גַּם כָּאן 12 מְיֻחָדִים מִתְחַבְּרִים יַחַד.', ar: 'هنا أيضاً يجتمع اثنا عشر عنصراً معاً.', en: 'Another emblem uniting twelve distinct parts.' },
-      explorer: { he: 'מעניין להשוות את מוטיב ה־12 לסמל 12 אבני החושן.', ar: 'مقارنة لافتة بين الاثني عشر نجماً وأحجار الصدرية.', en: 'An intriguing parallel with the 12-stone breastplate.' },
+      explorer: { he: 'מעניין להשוות את סמל ה־12 לסמל 12 אבני החושן.', ar: 'مقارنة لافتة بين الاثني عشر نجماً وأحجار الصدرية.', en: 'An intriguing parallel with the 12-stone breastplate.' },
     },
   },
 
@@ -876,7 +876,7 @@ const OTHER_COMMUNITIES_SOURCES: MatrixSourceItem[] = [
     },
     note: {
       junior: { he: 'נְשִׁימָה עֲמֻקָּה בְּגַן יָרוֹק מַרְגִּיעָה אֶת הַלֵּב.', ar: 'نَفَس عميق في الحديقة يريح القلب.', en: 'A quiet breath in a garden calms the mind.' },
-      explorer: { he: 'ארכיטקטורת נוף המקשרת סדר גאומטרי לשלום פנימי.', ar: 'تصميم يربط التناسق الهندسي بالسكينة الداخلية.', en: 'Landscape symmetry designed to invite inner peace.' },
+      explorer: { he: 'אדריכלות גנים ונוף המקשרת סדר צורני לשלום פנימי.', ar: 'تصميم يربط التناسق الهندسي بالسكينة الداخلية.', en: 'Landscape symmetry designed to invite inner peace.' },
     },
     imageUrl: bahaiGardensImg,
   },
@@ -903,7 +903,7 @@ const OTHER_COMMUNITIES_SOURCES: MatrixSourceItem[] = [
     },
     note: {
       junior: { he: 'כָּל קֶרֶן עוֹזֶרֶת לַכּוֹכָב לְהָאִיר.', ar: 'كل شعاع يساعد النجمة على الإضاءة.', en: 'Every ray helps the star shine evenly.' },
-      explorer: { he: 'ביטוי ויזואלי לרעיון „אחדות בריבוי”.', ar: 'تعبير بصري عن مبدأ «الوحدة في التنوع».', en: 'A geometric expression of unity in diversity.' },
+      explorer: { he: 'ביטוי חזותי לרעיון „אחדות בריבוי”.', ar: 'تعبير بصري عن مبدأ «الوحدة في التنوع».', en: 'A geometric expression of unity in diversity.' },
     },
   },
   {
@@ -929,7 +929,7 @@ const OTHER_COMMUNITIES_SOURCES: MatrixSourceItem[] = [
     },
     note: {
       junior: { he: 'שְׁנֵי רָאשִׁים חוֹקְרִים טוֹב מֵאֶחָד.', ar: 'عقلان يفكران معاً أفضل من واحد.', en: 'Thinking together brings clearer answers.' },
-      explorer: { he: 'מתחבר ישירות לסגולת האיזון והדיאלוג ההוגן.', ar: 'يتصل مباشرة بفضيلة التوازن والحوار العادل.', en: 'Connects directly with the virtue of balanced dialogue.' },
+      explorer: { he: 'מתחבר ישירות לסגולת האיזון והשיח ההוגן.', ar: 'يتصل مباشرة بفضيلة التوازن والحوار العادل.', en: 'Connects directly with the virtue of balanced dialogue.' },
     },
   },
 ];

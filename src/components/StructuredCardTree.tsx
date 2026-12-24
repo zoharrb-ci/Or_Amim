@@ -1,4 +1,5 @@
 import {
+  ArrowLeft,
   ArrowRight,
   ChevronDown,
   ChevronRight,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { COMPLEXITY_BAND_SHORT_LABELS } from '../game/complexity';
+import { useReadingSupport } from '../hooks/ReadingSupportContext';
 import { LANGUAGE_DIRECTION } from '../i18n/translations';
 import type { ComplexityBand, LanguageCode } from '../types';
 
@@ -43,7 +45,7 @@ export interface StructuredCardTreeProps {
   /** Called when the user clicks "Next" on step 3. */
   onFinishStep?: () => void;
   finishButtonLabel?: string;
-  /** Optional controlled reading-focus blur toggle (defaults to internal state ON). */
+  /** Optional controlled reading-focus toggle (defaults to global ReadingSupportContext). */
   focusBlurEnabled?: boolean;
   onFocusBlurChange?: (enabled: boolean) => void;
   /** When true, another frame outside the tree holds active reading/answer focus. */
@@ -79,10 +81,20 @@ const TREE_COPY = {
     ar: 'هنا نقرأ / نجيب',
     en: 'Read / answer here',
   },
+  prevBtn: {
+    he: 'הקודם',
+    ar: 'السابق',
+    en: 'Back',
+  },
   nextBtn: {
     he: 'הבא',
     ar: 'التالي',
     en: 'Next',
+  },
+  stepCounter: {
+    he: (cur: number, total: number) => `שלב ${cur} מתוך ${total}`,
+    ar: (cur: number, total: number) => `الخطوة ${cur} من ${total}`,
+    en: (cur: number, total: number) => `Step ${cur} of ${total}`,
   },
   doneReadingPrompt: {
     he: 'סיימתם לקרוא? לחצו על „הבא”',
@@ -117,7 +129,7 @@ const TREE_COPY = {
     en: 'Public Knowledge',
   },
   ethicalBadge: {
-    he: 'גבול אתי (ציבורי בלבד)',
+    he: 'כלל כבוד (ציבורי בלבד)',
     ar: 'حد أخلاقي (علني فقط)',
     en: 'Ethical Boundary (Public Only)',
   },
@@ -127,7 +139,7 @@ const TREE_COPY = {
     en: 'Optional — explore branches at your own pace',
   },
   somaticLabel: {
-    he: 'פעולה גופנית קצרה (אופציונלי)',
+    he: 'פעולה גופנית קצרה (לא חובה)',
     ar: 'حركة جسدية قصيرة (اختياري)',
     en: 'Short embodied cue (optional)',
   },
@@ -160,11 +172,12 @@ export function StructuredCardTree({
 }: StructuredCardTreeProps) {
   const dir = LANGUAGE_DIRECTION[language];
   const isLight = theme === 'light';
+  const isYoungest = complexityBand === 'under_9';
+  const { readingFocusEnabled, setReadingFocusEnabled } = useReadingSupport();
 
-  const [internalFocusBlur, setInternalFocusBlur] = useState(true);
-  const focusBlurEnabled = controlledFocusBlur ?? internalFocusBlur;
+  const focusBlurEnabled = controlledFocusBlur ?? readingFocusEnabled;
   const setFocusBlur = (val: boolean) => {
-    setInternalFocusBlur(val);
+    setReadingFocusEnabled(val);
     onFocusBlurChange?.(val);
   };
 
@@ -338,8 +351,17 @@ export function StructuredCardTree({
     >
       {/* Compact tree toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className={`text-[11px] ${isLight ? 'text-stone-500' : 'text-stone-400'}`}>
-          {TREE_COPY.optionalNote[language]}
+        <span
+          className={`text-xs font-bold tabular-nums ${
+            isLight ? 'text-stone-700' : 'text-amber-200/90'
+          }`}
+        >
+          {TREE_COPY.stepCounter[language](activeStep, 3)}
+          {!isYoungest && (
+            <span className={`ms-2 font-normal text-[11px] ${isLight ? 'text-stone-500' : 'text-stone-400'}`}>
+              · {TREE_COPY.optionalNote[language]}
+            </span>
+          )}
         </span>
         <div className="flex flex-wrap items-center gap-1.5">
           <button
@@ -349,7 +371,7 @@ export function StructuredCardTree({
               setFocusBlur(!focusBlurEnabled);
             }}
             aria-pressed={focusBlurEnabled}
-            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer whitespace-nowrap ${
               focusBlurEnabled
                 ? isLight
                   ? 'border-amber-600/50 bg-amber-100 text-amber-950'
@@ -368,36 +390,40 @@ export function StructuredCardTree({
               {focusBlurEnabled ? TREE_COPY.focusOn[language] : TREE_COPY.focusOff[language]}
             </span>
           </button>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleCollapseAll();
-            }}
-            disabled={!hasOpenNode}
-            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer disabled:opacity-40 ${
-              isLight
-                ? 'border-stone-300 bg-white text-stone-700 hover:bg-stone-100'
-                : 'border-white/15 bg-white/[0.04] text-stone-300 hover:bg-white/10'
-            }`}
-          >
-            <Minimize2 className="w-3 h-3" aria-hidden="true" />
-            <span>{TREE_COPY.collapseAll[language]}</span>
-          </button>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleOpenNext();
-            }}
-            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
-              isLight
-                ? 'border-stone-900 bg-stone-900 text-amber-100 hover:bg-stone-800'
-                : 'border-amber-400/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
-            }`}
-          >
-            <span>{TREE_COPY.openNext[language]}</span>
-          </button>
+          {!isYoungest && (
+            <>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleCollapseAll();
+                }}
+                disabled={!hasOpenNode}
+                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer disabled:opacity-40 whitespace-nowrap ${
+                  isLight
+                    ? 'border-stone-300 bg-white text-stone-700 hover:bg-stone-100'
+                    : 'border-white/15 bg-white/[0.04] text-stone-300 hover:bg-white/10'
+                }`}
+              >
+                <Minimize2 className="w-3 h-3" aria-hidden="true" />
+                <span>{TREE_COPY.collapseAll[language]}</span>
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleOpenNext();
+                }}
+                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
+                  isLight
+                    ? 'border-stone-900 bg-stone-900 text-amber-100 hover:bg-stone-800'
+                    : 'border-amber-400/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
+                }`}
+              >
+                <span>{TREE_COPY.openNext[language]}</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -428,7 +454,9 @@ export function StructuredCardTree({
                     : 'bg-white/[0.03] border-white/12'
               } ${
                 isBlurredOther
-                  ? 'opacity-45 blur-[1.75px] hover:opacity-85 hover:blur-0'
+                  ? isYoungest
+                    ? 'opacity-65 hover:opacity-100'
+                    : 'opacity-50 blur-[1px] hover:opacity-90 hover:blur-0'
                   : ''
               }`}
               style={isFocused ? { borderColor: accentColorHex } : undefined}
@@ -480,7 +508,7 @@ export function StructuredCardTree({
                   )}
                 </span>
                 <span className="inline-flex items-center gap-2 ms-auto">
-                  {node.badge}
+                  {!isYoungest && node.badge}
                   {isOpen ? (
                     <ChevronDown
                       className={`w-4 h-4 shrink-0 ${isLight ? 'text-stone-600' : 'text-stone-300'}`}
@@ -507,22 +535,41 @@ export function StructuredCardTree({
                 >
                   {node.body}
 
-                  {/* Guided "Finished reading? Click Next" footer prompt */}
+                  {/* Guided Back / Next step navigation footer */}
                   {isFocused && (
                     <div
                       className={`pt-2.5 border-t flex flex-wrap items-center justify-between gap-2 ${
                         isLight ? 'border-amber-200/80' : 'border-amber-400/20'
                       }`}
                     >
-                      <span
-                        className={`text-xs font-semibold ${
-                          isLight ? 'text-stone-700' : 'text-amber-100/90'
-                        }`}
-                      >
-                        {node.step < 3
-                          ? TREE_COPY.doneReadingPrompt[language]
-                          : TREE_COPY.doneMissionPrompt[language]}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        {node.step > 1 && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              activateStep((node.step - 1) as TreeStepIndex);
+                            }}
+                            className={`inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
+                              isLight
+                                ? 'border-stone-300 bg-white text-stone-700 hover:bg-stone-100'
+                                : 'border-white/15 bg-white/5 text-stone-200 hover:bg-white/12'
+                            }`}
+                          >
+                            <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-180" aria-hidden="true" />
+                            <span>{TREE_COPY.prevBtn[language]}</span>
+                          </button>
+                        )}
+                        <span
+                          className={`text-xs font-semibold ${
+                            isLight ? 'text-stone-700' : 'text-amber-100/90'
+                          }`}
+                        >
+                          {node.step < 3
+                            ? TREE_COPY.doneReadingPrompt[language]
+                            : TREE_COPY.doneMissionPrompt[language]}
+                        </span>
+                      </div>
                       <button
                         type="button"
                         onClick={(e) => {
@@ -535,7 +582,7 @@ export function StructuredCardTree({
                             handleCollapseAll();
                           }
                         }}
-                        className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-bold shadow transition cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-bold shadow transition cursor-pointer whitespace-nowrap ${
                           isLight
                             ? 'bg-stone-900 text-amber-200 hover:bg-stone-800'
                             : 'bg-amber-400 text-slate-950 hover:bg-amber-300'

@@ -408,7 +408,7 @@ export const HISTORICAL_FIGURES_18: HistoricalFigure18[] = [
       en: 'How does practicing charity and caring for neighbors unite different communities?',
     },
     ethicalNote: {
-      he: 'גבול של כבוד: ללא ציור פנים או דמות אנושית, בהתאם למסורת האסלאמית — ייצוג באור סמלי, קליגרפיה וסהר בלבד.',
+      he: 'גבול של כבוד: ללא ציור פנים או דמות אנושית, בהתאם למסורת האסלאמית — ייצוג באור סמלי, אמנות הכתב וסהר בלבד.',
       ar: 'قاعدة احترام: لا يوجد تصوير للوجه أو الجسد وفق التقاليد الإسلامية — التمثيل برمز النور والهلال فقط.',
       en: 'Respect boundary: No human face or portrait is depicted, honoring Islamic tradition—represented solely by symbolic light and crescent.',
     },
@@ -462,7 +462,7 @@ export const HISTORICAL_FIGURES_18: HistoricalFigure18[] = [
       en: 'What value shines through when a landmark is built around symmetry, justice, and light?',
     },
     ethicalNote: {
-      he: 'דגש על אדריכלות, קליגרפיה והקשר היסטורי מכבד בירושלים.',
+      he: 'דגש על אדריכלות, אמנות הכתב והקשר מכבד מן העבר בירושלים.',
       ar: 'التركيز على العمارة والخط العربي والسياق التاريخي باحترام.',
       en: 'Focuses on architecture, calligraphy, and respectful Jerusalem context.',
     },
@@ -559,7 +559,7 @@ export const HISTORICAL_FIGURES_18: HistoricalFigure18[] = [
       en: 'A renowned philosopher, physician, and scholar who taught there is no contradiction between Torah and science and rejected superstition.',
     },
     symbols: {
-      he: 'ספרי ההלכה והפילוסופיה ("משנה תורה", "מורה נבוכים") ונושאי קדושת הר הבית.',
+      he: 'ספרי ההלכה וההגות ("משנה תורה", "מורה נבוכים") ונושאי קדושת הר הבית.',
       ar: 'كتبه الشهيرة («مشناه توراه»، «دلالة الحائرين»).',
       en: 'His classic works (“Mishneh Torah”, “Guide for the Perplexed”) and teachings on sacred law.',
     },
@@ -608,12 +608,12 @@ export const HISTORICAL_FIGURES_18: HistoricalFigure18[] = [
       en: 'Scholar Uniting Logic, Science & Faith',
     },
     centralIdeas: {
-      he: 'מלומד והוגה נוצרי חשוב באירופה. כאשר כתבי הפילוסופיה הערביים של אבן רושד תורגמו ללטינית, הוא עמד בראש המלומדים שחיברו בין השכל והלוגיקה לבין האמונה הנוצרית.',
+      he: 'מלומד והוגה נוצרי חשוב באירופה. כאשר כתבי ההגות הערביים של אבן רושד תורגמו ללטינית, הוא עמד בראש המלומדים שחיברו בין השכל וההיגיון לבין האמונה הנוצרית.',
       ar: 'مفكر مسيحي أوروبي بارز، استفاد من ترجمات ابن رشد ليربط بين المنطق والعلم والإيمان المسيحي.',
       en: 'A leading European scholar who drew on Latin translations of Ibn Rushd’s Arabic works to unite logic, nature study, and Christian faith.',
     },
     symbols: {
-      he: 'ספרים וכתבי יד פילוסופיים, והצלב הנוצרי.',
+      he: 'ספרים וכתבי יד של הגות, והצלב הנוצרי.',
       ar: 'الكتب والمخطوطات الفلسفية والصليب المسيحي.',
       en: 'Philosophical manuscripts, books, and the Christian cross.',
     },
@@ -657,17 +657,17 @@ export const HISTORICAL_FIGURES_18: HistoricalFigure18[] = [
       en: 'Thomas Aquinas',
     },
     role: {
-      he: 'פילוסוף ומורה באוניברסיטאות',
+      he: 'הוגה ומורה בבתי המדרש הגבוהים',
       ar: 'فيلسوف ومعلم جامعات العصور الوسطى',
       en: 'Medieval Philosopher & Educator',
     },
     centralIdeas: {
-      he: 'תלמידו של אלברטוס מגנוס ומגדולי הפילוסופים של הנצרות. הוא פיתח את שיטת הלימוד והמחשבה באוניברסיטאות של ימי הביניים, וחיבר בין תורת אריסטו לתורת האמונה הנוצרית.',
+      he: 'תלמידו של אלברטוס מגנוס ומגדולי ההוגים של הנצרות. הוא פיתח את שיטת הלימוד והמחשבה בבתי הלימוד הגבוהים של ימי הביניים, וחיבר בין תורת אריסטו לתורת האמונה הנוצרית.',
       ar: 'تلميذ ألبرتوس ماغنوس ومن أعظم فلاسفة المسيحية؛ طوّر أساليب الدراسة الجامعية وجمع بين فكر أرسطو والإيمان.',
       en: 'Student of Albertus Magnus who shaped medieval university debate by bridging Aristotle’s philosophy with Christian theology.',
     },
     symbols: {
-      he: 'ספרי תורת האמונה והפילוסופיה, צלב ונרות כנסייה.',
+      he: 'ספרי תורת האמונה וההגות, צלב ונרות כנסייה.',
       ar: 'كتب الفلسفة والإيمان، الصليب، وشموع الكنيسة.',
       en: 'Books of philosophy and theology, cross, and church candles.',
     },
@@ -716,7 +716,7 @@ export const HISTORICAL_FIGURES_18: HistoricalFigure18[] = [
       en: 'Scholar Uniting Law, Heart & Inner Reflection',
     },
     centralIdeas: {
-      he: 'חכם דת מפורסם שגר תקופה מסוימת בירושלים. הוא חיבר בין חוקי ההלכה לבין הרגש והמיסטיקה, וקבע שמטרת ההלכה היא לשמור על חיי האדם, שכלו, משפחתו ורכושו.',
+      he: 'חכם דת מפורסם שגר תקופה מסוימת בירושלים. הוא חיבר בין חוקי ההלכה לבין הרגש והפנימיות הרוחנית, וקבע שמטרת ההלכה היא לשמור על חיי האדם, שכלו, משפחתו ורכושו.',
       ar: 'عالم دين شهير عاش فترة في القدس. جمع بين الفقه والروحانية، ورأى أن مقاصد الشريعة تحفظ النفس والعقل والأسرة والمال.',
       en: 'Celebrated scholar who lived for a time in Jerusalem, uniting religious law with inner feeling and teaching that law exists to protect life, mind, family, and property.',
     },
@@ -765,17 +765,17 @@ export const HISTORICAL_FIGURES_18: HistoricalFigure18[] = [
       en: 'Ibn Rushd (Averroes)',
     },
     role: {
-      he: 'פילוסוף ומגן המדע והלוגיקה',
+      he: 'הוגה ומגן המדע וההיגיון',
       ar: 'فيلسوف ومدافع عن العلم والمنطق',
       en: 'Philosopher & Champion of Science & Logic',
     },
     centralIdeas: {
-      he: 'הפרשן הגדול ביותר של כתבי אריסטו בעולם הערבי. הוא הגן על חשיבות המדע והלוגיקה מול הביקורת של אל־ע׳זאלי, וספריו השפיעו עמוקות גם על חכמים יהודים ונוצרים.',
+      he: 'הפרשן הגדול ביותר של כתבי אריסטו בעולם הערבי. הוא הגן על חשיבות המדע וההיגיון מול הביקורת של אל־ע׳זאלי, וספריו השפיעו עמוקות גם על חכמים יהודים ונוצרים.',
       ar: 'أكبر شارح لأعمال أرسطو في العالم العربي؛ دافع عن قيمة العلم والمنطق وأثّر في علماء اليهودية والمسيحية.',
       en: 'The great Arabic commentator on Aristotle who championed science and logic and deeply influenced Jewish and Christian scholars across Europe.',
     },
     symbols: {
-      he: 'כתבי יד מדעיים ופילוסופיים ("הפרשן הגדול") וסמלי האסלאם (סהר וכוכב).',
+      he: 'כתבי יד מדעיים ושל הגות ("הפרשן הגדול") וסמלי האסלאם (סהר וכוכב).',
       ar: 'المخطوطات العلمية والفلسفية («الشارح الأكبر») والهلال والنجمة.',
       en: 'Scientific and philosophical manuscripts (“The Great Commentator”) and crescent emblem.',
     },
@@ -828,7 +828,7 @@ export const HISTORICAL_FIGURES_18: HistoricalFigure18[] = [
       en: 'Founder of Hasidism',
     },
     centralIdeas: {
-      he: 'מייסד תנועת החסידות במזרח אירופה. הוא לימד שכל אדם יכול להתקרב לאלוהים דרך שמחה, תפילה מהלב ואהבת הזולת — ולא רק דרך לימוד אקדמי קשה.',
+      he: 'מייסד תנועת החסידות במזרח אירופה. הוא לימד שכל אדם יכול להתקרב לאלוהים דרך שמחה, תפילה מהלב ואהבת הזולת — ולא רק דרך לימוד למדני קשה.',
       ar: 'مؤسس الحركة الحسيدية في شرق أوروبا. علّم أن كل إنسان يستطيع التقرب إلى الله بالفرح والصلاة الصادقة ومحبة الآخرين.',
       en: 'Founder of the Hasidic movement in Eastern Europe, teaching that everyone can draw close to God through joy, heartfelt prayer, and love of others.',
     },
@@ -838,7 +838,7 @@ export const HISTORICAL_FIGURES_18: HistoricalFigure18[] = [
       en: 'Torah scroll, wordless melody (niggun), and heartfelt prayer.',
     },
     periodAttire: {
-      he: 'המקורות מציינים כי החסידות הפכה מוכרת גם בקוד לבוש קהילתי, אך מדגישים שהיא בראש ובראשונה תנועת התחדשות פנימית; לבושו האישי אינו מתואר במקורות.',
+      he: 'המקורות מציינים כי החסידות הפכה מוכרת גם בסגנון לבוש קהילתי, אך מדגישים שהיא בראש ובראשונה תנועת התחדשות פנימית; לבושו האישי אינו מתואר במקורות.',
       ar: 'تذكر المصادر أن الحركة ركزت أولاً على التجديد الداخلي، ولا تفصّل ملابسه الشخصية.',
       en: 'Sources note Hasidism became known for communal dress codes yet emphasize it began as inner spiritual renewal; his personal attire is unrecorded.',
     },
@@ -877,12 +877,12 @@ export const HISTORICAL_FIGURES_18: HistoricalFigure18[] = [
       en: 'Rabbi Abraham Isaac Kook (RaAYaH)',
     },
     role: {
-      he: 'הוגה של הרמוניה, מדע ואמנות',
+      he: 'הוגה של השתלבות, מדע ואמנות',
       ar: 'مفكر الانسجام بين التراث والعلم والفن',
       en: 'Thinker of Harmony, Science & Art',
     },
     centralIdeas: {
-      he: 'מהוגי הדעות הגדולים של הציונות הדתית. הוא ראה את העולם כולו כשלם והרמוני (משתלב יחד), חיבר בין תורה למדע ולאמנות, ולימד שקדושת הר הבית מחייבת כיום יראה ואיפוק.',
+      he: 'מהוגי הדעות הגדולים של הציונות הדתית. הוא ראה את העולם כולו כשלם ומשתלב יחד, חיבר בין תורה למדע ולאמנות, ולימד שקדושת הר הבית מחייבת כיום יראה ואיפוק.',
       ar: 'رأى العالم كوحدة متناغمة، وربط بين التوراة والعلم والفن، وعلّم أن قدسية المكان تتطلب الاحترام وضبط النفس.',
       en: 'Viewed the world as a harmonious whole, connected Torah with science and art, and taught that sacred spaces call for awe and restraint.',
     },
@@ -932,7 +932,7 @@ export const HISTORICAL_FIGURES_18: HistoricalFigure18[] = [
       en: 'Global Leader of the Catholic Church',
     },
     centralIdeas: {
-      he: 'ראש הכנסייה הקתולית, היושב בוותיקן על כסאו של פטרוס הקדוש. מוביל תפילות, טקסים ויוזמות של דיאלוג, חסד ושלום בין עמים ודתות.',
+      he: 'ראש הכנסייה הקתולית, היושב בוותיקן על כסאו של פטרוס הקדוש. מוביל תפילות, טקסים ויוזמות של שיח מכבד, חסד ושלום בין עמים ודתות.',
       ar: 'رئيس الكنيسة الكاثوليكية في الفاتيكان، يقود الصلوات ومبادرات الحوار والرحمة والسلام بين الشعوب والأديان.',
       en: 'Head of the Catholic Church in the Vatican, leading prayers, ceremonies, and initiatives for interfaith dialogue, charity, and peace.',
     },
@@ -981,12 +981,12 @@ export const HISTORICAL_FIGURES_18: HistoricalFigure18[] = [
       en: 'Eastern & Armenian Clergy in Jerusalem',
     },
     role: {
-      he: 'שומרי מסורות עתיקות והסדרי הסטטוס־קוו',
+      he: 'שומרי מסורות עתיקות והסדרי השיתוף הקבועים',
       ar: 'حفظة التقاليد العريقة وترتيبات الوضع القائم',
       en: 'Keepers of Ancient Traditions & Status Quo',
     },
     centralIdeas: {
-      he: 'שומרים על מסורות עתיקות בכנסיית הקבר (כמו טקס "שבת האור") ופועלים לפי הסדרי ה"סטטוס קוו" — הסכם שמחלק בכבוד את הזמנים והמקומות בין העדות הנוצריות.',
+      he: 'שומרים על מסורות עתיקות בכנסיית הקבר (כמו טקס "שבת האור") ופועלים לפי הסדרי שמירת הסדר הקיים — הסכם שמחלק בכבוד את הזמנים והמקומות בין העדות הנוצריות.',
       ar: 'يحفظون التقاليد العريقة في كنيسة القيامة (مثل سبت النور) ويعملون وفق ترتيبات «الوضع القائم» التي تنظّم الأوقات والأماكن باحترام بين الطوائف.',
       en: 'Preserve ancient liturgies in the Church of the Holy Sepulchre (such as Holy Fire) and uphold the Status Quo—a shared agreement dividing times and spaces respectfully.',
     },
@@ -1040,7 +1040,7 @@ export const HISTORICAL_FIGURES_18: HistoricalFigure18[] = [
       en: 'Founder of the Ahmadiyya Muslim Community',
     },
     centralIdeas: {
-      he: 'מייסד העדה האסלאמית האחמדית (שהמרכז שלה במזרח התיכון נמצא בשכונת כבביר בחיפה). הוא הציג את האסלאם כדת אוניברסלית ושוחרת שלום, תחת הסיסמה: "אהבה לכל, שנאה לאיש".',
+      he: 'מייסד העדה האסלאמית האחמדית (שהמרכז שלה במזרח התיכון נמצא בשכונת כבביר בחיפה). הוא הציג את האסלאם כדת הפונה לכלל האנושות ושוחרת שלום, תחת הסיסמה: "אהבה לכל, שנאה לאיש".',
       ar: 'مؤسس الجماعة الإسلامية الأحمدية التي يقع مركزها بالشرق الأوسط في الكبابير بحيفا، ورفع شعار: «المحبة للجميع ولا كراهية لأحد».',
       en: 'Founder of the Ahmadiyya Muslim Community (centered in Kababir, Haifa), presenting Islam as a universal faith of peace under the motto “Love for all, hatred for none.”',
     },
@@ -1094,7 +1094,7 @@ export const HISTORICAL_FIGURES_18: HistoricalFigure18[] = [
       en: 'Advocates of the Balanced Middle Path',
     },
     centralIdeas: {
-      he: 'הוגים מודרניים המקדמים "דרך אמצע" מתונה. הם מלמדים כיצד לשמור על הלכות האסלאם מתוך כבוד לזכויות אדם, התייעצות הדדית וחיים משותפים גם במדינות שבהן המוסלמים הם מיעוט.',
+      he: 'הוגים בני זמננו המקדמים "דרך אמצע" מתונה. הם מלמדים כיצד לשמור על הלכות האסלאם מתוך כבוד לזכויות אדם, התייעצות הדדית וחיים משותפים גם במדינות שבהן המוסלמים הם מיעוט.',
       ar: 'مفكرون معاصرون يدعون إلى «الوسطية» والتوازن، وكيفية الجمع بين الالتزام الديني واحترام حقوق الإنسان والتشاور والعيش المشترك.',
       en: 'Modern thinkers promoting a balanced “middle path” (Wasatiyya) uniting religious observance with human rights, mutual consultation, and shared life—even where Muslims are a minority.',
     },

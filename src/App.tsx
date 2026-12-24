@@ -200,14 +200,36 @@ function InnerApp() {
   const [toast, setToast] = useState<string | null>(null);
   const [comicTipIndex, setComicTipIndex] = useState<number | null>(null);
   const [readingOfferDismissed, setReadingOfferDismissed] = useState(false);
+  const [readingFocusEnabled, setReadingFocusEnabledState] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('or_amim_reading_focus_v1');
+      if (saved === 'false') return false;
+      if (saved === 'true') return true;
+    } catch {
+      // ignore storage errors
+    }
+    return true;
+  });
   const comicCycleRef = useRef(0);
 
-  // Re-offer reading support whenever switching back into Hebrew 7–11
+  const setReadingFocusEnabled = useCallback((enabled: boolean) => {
+    setReadingFocusEnabledState(enabled);
+    try {
+      localStorage.setItem('or_amim_reading_focus_v1', enabled ? 'true' : 'false');
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  // Re-offer reading support and turn on calm reading focus when entering under-9 / junior mode
   useEffect(() => {
     if (language === 'he' && ageTier === 'junior') {
       setReadingOfferDismissed(false);
     }
-  }, [language, ageTier]);
+    if (complexityBand === 'under_9') {
+      setReadingFocusEnabled(true);
+    }
+  }, [language, ageTier, complexityBand, setReadingFocusEnabled]);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -911,6 +933,61 @@ function InnerApp() {
       : null;
 
   const nextGuidedTarget = getNextThreeFaithsTarget(session.completedStations, language);
+  const nextGuidedStationObj =
+    nextGuidedTarget.kind === 'station' && nextGuidedTarget.threeFaithsId
+      ? stations.find((s) => s.id === nextGuidedTarget.threeFaithsId) ?? null
+      : null;
+  const nextUnfinishedVirtue =
+    VIRTUE_STATIONS.find((v) => !session.completedVirtues.includes(v.id)) ?? null;
+
+  const nextMissionCue = (() => {
+    if (nextGuidedStationObj) {
+      return {
+        label: nextGuidedStationObj.title[language],
+        isGate: false,
+      };
+    }
+    if (canOpenIntegrationGate) {
+      return {
+        label: UI_TRANSLATIONS.openGateShort[language],
+        isGate: true,
+      };
+    }
+    if (nextUnfinishedVirtue) {
+      return {
+        label: nextUnfinishedVirtue.title[language],
+        isGate: false,
+      };
+    }
+    return null;
+  })();
+
+  const handleGoToNextMission = useCallback(() => {
+    prophetVoice.stop();
+    if (nextGuidedStationObj) {
+      handleTeleportStation(nextGuidedStationObj.id);
+      return;
+    }
+    if (canOpenIntegrationGate) {
+      setActiveModal(null);
+      tryOpenGate();
+      return;
+    }
+    if (nextUnfinishedVirtue) {
+      engineRef.current?.teleportToVirtue(nextUnfinishedVirtue.id);
+      setActiveVirtueId(nextUnfinishedVirtue.id);
+      setActiveModal('virtue');
+      return;
+    }
+    setActiveModal('guide_companion');
+  }, [
+    canOpenIntegrationGate,
+    handleTeleportStation,
+    nextGuidedStationObj,
+    nextUnfinishedVirtue,
+    tryOpenGate,
+  ]);
+
   const isHeJunior = language === 'he' && ageTier === 'junior';
   const guidedStripText = isHeJunior
     ? applyNiqqudMode(nextGuidedTarget.prophetLine, session.niqqudEnabled)
@@ -925,8 +1002,10 @@ function InnerApp() {
       cefrLevel={cefrLevel}
       niqqudEnabled={session.niqqudEnabled}
       speechSpeed={session.speechSpeed}
+      readingFocusEnabled={readingFocusEnabled}
       setNiqqudEnabled={setNiqqudEnabled}
       setSpeechSpeed={setSpeechSpeed}
+      setReadingFocusEnabled={setReadingFocusEnabled}
       setCefrLevel={setCefrLevel}
     >
     <div className="relative w-full h-full overflow-hidden bg-[#0d1421]" dir={direction}>
@@ -1002,11 +1081,13 @@ function InnerApp() {
         </div>
       )}
 
-      {/* Post-Flyover Title Reveal: 3 Faith Emblems + אור עמים (HE/AR/EN) + Language Selector */}
+      {/* Post-Flyover Title Reveal: 3 Faith Emblems + אור עמים (HE/AR/EN) + Language & Age Selector */}
       {!started && introPhase === 'title' && (
         <OrAmimTitleOverlay
           language={language}
+          complexityBand={complexityBand}
           onLanguageChange={setLanguage}
+          onComplexityBandChange={setComplexityBand}
           onEnter={handleStart}
           onOpenOptions={() => setIntroPhase('welcome')}
           onOpenProjectInfo={handleOpenProjectInfo}
@@ -1130,36 +1211,54 @@ function InnerApp() {
                   </p>
                 </button>
                 <div className="flex items-center gap-1.5 shrink-0">
+                  {nextMissionCue && (
+                    <button
+                      type="button"
+                      onClick={handleGoToNextMission}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer shrink-0"
+                    >
+                      <Compass className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>
+                        {language === 'ar'
+                          ? 'المهمة التالية'
+                          : language === 'en'
+                            ? 'Next Mission'
+                            : 'למשימה הבאה'}
+                      </span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
                       setComicTipIndex(null);
                       setActiveModal('guide_companion');
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-100 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-500/18 hover:bg-amber-500/32 border border-amber-400/40 text-amber-100 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer"
                   >
-                    <Compass className="w-3.5 h-3.5" aria-hidden="true" />
+                    <Footprints className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span className="hidden sm:inline">
                       {language === 'ar'
-                        ? 'الجولة الموجّهة'
+                        ? 'مسار الجولة'
                         : language === 'en'
-                          ? 'Guided Tour'
-                          : 'סיור מודרך'}
+                          ? 'Tour Steps'
+                          : 'מסלול הסיור'}
                     </span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => engineRef.current?.followProphet()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer shrink-0"
-                  >
-                    <Footprints className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span className="hidden sm:inline">
-                      {UI_TRANSLATIONS.followGuide[language]}
-                    </span>
-                    <span className="sm:hidden">
-                      {UI_TRANSLATIONS.followShort[language]}
-                    </span>
-                  </button>
+                  {complexityBand !== 'under_9' && (
+                    <button
+                      type="button"
+                      onClick={() => engineRef.current?.followProphet()}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer shrink-0"
+                    >
+                      <Footprints className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span className="hidden sm:inline">
+                        {UI_TRANSLATIONS.followGuide[language]}
+                      </span>
+                      <span className="sm:hidden">
+                        {UI_TRANSLATIONS.followShort[language]}
+                      </span>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -1244,7 +1343,10 @@ function InnerApp() {
           ageTier={ageTier}
           complexityBand={complexityBand}
           isCompleted={session.completedStations.includes(activeStation.id)}
+          completedStationsCount={session.completedStations.length}
+          totalStationsCount={stations.length}
           completedSubStations={session.completedSubStations}
+          nextMission={nextMissionCue}
           onCompleteSubStation={completeSubStation}
           onAgeTierChange={setAgeTier}
           onComplexityBandChange={setComplexityBand}
@@ -1252,6 +1354,8 @@ function InnerApp() {
           onPlayMusicCue={handlePlayMusicCue}
           onRecordDwell={recordStationDwell}
           onRespectEvent={recordRespectEvent}
+          onGoToNextMission={handleGoToNextMission}
+          onOpenGuidedTour={() => setActiveModal('guide_companion')}
           onClose={() => setActiveModal(null)}
           onCompleteStation={handleCompleteThreeFaithsStation}
         />
@@ -1263,8 +1367,13 @@ function InnerApp() {
           virtue={activeVirtue}
           language={language}
           ageTier={ageTier}
+          complexityBand={complexityBand}
           isCompleted={session.completedVirtues.includes(activeVirtue.id)}
+          nextMission={nextMissionCue}
           onAgeTierChange={setAgeTier}
+          onComplexityBandChange={setComplexityBand}
+          onGoToNextMission={handleGoToNextMission}
+          onOpenGuidedTour={() => setActiveModal('guide_companion')}
           onComplete={handleCompleteVirtue}
           onClose={() => setActiveModal(null)}
         />
@@ -1350,6 +1459,8 @@ function InnerApp() {
         <UnifiedExplorerModal
           language={language}
           ageTier={ageTier}
+          complexityBand={complexityBand}
+          onComplexityBandChange={setComplexityBand}
           activeTab={explorerTab}
           onTabChange={setExplorerTab}
           communityFilter={explorerCommunityFilter}

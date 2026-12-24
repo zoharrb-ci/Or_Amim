@@ -1,4 +1,5 @@
 import { CheckCircle2, Circle, Compass, Lock, Users } from 'lucide-react';
+import { stationToPlace } from '../data/contentMatrix';
 import {
   pickAgeText,
   type CommunityFilterValue,
@@ -55,7 +56,7 @@ const COPY = {
     sanctuary: { he: 'מוקד ראשי', ar: 'محطة رئيسية', en: 'Sanctuary' },
     sub_station: { he: 'תת־תחנה', ar: 'محطة فرعية', en: 'Sub-station' },
     symbol: { he: 'משימת סמל', ar: 'مهمة رمز', en: 'Symbol Mission' },
-    virtue: { he: 'סגולה אוניברסלית', ar: 'فضيلة إنسانية', en: 'Virtue Station' },
+    virtue: { he: 'סגולה משותפת לכולם', ar: 'فضيلة إنسانية', en: 'Virtue Station' },
   },
   empty: {
     he: 'לא נמצאו משימות התואמות לסינון שנבחר.',
@@ -113,7 +114,8 @@ export function ExplorerMapMissionsView({
       (stationIdx === 1 && activeCommunityFilter === 'islam') ||
       (stationIdx === 2 && activeCommunityFilter === 'christianity') ||
       (stationIdx === 3 && activeCommunityFilter === 'druze');
-    const placeMatch = activePlaceFilter === 'all' || activePlaceFilter === s.id;
+    const placeMatch =
+      activePlaceFilter === 'all' || activePlaceFilter === stationToPlace(s.id);
     const highlighted = commMatch && placeMatch;
 
     return (
