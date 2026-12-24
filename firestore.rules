@@ -248,6 +248,8 @@ service cloud.firestore {
         data.approvedBy is string &&
         data.approvedBy.size() >= 1 &&
         data.approvedBy.size() <= 160 &&
+        (!('affiliation' in data) || (data.affiliation is string && data.affiliation.size() <= 120)) &&
+        (!('note' in data) || (data.note is string && data.note.size() <= 300)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -453,6 +455,8 @@ service cloud.firestore {
         incoming().allowedLanguages == get(invitePath).data.allowedLanguages &&
         incoming().allowedContentTypes == get(invitePath).data.allowedContentTypes &&
         incoming().approvedBy == get(invitePath).data.invitedBy &&
+        !('affiliation' in incoming()) &&
+        (!('note' in incoming()) || incoming().note == get(invitePath).data.note) &&
         getAfter(invitePath).data.status == 'claimed' &&
         getAfter(invitePath).data.claimedByUid == request.auth.uid;
     }
@@ -578,6 +582,7 @@ service cloud.firestore {
         incoming().keys().hasOnly([
           'uid', 'email', 'displayName', 'role', 'status',
           'allowedLanguages', 'allowedContentTypes', 'approvedBy',
+          'affiliation', 'note',
           'createdAt', 'updatedAt'
         ]) &&
         incoming().createdAt == request.time &&
@@ -594,7 +599,7 @@ service cloud.firestore {
         isSuperAdmin() &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'displayName', 'role', 'status', 'allowedLanguages',
-          'allowedContentTypes', 'approvedBy', 'updatedAt'
+          'allowedContentTypes', 'approvedBy', 'affiliation', 'note', 'updatedAt'
         ]);
 
       allow delete: if isVerifiedGoogle() && isValidId(userId) && isSuperAdmin();
@@ -638,6 +643,8 @@ service cloud.firestore {
         (
           (
             isSuperAdmin() &&
+            existing().status != 'claimed' &&
+            incoming().status in ['invited', 'revoked'] &&
             incoming().role in ['editor', 'reviewer'] &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'displayName', 'role', 'allowedLanguages', 'allowedContentTypes',

@@ -237,6 +237,16 @@
           "maxLength": 160,
           "description": "Email or UID of the super_admin who approved or invited this editor."
         },
+        "affiliation": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional role title, school, or organizational affiliation of the editor."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional internal editorial note managed by super_admin."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",

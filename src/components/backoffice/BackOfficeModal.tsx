@@ -20,6 +20,8 @@ import {
   approveEditorRequest,
   claimEditorInvite,
   createOrUpdateEditorInvite,
+  deleteEditorInvite,
+  deleteEditorProfile,
   deleteOwnDraft,
   fetchAdminEditorDirectory,
   fetchContentDrafts,
@@ -31,6 +33,7 @@ import {
   saveBackofficeLanguage,
   saveContentDraft,
   submitEditorRequest,
+  updateEditorInvite,
   updateEditorPermissions,
 } from '../../backoffice/backofficeService';
 import {
@@ -822,6 +825,7 @@ export function BackOfficeModal({
               {section === 'editors' && isSuperAdmin && (
                 <BackOfficeEditorsPanel
                   language={language}
+                  currentUserUid={access.uid}
                   availableLanguages={bundle.languages}
                   editors={editors}
                   invites={invites}
@@ -835,6 +839,33 @@ export function BackOfficeModal({
                     setBannerError(null);
                     try {
                       await createOrUpdateEditorInvite(access.email, input);
+                      await loadAccessAndWorkspace(firebaseUser, true);
+                      flashOk(SHELL_COPY.savedOk[language]);
+                    } catch (err) {
+                      setBannerError(formatSafeBannerError(err, language));
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  onUpdateInvite={async (inviteId, patch) => {
+                    if (!access.email) return;
+                    setBusy(true);
+                    setBannerError(null);
+                    try {
+                      await updateEditorInvite(access.email, inviteId, patch);
+                      await loadAccessAndWorkspace(firebaseUser, true);
+                      flashOk(SHELL_COPY.savedOk[language]);
+                    } catch (err) {
+                      setBannerError(formatSafeBannerError(err, language));
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  onDeleteInvite={async (inviteId) => {
+                    setBusy(true);
+                    setBannerError(null);
+                    try {
+                      await deleteEditorInvite(inviteId);
                       await loadAccessAndWorkspace(firebaseUser, true);
                       flashOk(SHELL_COPY.savedOk[language]);
                     } catch (err) {
@@ -889,6 +920,19 @@ export function BackOfficeModal({
                     setBannerError(null);
                     try {
                       await updateEditorPermissions(access.email, uid, patch);
+                      await loadAccessAndWorkspace(firebaseUser, true);
+                      flashOk(SHELL_COPY.savedOk[language]);
+                    } catch (err) {
+                      setBannerError(formatSafeBannerError(err, language));
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  onDeleteEditor={async (uid) => {
+                    setBusy(true);
+                    setBannerError(null);
+                    try {
+                      await deleteEditorProfile(uid);
                       await loadAccessAndWorkspace(firebaseUser, true);
                       flashOk(SHELL_COPY.savedOk[language]);
                     } catch (err) {

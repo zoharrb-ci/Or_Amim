@@ -28,6 +28,7 @@ export const BACKOFFICE_LIMITS = {
   EMAIL_PATTERN: /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/,
   HEX_PATTERN: /^#[0-9a-fA-F]{3,8}$/,
   DISPLAY_NAME_MAX: 80,
+  AFFILIATION_MAX: 120,
   NOTE_MAX: 300,
   BIO_NOTE_MAX: 500,
   CHANGE_SUMMARY_MAX: 300,
@@ -171,6 +172,8 @@ export interface EditorProfile {
   allowedLanguages: string[];
   allowedContentTypes: BackofficeContentType[];
   approvedBy: string;
+  affiliation: string;
+  note: string;
   createdAtMs: number;
   updatedAtMs: number;
 }

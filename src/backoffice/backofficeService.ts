@@ -118,6 +118,8 @@ function parseEditorProfile(uid: string, data: Record<string, unknown>): EditorP
       ? (data.allowedContentTypes.map(String) as BackofficeContentType[])
       : ['concept'],
     approvedBy: String(data.approvedBy ?? ''),
+    affiliation: String(data.affiliation ?? '').slice(0, BACKOFFICE_LIMITS.AFFILIATION_MAX),
+    note: String(data.note ?? '').slice(0, BACKOFFICE_LIMITS.NOTE_MAX),
     createdAtMs: toMillis(data.createdAt),
     updatedAtMs: toMillis(data.updatedAt),
   };
@@ -471,6 +473,7 @@ export async function claimEditorInvite(user: User, invite: EditorInvite): Promi
     allowedLanguages: sanitizeLangList(invite.allowedLanguages),
     allowedContentTypes: sanitizeContentTypeList(invite.allowedContentTypes),
     approvedBy: invite.invitedBy,
+    note: invite.note.slice(0, BACKOFFICE_LIMITS.NOTE_MAX),
     createdAt: now,
     updatedAt: now,
   });
@@ -576,6 +579,7 @@ export async function createOrUpdateEditorInvite(
   const inviteId = normalizeEmailKey(email);
   const invRef = doc(db, 'editorInvites', inviteId);
   const safeName = clampDisplayName(input.displayName, email.split('@')[0]);
+  const safeRole: 'editor' | 'reviewer' = input.role === 'reviewer' ? 'reviewer' : 'editor';
   const safeLangs = sanitizeLangList(input.allowedLanguages);
   const safeTypes = sanitizeContentTypeList(input.allowedContentTypes);
   const safeNote = input.note.trim().slice(0, BACKOFFICE_LIMITS.NOTE_MAX);
@@ -586,7 +590,7 @@ export async function createOrUpdateEditorInvite(
       await setDoc(invRef, {
         email,
         displayName: safeName,
-        role: input.role,
+        role: safeRole,
         allowedLanguages: safeLangs,
         allowedContentTypes: safeTypes,
         status: 'invited',
@@ -597,9 +601,12 @@ export async function createOrUpdateEditorInvite(
         updatedAt: serverTimestamp(),
       });
     } else {
+      if (snap.data().status === 'claimed') {
+        throw new Error('This Gmail user already claimed their invite. Edit them in the Active Editors list.');
+      }
       await updateDoc(invRef, {
         displayName: safeName,
-        role: input.role,
+        role: safeRole,
         allowedLanguages: safeLangs,
         allowedContentTypes: safeTypes,
         status: 'invited',
@@ -608,7 +615,91 @@ export async function createOrUpdateEditorInvite(
       });
     }
   } catch (err) {
+    if (
+      err instanceof Error &&
+      err.message.startsWith('This Gmail user already claimed')
+    ) {
+      throw err;
+    }
     handleFirestoreError(err, OperationType.WRITE, `editorInvites/${inviteId}`);
+  }
+}
+
+export async function updateEditorInvite(
+  adminEmail: string,
+  inviteId: string,
+  patch: {
+    email: string;
+    displayName: string;
+    role: 'editor' | 'reviewer';
+    status: 'invited' | 'revoked';
+    allowedLanguages: string[];
+    allowedContentTypes: BackofficeContentType[];
+    note: string;
+  },
+): Promise<void> {
+  const safeOldId = sanitizeBackofficeId(inviteId);
+  const email = normalizeEmail(patch.email);
+  if (!isValidBackofficeEmail(email)) {
+    throw new Error('Invalid Gmail address.');
+  }
+  const nextInviteId = normalizeEmailKey(email);
+  const safeName = clampDisplayName(patch.displayName, email.split('@')[0]);
+  const safeRole: 'editor' | 'reviewer' = patch.role === 'reviewer' ? 'reviewer' : 'editor';
+  const safeStatus: 'invited' | 'revoked' = patch.status === 'revoked' ? 'revoked' : 'invited';
+  const safeLangs = sanitizeLangList(patch.allowedLanguages);
+  const safeTypes = sanitizeContentTypeList(patch.allowedContentTypes);
+  const safeNote = patch.note.trim().slice(0, BACKOFFICE_LIMITS.NOTE_MAX);
+
+  try {
+    if (nextInviteId === safeOldId) {
+      await updateDoc(doc(db, 'editorInvites', safeOldId), {
+        displayName: safeName,
+        role: safeRole,
+        status: safeStatus,
+        allowedLanguages: safeLangs,
+        allowedContentTypes: safeTypes,
+        note: safeNote,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      const nextRef = doc(db, 'editorInvites', nextInviteId);
+      const existingNext = await getDoc(nextRef);
+      if (existingNext.exists()) {
+        throw new Error('An invitation already exists for this Gmail address.');
+      }
+      const batch = writeBatch(db);
+      const now = serverTimestamp();
+      batch.set(nextRef, {
+        email,
+        displayName: safeName,
+        role: safeRole,
+        allowedLanguages: safeLangs,
+        allowedContentTypes: safeTypes,
+        status: 'invited',
+        invitedBy: normalizeEmail(adminEmail),
+        claimedByUid: '',
+        note: safeNote,
+        createdAt: now,
+        updatedAt: now,
+      });
+      batch.delete(doc(db, 'editorInvites', safeOldId));
+      await batch.commit();
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message === 'An invitation already exists for this Gmail address.') {
+      throw err;
+    }
+    handleFirestoreError(err, OperationType.WRITE, `editorInvites/${nextInviteId}`);
+  }
+}
+
+export async function deleteEditorInvite(inviteId: string): Promise<void> {
+  const safeId = sanitizeBackofficeId(inviteId);
+  try {
+    await deleteDoc(doc(db, 'editorInvites', safeId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `editorInvites/${safeId}`);
   }
 }
 
@@ -627,6 +718,9 @@ export async function approveEditorRequest(
   adminEmail: string,
   req: EditorRequest,
   config: {
+    displayName?: string;
+    affiliation?: string;
+    note?: string;
     role: BackofficeRole;
     allowedLanguages: string[];
     allowedContentTypes: BackofficeContentType[];
@@ -635,16 +729,20 @@ export async function approveEditorRequest(
 ): Promise<void> {
   const batch = writeBatch(db);
   const now = serverTimestamp();
+  const safeAffiliation = (config.affiliation ?? '').trim().slice(0, BACKOFFICE_LIMITS.AFFILIATION_MAX);
+  const safeNote = (config.note ?? '').trim().slice(0, BACKOFFICE_LIMITS.NOTE_MAX);
 
   batch.set(doc(db, 'editors', req.requesterId), {
     uid: req.requesterId,
     email: normalizeEmail(req.email),
-    displayName: clampDisplayName(req.displayName),
+    displayName: clampDisplayName(config.displayName || req.displayName),
     role: config.role,
     status: 'active',
     allowedLanguages: sanitizeLangList(config.allowedLanguages),
     allowedContentTypes: sanitizeContentTypeList(config.allowedContentTypes),
     approvedBy: normalizeEmail(adminEmail),
+    affiliation: safeAffiliation,
+    note: safeNote,
     createdAt: now,
     updatedAt: now,
   });
@@ -679,15 +777,20 @@ export async function updateEditorPermissions(
   editorUid: string,
   patch: {
     displayName: string;
+    affiliation?: string;
+    note?: string;
     role: BackofficeRole;
     status: EditorStatus;
     allowedLanguages: string[];
     allowedContentTypes: BackofficeContentType[];
   },
 ): Promise<void> {
+  const safeUid = sanitizeBackofficeId(editorUid);
   try {
-    await updateDoc(doc(db, 'editors', editorUid), {
+    await updateDoc(doc(db, 'editors', safeUid), {
       displayName: clampDisplayName(patch.displayName),
+      affiliation: (patch.affiliation ?? '').trim().slice(0, BACKOFFICE_LIMITS.AFFILIATION_MAX),
+      note: (patch.note ?? '').trim().slice(0, BACKOFFICE_LIMITS.NOTE_MAX),
       role: patch.role,
       status: patch.status,
       allowedLanguages: sanitizeLangList(patch.allowedLanguages),
@@ -696,7 +799,16 @@ export async function updateEditorPermissions(
       updatedAt: serverTimestamp(),
     });
   } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, `editors/${editorUid}`);
+    handleFirestoreError(err, OperationType.UPDATE, `editors/${safeUid}`);
+  }
+}
+
+export async function deleteEditorProfile(editorUid: string): Promise<void> {
+  const safeUid = sanitizeBackofficeId(editorUid);
+  try {
+    await deleteDoc(doc(db, 'editors', safeUid));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `editors/${safeUid}`);
   }
 }
 
