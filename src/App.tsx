@@ -1011,6 +1011,7 @@ function InnerApp() {
           onOpenOptions={() => setIntroPhase('welcome')}
           onOpenProjectInfo={handleOpenProjectInfo}
           onReplayTour={handleReplayIntroTour}
+          onResetGame={handleResetProgress}
         />
       )}
 
@@ -1040,6 +1041,7 @@ function InnerApp() {
               place: 'all',
             });
           }}
+          onResetGame={handleResetProgress}
           onStart={handleStart}
         />
       )}

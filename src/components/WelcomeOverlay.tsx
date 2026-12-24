@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Compass, Info, Landmark, Users } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Compass, Info, Landmark, RotateCcw, Users } from 'lucide-react';
 import { useState } from 'react';
 import { prophetVoice } from '../audio/prophetVoice';
 import type { GuideTab } from '../data/guides';
@@ -35,12 +35,24 @@ interface WelcomeOverlayProps {
   onOpenGuide: (tab?: GuideTab) => void;
   onOpenHall?: () => void;
   onOpenCharacters?: () => void;
+  onResetGame?: () => void;
   onStart: () => void;
 }
 
 const PAGER_COPY = {
   prev: { he: 'הקודמת', ar: 'السابق', en: 'Previous' },
   next: { he: 'הבאה', ar: 'التالي', en: 'Next' },
+};
+
+const RESET_COPY = {
+  button: { he: 'איפוס המשחק', ar: 'إعادة ضبط اللعبة', en: 'Reset Game' },
+  confirm: {
+    he: 'לאפס את כל ההתקדמות ולהתחיל מחדש?',
+    ar: 'إعادة ضبط كل التقدّم والبدء من جديد؟',
+    en: 'Reset all progress and start fresh?',
+  },
+  yes: { he: 'כן, אפס', ar: 'نعم، أعد الضبط', en: 'Yes, Reset' },
+  cancel: { he: 'ביטול', ar: 'إلغاء', en: 'Cancel' },
 };
 
 export function WelcomeOverlay({
@@ -56,9 +68,11 @@ export function WelcomeOverlay({
   onOpenGuide,
   onOpenHall,
   onOpenCharacters,
+  onResetGame,
   onStart,
 }: WelcomeOverlayProps) {
   const [cardIdx, setCardIdx] = useState(0);
+  const [confirmReset, setConfirmReset] = useState(false);
   const { formatHebrew, t } = useReadingSupport();
   const activeBand = complexityBandProp ?? normalizeComplexityBand(ageTier);
   const handleSelectBand = (band: ComplexityBand) => {
@@ -256,31 +270,45 @@ export function WelcomeOverlay({
           </div>
         </article>
 
-        {/* Avatar Gender + Start CTA */}
+        {/* Avatar Gender + Reset + Start CTA */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <div className="flex items-center gap-1 bg-slate-900/75 p-1 rounded-xl border hairline-divider">
-            <button
-              type="button"
-              onClick={() => onGenderChange('female')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
-                gender === 'female'
-                  ? 'bg-amber-500 text-slate-950 font-bold'
-                  : 'text-stone-300 hover:text-white'
-              }`}
-            >
-              {UI_TRANSLATIONS.femaleAvatar[language]}
-            </button>
-            <button
-              type="button"
-              onClick={() => onGenderChange('male')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
-                gender === 'male'
-                  ? 'bg-amber-500 text-slate-950 font-bold'
-                  : 'text-stone-300 hover:text-white'
-              }`}
-            >
-              {UI_TRANSLATIONS.maleAvatar[language]}
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1 bg-slate-900/75 p-1 rounded-xl border hairline-divider">
+              <button
+                type="button"
+                onClick={() => onGenderChange('female')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  gender === 'female'
+                    ? 'bg-amber-500 text-slate-950 font-bold'
+                    : 'text-stone-300 hover:text-white'
+                }`}
+              >
+                {UI_TRANSLATIONS.femaleAvatar[language]}
+              </button>
+              <button
+                type="button"
+                onClick={() => onGenderChange('male')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  gender === 'male'
+                    ? 'bg-amber-500 text-slate-950 font-bold'
+                    : 'text-stone-300 hover:text-white'
+                }`}
+              >
+                {UI_TRANSLATIONS.maleAvatar[language]}
+              </button>
+            </div>
+
+            {onResetGame && (
+              <button
+                type="button"
+                onClick={() => setConfirmReset((prev) => !prev)}
+                aria-expanded={confirmReset}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-500/12 hover:bg-rose-500/24 border border-rose-400/35 text-rose-100 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <RotateCcw className="w-3.5 h-3.5 text-rose-300 shrink-0" aria-hidden="true" />
+                <span>{fmt(RESET_COPY.button[language])}</span>
+              </button>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -337,6 +365,38 @@ export function WelcomeOverlay({
             </button>
           </div>
         </div>
+
+        {onResetGame && confirmReset && (
+          <div
+            role="alert"
+            className="rounded-2xl bg-rose-950/75 border border-rose-400/45 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs"
+          >
+            <span className="text-rose-100 font-semibold">
+              {fmt(RESET_COPY.confirm[language])}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  prophetVoice.stop();
+                  setConfirmReset(false);
+                  setCardIdx(0);
+                  onResetGame();
+                }}
+                className="px-3 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-white font-bold transition-colors cursor-pointer whitespace-nowrap"
+              >
+                {fmt(RESET_COPY.yes[language])}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmReset(false)}
+                className="px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-stone-200 font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              >
+                {fmt(RESET_COPY.cancel[language])}
+              </button>
+            </div>
+          </div>
+        )}
 
         <LicenseBadgeStrip
           language={language}

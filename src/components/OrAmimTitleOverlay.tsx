@@ -1,4 +1,5 @@
 import { Compass, Info, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { useState } from 'react';
 import { LANGUAGE_DIRECTION, LANGUAGE_LABELS } from '../i18n/translations';
 import type { LanguageCode } from '../types';
 import { EnglishCefrSelector } from './EnglishCefrSelector';
@@ -11,6 +12,7 @@ interface OrAmimTitleOverlayProps {
   onOpenOptions: () => void;
   onOpenProjectInfo?: () => void;
   onReplayTour: () => void;
+  onResetGame?: () => void;
 }
 
 const COPY = {
@@ -53,6 +55,26 @@ const COPY = {
     he: 'מסע של היכרות, הקשבה וכבוד בין קהילות ומסורות',
     ar: 'رحلة للتعرّف والإصغاء والاحترام بين المجتمعات والتقاليد',
     en: 'A journey of discovery, listening, and respect across communities',
+  },
+  resetGame: {
+    he: 'איפוס המשחק',
+    ar: 'إعادة ضبط اللعبة',
+    en: 'Reset Game',
+  },
+  resetConfirm: {
+    he: 'לאפס את כל ההתקדמות ולהתחיל מחדש?',
+    ar: 'إعادة ضبط كل التقدّم والبدء من جديد؟',
+    en: 'Reset all progress and start fresh?',
+  },
+  resetYes: {
+    he: 'כן, אפס',
+    ar: 'نعم، أعد الضبط',
+    en: 'Yes, Reset',
+  },
+  resetCancel: {
+    he: 'ביטול',
+    ar: 'إلغاء',
+    en: 'Cancel',
   },
 };
 
@@ -107,7 +129,9 @@ export function OrAmimTitleOverlay({
   onOpenOptions,
   onOpenProjectInfo,
   onReplayTour,
+  onResetGame,
 }: OrAmimTitleOverlayProps) {
+  const [confirmReset, setConfirmReset] = useState(false);
   const dir = LANGUAGE_DIRECTION[language];
 
   return (
@@ -276,7 +300,48 @@ export function OrAmimTitleOverlay({
                 <span>{COPY.aboutProject[language]}</span>
               </button>
             )}
+            {onResetGame && (
+              <button
+                type="button"
+                onClick={() => setConfirmReset((prev) => !prev)}
+                aria-expanded={confirmReset}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-500/12 hover:bg-rose-500/24 border border-rose-400/35 text-rose-100 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <RotateCcw className="w-3.5 h-3.5 text-rose-300 shrink-0" aria-hidden="true" />
+                <span>{COPY.resetGame[language]}</span>
+              </button>
+            )}
           </div>
+
+          {onResetGame && confirmReset && (
+            <div
+              role="alert"
+              className="w-full max-w-md rounded-2xl bg-rose-950/75 border border-rose-400/45 px-4 py-2.5 flex flex-wrap items-center justify-center gap-2.5 text-xs"
+            >
+              <span className="text-rose-100 font-semibold">
+                {COPY.resetConfirm[language]}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmReset(false);
+                    onResetGame();
+                  }}
+                  className="px-3 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-white font-bold transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  {COPY.resetYes[language]}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmReset(false)}
+                  className="px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-stone-200 font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  {COPY.resetCancel[language]}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         <LicenseBadgeStrip
