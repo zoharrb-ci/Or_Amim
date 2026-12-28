@@ -5,7 +5,7 @@ import { exportContentMatrixJson } from '../data/contentMatrix';
 import {
   getPlaceMeta,
   getUniversalIdea,
-  pickAgeText,
+  pickBandText,
   type CommunityFilterValue,
   type ExplorerTab,
   type MatrixOverviewRow,
@@ -13,12 +13,14 @@ import {
   type PlaceId,
   type UniversalIdeaId,
 } from '../data/contentMatrixTypes';
+import { normalizeComplexityBand } from '../game/complexity';
 import { useReadingSupport } from '../hooks/ReadingSupportContext';
-import type { AgeTier, LanguageCode } from '../types';
+import type { AgeTier, ComplexityBand, LanguageCode } from '../types';
 
 interface ExplorerMatrixViewProps {
   language: LanguageCode;
   ageTier: AgeTier;
+  complexityBand?: ComplexityBand;
   rows: MatrixOverviewRow[];
   onOpenRow: (tab: ExplorerTab, communityId: CommunityFilterValue) => void;
   onSelectIdea: (idea: 'all' | UniversalIdeaId) => void;
@@ -57,6 +59,7 @@ const COPY = {
 export function ExplorerMatrixView({
   language,
   ageTier,
+  complexityBand,
   rows,
   onOpenRow,
   onSelectIdea,
@@ -66,6 +69,7 @@ export function ExplorerMatrixView({
   const [exported, setExported] = useState(false);
   const { formatHebrew } = useReadingSupport();
   const fmt = (txt: string) => (language === 'he' ? formatHebrew(txt) : txt);
+  const band = complexityBand ?? normalizeComplexityBand(ageTier);
 
   const visible = rows.filter((r) => typeFilter === 'all' || r.entityType === typeFilter);
 
@@ -165,7 +169,7 @@ export function ExplorerMatrixView({
                       <span className="block text-[11px] text-stone-400 line-clamp-1 mt-0.5">
                         {COPY.types[row.entityType][language]}
                         <span aria-hidden="true"> · </span>
-                        {fmt(pickAgeText(row.summary, language, ageTier))}
+                        {fmt(pickBandText(row.summary, language, band))}
                       </span>
                     </button>
                   </td>

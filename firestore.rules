@@ -45,11 +45,38 @@ service cloud.firestore {
     }
 
     function isValidRole(role) {
-      return role is string && role in ['editor', 'reviewer', 'super_admin'];
+      return role is string && role in ['peer', 'editor', 'reviewer', 'domain_manager', 'super_admin'];
+    }
+
+    function isValidInvitableRole(role) {
+      return role is string && role in ['peer', 'editor', 'reviewer', 'domain_manager'];
+    }
+
+    function isValidLayerId(layer) {
+      return layer is string && layer in [
+        'L1_Multidisciplinary',
+        'L2_BodyOriented',
+        'L3_Emotional',
+        'L4_Meta_System'
+      ];
     }
 
     function isValidHex(hex) {
       return hex is string && hex.size() >= 4 && hex.size() <= 12 && hex.matches('^#[0-9a-fA-F]{3,8}$');
+    }
+
+    function isValidOptionalUrl(url) {
+      return url is string && (
+        url == '' ||
+        (url.size() <= 400 && url.matches('^(https?://[^\\s]+|doi:10\\.[^\\s]+)$'))
+      );
+    }
+
+    function isValidOptionalDate(dateStr) {
+      return dateStr is string && (
+        dateStr == '' ||
+        (dateStr.size() == 10 && dateStr.matches('^\\d{4}-\\d{2}-\\d{2}$'))
+      );
     }
 
     function isValidLangList(langs) {
@@ -66,6 +93,23 @@ service cloud.firestore {
         types.hasOnly(['concept', 'card', 'source', 'mission', 'character', 'timeline']);
     }
 
+    function isValidCommunitiesList(communities) {
+      return communities is list &&
+        communities.size() <= 10 &&
+        (communities.size() == 0 || (communities[0] is string && communities[0].size() >= 1 && communities[0].size() <= 40));
+    }
+
+    function isValidLayersList(layers) {
+      return layers is list &&
+        layers.size() <= 4 &&
+        layers.hasOnly([
+          'L1_Multidisciplinary',
+          'L2_BodyOriented',
+          'L3_Emotional',
+          'L4_Meta_System'
+        ]);
+    }
+
     function isValidIdeasList(ideas) {
       return ideas is list &&
         ideas.size() <= 7 &&
@@ -78,6 +122,25 @@ service cloud.firestore {
           'covenant_trust',
           'light_wisdom'
         ]);
+    }
+
+    function isValidTagList(tags) {
+      return tags is list &&
+        tags.size() <= 12 &&
+        (tags.size() == 0 || (tags[0] is string && tags[0].size() >= 1 && tags[0].size() <= 60));
+    }
+
+    function isValidAliasList(aliases) {
+      return aliases is list &&
+        aliases.size() <= 12 &&
+        (aliases.size() == 0 || (aliases[0] is string && aliases[0].size() >= 1 && aliases[0].size() <= 80));
+    }
+
+    function isValidProcessesList(procs) {
+      return procs is list &&
+        procs.size() >= 1 &&
+        procs.size() <= 3 &&
+        procs.hasOnly(['pedagogical', 'research', 'coaching']);
     }
 
     function authEmailLower() {
@@ -112,11 +175,18 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/editors/$(request.auth.uid)).data;
     }
 
+    function isActiveBackofficeMember() {
+      return isVerifiedGoogle() &&
+        exists(/databases/$(database)/documents/editors/$(request.auth.uid)) &&
+        editorData().status == 'active' &&
+        editorData().role in ['peer', 'editor', 'reviewer', 'domain_manager', 'super_admin'];
+    }
+
     function isActiveEditorAccount() {
       return isVerifiedGoogle() &&
         exists(/databases/$(database)/documents/editors/$(request.auth.uid)) &&
         editorData().status == 'active' &&
-        editorData().role in ['editor', 'reviewer', 'super_admin'];
+        editorData().role in ['editor', 'reviewer', 'domain_manager', 'super_admin'];
     }
 
     function isActiveEditorFor(langCode, contentType) {
@@ -129,9 +199,53 @@ service cloud.firestore {
       return isVerifiedGoogle() &&
         exists(/databases/$(database)/documents/editors/$(request.auth.uid)) &&
         editorData().status == 'active' &&
-        editorData().role in ['reviewer', 'super_admin'] &&
+        editorData().role in ['reviewer', 'domain_manager', 'super_admin'] &&
         langCode in editorData().allowedLanguages &&
         contentType in editorData().allowedContentTypes;
+    }
+
+    // Backward-compatible domain manager scope check:
+    // If allowedCommunities / allowedLayers are absent or empty, the domain manager oversees all.
+    function isWithinOptionalCommunities(data, communityId) {
+      return !('allowedCommunities' in data) ||
+        data.allowedCommunities.size() == 0 ||
+        communityId == '' ||
+        communityId in data.allowedCommunities;
+    }
+
+    function isWithinOptionalLayers(data, layerId) {
+      return !('allowedLayers' in data) ||
+        data.allowedLayers.size() == 0 ||
+        layerId == '' ||
+        layerId in data.allowedLayers;
+    }
+
+    function isDomainManagerAccount() {
+      return isVerifiedGoogle() &&
+        exists(/databases/$(database)/documents/editors/$(request.auth.uid)) &&
+        editorData().status == 'active' &&
+        editorData().role in ['domain_manager', 'super_admin'];
+    }
+
+    function isDomainManagerFor(communityId, layerId) {
+      return isDomainManagerAccount() &&
+        isWithinOptionalCommunities(editorData(), communityId) &&
+        isWithinOptionalLayers(editorData(), layerId);
+    }
+
+    function isPeerReviewerAccount() {
+      return isVerifiedGoogle() &&
+        exists(/databases/$(database)/documents/editors/$(request.auth.uid)) &&
+        editorData().status == 'active' &&
+        editorData().role in ['peer', 'reviewer', 'domain_manager', 'super_admin'];
+    }
+
+    // Hard L2/L3 somatic-emotional safety gate
+    function isSafeForEditorVerified(data) {
+      return data.lifecycleStatus != 'editor_verified' ||
+        !(data.primaryLayer in ['L2_BodyOriented', 'L3_Emotional']) ||
+        data.safetyLevel == 'trauma_informed_verified' ||
+        (data.safetyLevel == 'none_required' && data.adaptationsAndBoundaries.size() >= 8);
     }
 
     // ------------------------------------------------------------------
@@ -245,6 +359,8 @@ service cloud.firestore {
         data.status in ['active', 'suspended'] &&
         isValidLangList(data.allowedLanguages) &&
         isValidContentTypeList(data.allowedContentTypes) &&
+        (!('allowedCommunities' in data) || isValidCommunitiesList(data.allowedCommunities)) &&
+        (!('allowedLayers' in data) || isValidLayersList(data.allowedLayers)) &&
         data.approvedBy is string &&
         data.approvedBy.size() >= 1 &&
         data.approvedBy.size() <= 160 &&
@@ -262,6 +378,8 @@ service cloud.firestore {
         isValidRole(data.role) &&
         isValidLangList(data.allowedLanguages) &&
         isValidContentTypeList(data.allowedContentTypes) &&
+        (!('allowedCommunities' in data) || isValidCommunitiesList(data.allowedCommunities)) &&
+        (!('allowedLayers' in data) || isValidLayersList(data.allowedLayers)) &&
         data.status is string &&
         data.status in ['invited', 'claimed', 'revoked'] &&
         data.invitedBy is string &&
@@ -440,6 +558,175 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    // ------------------------------------------------------------------
+    // Pedagogical Repository v2.0 Validation Blueprints (Non-PII)
+    // ------------------------------------------------------------------
+    function isValidEditorialRecommendation(data, expectedRecId) {
+      return isValidId(data.recId) &&
+        data.recId == expectedRecId &&
+        isValidId(data.targetItemId) &&
+        data.draftId is string &&
+        data.draftId.size() <= 128 &&
+        data.kind is string &&
+        data.kind in ['edit_suggestion', 'peer_review', 'field_note', 'edge_proposal'] &&
+        isValidLayerId(data.primaryLayer) &&
+        data.communityId is string &&
+        data.communityId.size() >= 1 &&
+        data.communityId.size() <= 40 &&
+        isValidContentType(data.contentType) &&
+        isValidLangCode(data.languageCode) &&
+        data.summary is string &&
+        data.summary.size() >= 1 &&
+        data.summary.size() <= 1200 &&
+        data.suggestedChanges is map &&
+        data.suggestedChanges.size() <= 12 &&
+        isValidOptionalUrl(data.evidenceUrl) &&
+        data.evidenceBasis is string &&
+        data.evidenceBasis in ['research_based', 'field_tested', 'ai_hypothesis'] &&
+        (
+          !('proposedEdge' in data) || (
+            data.proposedEdge is map &&
+            data.proposedEdge.keys().hasAll(['fromId', 'toId', 'relationLabelHe']) &&
+            data.proposedEdge.keys().hasOnly(['fromId', 'toId', 'relationLabelHe', 'relationLabelAr', 'relationLabelEn']) &&
+            isValidId(data.proposedEdge.fromId) &&
+            isValidId(data.proposedEdge.toId) &&
+            data.proposedEdge.relationLabelHe is string &&
+            data.proposedEdge.relationLabelHe.size() >= 1 &&
+            data.proposedEdge.relationLabelHe.size() <= 160
+          )
+        ) &&
+        data.status is string &&
+        data.status in ['ai_draft', 'open', 'peer_approved', 'accepted', 'dismissed', 'archived'] &&
+        isValidId(data.authorId) &&
+        data.authorName is string &&
+        data.authorName.size() >= 1 &&
+        data.authorName.size() <= 80 &&
+        isValidRole(data.authorRole) &&
+        data.reviewedByUid is string &&
+        data.reviewedByUid.size() <= 128 &&
+        data.reviewNote is string &&
+        data.reviewNote.size() <= 400 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRepositoryMetadata(data, expectedItemId) {
+      return isValidId(data.itemId) &&
+        data.itemId == expectedItemId &&
+        isValidLayerId(data.primaryLayer) &&
+        data.layers is map &&
+        data.layers.keys().hasAll([
+          'L1_multidisciplinary',
+          'L2_body_oriented',
+          'L3_emotional',
+          'L4_meta_system'
+        ]) &&
+        data.layers.keys().hasOnly([
+          'L1_multidisciplinary',
+          'L2_body_oriented',
+          'L3_emotional',
+          'L4_meta_system'
+        ]) &&
+        isValidTagList(data.layers.L1_multidisciplinary) &&
+        isValidTagList(data.layers.L2_body_oriented) &&
+        isValidTagList(data.layers.L3_emotional) &&
+        isValidTagList(data.layers.L4_meta_system) &&
+        data.lifecycleStatus is string &&
+        data.lifecycleStatus in ['ai_draft', 'pending_review', 'peer_approved', 'editor_verified', 'archived'] &&
+        isValidProcessesList(data.directedProcess) &&
+        data.evidenceBasis is string &&
+        data.evidenceBasis in ['research_based', 'field_tested', 'ai_hypothesis'] &&
+        data.certaintyScore is int &&
+        data.certaintyScore >= 0 &&
+        data.certaintyScore <= 100 &&
+        data.reliabilityScore is int &&
+        data.reliabilityScore >= 1 &&
+        data.reliabilityScore <= 5 &&
+        data.intensityLevel is string &&
+        data.intensityLevel in ['low', 'medium', 'high'] &&
+        data.pathwayStage is string &&
+        data.pathwayStage in ['opening', 'deepening', 'integration'] &&
+        isValidAliasList(data.normalizedAliases) &&
+        data.audience is map &&
+        data.audience.keys().hasOnly(['ages', 'setting', 'groupSize']) &&
+        data.durationMinutes is int &&
+        data.durationMinutes >= 1 &&
+        data.durationMinutes <= 240 &&
+        data.activityPlan is map &&
+        data.activityPlan.keys().hasOnly(['opening', 'exploration', 'reflection']) &&
+        data.safetyLevel is string &&
+        data.safetyLevel in ['none_required', 'trauma_informed_optional', 'trauma_informed_verified'] &&
+        data.adaptationsAndBoundaries is string &&
+        data.adaptationsAndBoundaries.size() <= 600 &&
+        data.source is map &&
+        data.source.keys().hasAll(['type', 'author', 'url', 'linkHealthy']) &&
+        data.source.keys().hasOnly(['type', 'author', 'url', 'linkHealthy']) &&
+        data.source.type is string &&
+        data.source.type in ['editorial', 'academic', 'community', 'primary_text', 'web'] &&
+        data.source.author is string &&
+        data.source.author.size() <= 160 &&
+        isValidOptionalUrl(data.source.url) &&
+        data.source.linkHealthy is bool &&
+        isValidOptionalDate(data.reviewDueAt) &&
+        data.usageCount is int &&
+        data.usageCount >= 0 &&
+        data.usageCount <= 1000000 &&
+        data.usefulnessVotes is int &&
+        data.usefulnessVotes >= 0 &&
+        data.usefulnessVotes <= 1000000 &&
+        isValidId(data.updatedByUid) &&
+        data.updatedByName is string &&
+        data.updatedByName.size() >= 1 &&
+        data.updatedByName.size() <= 80 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        isSafeForEditorVerified(data);
+    }
+
+    function isValidKnowledgeEdge(data, expectedEdgeId) {
+      return isValidId(data.edgeId) &&
+        data.edgeId == expectedEdgeId &&
+        isValidId(data.fromId) &&
+        isValidId(data.toId) &&
+        data.fromId != data.toId &&
+        data.relationLabelHe is string &&
+        data.relationLabelHe.size() >= 1 &&
+        data.relationLabelHe.size() <= 160 &&
+        data.relationLabelAr is string &&
+        data.relationLabelAr.size() <= 160 &&
+        data.relationLabelEn is string &&
+        data.relationLabelEn.size() <= 160 &&
+        isValidLayerId(data.layerFocus) &&
+        isValidOptionalUrl(data.evidenceUrl) &&
+        data.status is string &&
+        data.status in ['proposed', 'verified', 'archived'] &&
+        isValidId(data.createdByUid) &&
+        data.verifiedByUid is string &&
+        data.verifiedByUid.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRepositoryQueryRule(data, expectedRuleId) {
+      return isValidId(data.ruleId) &&
+        data.ruleId == expectedRuleId &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 140 &&
+        data.expression is string &&
+        data.expression.size() >= 1 &&
+        data.expression.size() <= 400 &&
+        data.layerScope is string &&
+        data.layerScope in ['all', 'L1_Multidisciplinary', 'L2_BodyOriented', 'L3_Emotional', 'L4_Meta_System'] &&
+        data.communityScope is string &&
+        data.communityScope.size() >= 1 &&
+        data.communityScope.size() <= 40 &&
+        data.active is bool &&
+        isValidId(data.updatedByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     function isClaimingOwnInvite(userId) {
       let invitePath = /databases/$(database)/documents/editorInvites/$(authEmailKey());
       return isVerifiedGoogle() &&
@@ -447,13 +734,15 @@ service cloud.firestore {
         exists(invitePath) &&
         get(invitePath).data.status == 'invited' &&
         get(invitePath).data.email == authEmailLower() &&
-        get(invitePath).data.role in ['editor', 'reviewer'] &&
+        isValidInvitableRole(get(invitePath).data.role) &&
         incoming().email == authEmailLower() &&
-        incoming().role in ['editor', 'reviewer'] &&
+        isValidInvitableRole(incoming().role) &&
         incoming().role == get(invitePath).data.role &&
         incoming().status == 'active' &&
         incoming().allowedLanguages == get(invitePath).data.allowedLanguages &&
         incoming().allowedContentTypes == get(invitePath).data.allowedContentTypes &&
+        (!('allowedCommunities' in incoming()) || ('allowedCommunities' in get(invitePath).data && incoming().allowedCommunities == get(invitePath).data.allowedCommunities)) &&
+        (!('allowedLayers' in incoming()) || ('allowedLayers' in get(invitePath).data && incoming().allowedLayers == get(invitePath).data.allowedLayers)) &&
         incoming().approvedBy == get(invitePath).data.invitedBy &&
         !('affiliation' in incoming()) &&
         (!('note' in incoming()) || incoming().note == get(invitePath).data.note) &&
@@ -462,7 +751,7 @@ service cloud.firestore {
     }
 
     // ------------------------------------------------------------------
-    // Collection Rules — Existing Collections
+    // Collection Rules — Existing Collections (Preserved Verbatim)
     // ------------------------------------------------------------------
     match /admins/{userId} {
       allow get: if isValidId(userId) && ((isVerifiedGoogle() && isOwner(userId)) || isAdmin());
@@ -567,7 +856,6 @@ service cloud.firestore {
     // Collection Rules — Back Office RBAC, Languages & Editorial Content
     // ------------------------------------------------------------------
     match /editors/{userId} {
-      // Strict PII isolation: only the verified Google editor themselves or a super_admin
       allow get: if isValidId(userId) && ((isVerifiedGoogle() && isOwner(userId)) || isSuperAdmin());
       allow list: if isSuperAdmin();
 
@@ -581,8 +869,8 @@ service cloud.firestore {
         ]) &&
         incoming().keys().hasOnly([
           'uid', 'email', 'displayName', 'role', 'status',
-          'allowedLanguages', 'allowedContentTypes', 'approvedBy',
-          'affiliation', 'note',
+          'allowedLanguages', 'allowedContentTypes', 'allowedCommunities', 'allowedLayers',
+          'approvedBy', 'affiliation', 'note',
           'createdAt', 'updatedAt'
         ]) &&
         incoming().createdAt == request.time &&
@@ -599,14 +887,14 @@ service cloud.firestore {
         isSuperAdmin() &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'displayName', 'role', 'status', 'allowedLanguages',
-          'allowedContentTypes', 'approvedBy', 'affiliation', 'note', 'updatedAt'
+          'allowedContentTypes', 'allowedCommunities', 'allowedLayers',
+          'approvedBy', 'affiliation', 'note', 'updatedAt'
         ]);
 
       allow delete: if isVerifiedGoogle() && isValidId(userId) && isSuperAdmin();
     }
 
     match /editorInvites/{inviteId} {
-      // Strict PII isolation: super_admin or matching verified Google Gmail owner
       allow get: if isValidId(inviteId) && (
         isSuperAdmin() ||
         (isVerifiedGoogle() && inviteId == authEmailKey() && (resource == null || existing().email == authEmailLower()))
@@ -616,7 +904,7 @@ service cloud.firestore {
       allow create: if isVerifiedGoogle() &&
         isValidId(inviteId) &&
         isValidEditorInvite(incoming()) &&
-        incoming().role in ['editor', 'reviewer'] &&
+        isValidInvitableRole(incoming().role) &&
         inviteId == incoming().email.replace('[^a-z0-9]', '_') &&
         incoming().keys().hasAll([
           'email', 'displayName', 'role', 'allowedLanguages',
@@ -625,7 +913,8 @@ service cloud.firestore {
         ]) &&
         incoming().keys().hasOnly([
           'email', 'displayName', 'role', 'allowedLanguages',
-          'allowedContentTypes', 'status', 'invitedBy', 'claimedByUid',
+          'allowedContentTypes', 'allowedCommunities', 'allowedLayers',
+          'status', 'invitedBy', 'claimedByUid',
           'note', 'createdAt', 'updatedAt'
         ]) &&
         incoming().status == 'invited' &&
@@ -645,15 +934,15 @@ service cloud.firestore {
             isSuperAdmin() &&
             existing().status != 'claimed' &&
             incoming().status in ['invited', 'revoked'] &&
-            incoming().role in ['editor', 'reviewer'] &&
+            isValidInvitableRole(incoming().role) &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'displayName', 'role', 'allowedLanguages', 'allowedContentTypes',
-              'status', 'note', 'updatedAt'
+              'allowedCommunities', 'allowedLayers', 'status', 'note', 'updatedAt'
             ])
           ) ||
           (
             existing().status == 'invited' &&
-            existing().role in ['editor', 'reviewer'] &&
+            isValidInvitableRole(existing().role) &&
             inviteId == authEmailKey() &&
             existing().email == authEmailLower() &&
             !exists(/databases/$(database)/documents/editors/$(request.auth.uid)) &&
@@ -668,7 +957,6 @@ service cloud.firestore {
     }
 
     match /editorRequests/{userId} {
-      // Strict PII isolation: verified Google requester or super_admin
       allow get: if isValidId(userId) && ((isVerifiedGoogle() && isOwner(userId)) || isSuperAdmin());
       allow list: if isSuperAdmin();
 
@@ -719,7 +1007,6 @@ service cloud.firestore {
     }
 
     match /backofficeLanguages/{langCode} {
-      // Non-PII public language registry consumed by the learner app
       allow get: if isValidLangCode(langCode);
       allow list: if existing().code is string;
 
@@ -756,7 +1043,6 @@ service cloud.firestore {
     }
 
     match /publishedContent/{itemId} {
-      // Non-PII public educational content merged into the live learner app
       allow get: if isValidId(itemId);
       allow list: if existing().itemId is string;
 
@@ -820,7 +1106,6 @@ service cloud.firestore {
     }
 
     match /contentDrafts/{draftId} {
-      // Suspended editors immediately lose access to read, list, or delete drafts
       allow get: if isValidId(draftId) && isVerifiedGoogle() && (
         isSuperAdmin() ||
         (isActiveEditorAccount() && existing().authorId == request.auth.uid) ||
@@ -871,7 +1156,6 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
         (
-          // Author edits own non-terminal draft within their authorized language + contentType
           (
             existing().status in ['draft', 'pending_review'] &&
             existing().authorId == request.auth.uid &&
@@ -884,7 +1168,6 @@ service cloud.firestore {
               'proposedFields', 'changeSummary', 'status', 'authorName', 'updatedAt'
             ])
           ) ||
-          // Reviewer approves or rejects a pending_review draft within their authorized scope
           (
             existing().status == 'pending_review' &&
             incoming().status in ['approved', 'rejected'] &&
@@ -894,7 +1177,6 @@ service cloud.firestore {
               'status', 'reviewNote', 'reviewedByUid', 'updatedAt'
             ])
           ) ||
-          // Super-admin full review override
           (
             isSuperAdmin() &&
             incoming().diff(existing()).affectedKeys().hasOnly([
@@ -911,10 +1193,6 @@ service cloud.firestore {
       );
     }
 
-    // Privacy-safe anonymous traffic logs (Ministry of Education friendly):
-    // - Zero IP, zero userAgent, zero screen/browser fingerprinting, zero student text.
-    // - visitorId is a random daily-rotating anonymous token (resets each UTC day).
-    // - Public create/update strictly bounded to prevent abuse; read/list/delete restricted to super_admin.
     match /trafficSessions/{sessionId} {
       allow get, list, delete: if isSuperAdmin();
 
@@ -950,6 +1228,280 @@ service cloud.firestore {
           'language', 'ageTier', 'activeSeconds', 'lastSection',
           'sectionsVisited', 'sectionSeconds', 'updatedAt'
         ]);
+    }
+
+    // ------------------------------------------------------------------
+    // Collection Rules — Pedagogical Repository v2.0 (Additive & Non-PII)
+    // ------------------------------------------------------------------
+    match /editorialRecommendations/{recId} {
+      allow get: if isValidId(recId) && isVerifiedGoogle() && (
+        isSuperAdmin() ||
+        (isActiveBackofficeMember() && existing().authorId == request.auth.uid) ||
+        isDomainManagerFor(existing().communityId, existing().primaryLayer) ||
+        (isPeerReviewerAccount() && existing().status in ['open', 'peer_approved'])
+      );
+
+      allow list: if isVerifiedGoogle() && (
+        isSuperAdmin() ||
+        (isActiveBackofficeMember() && existing().authorId == request.auth.uid) ||
+        isDomainManagerFor(existing().communityId, existing().primaryLayer) ||
+        (isPeerReviewerAccount() && existing().status in ['open', 'peer_approved'])
+      );
+
+      allow create: if isVerifiedGoogle() &&
+        isValidId(recId) &&
+        isValidEditorialRecommendation(incoming(), recId) &&
+        incoming().keys().hasAll([
+          'recId', 'targetItemId', 'draftId', 'kind', 'primaryLayer',
+          'communityId', 'contentType', 'languageCode', 'summary',
+          'suggestedChanges', 'evidenceUrl', 'evidenceBasis', 'status',
+          'authorId', 'authorName', 'authorRole', 'reviewedByUid',
+          'reviewNote', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'recId', 'targetItemId', 'draftId', 'kind', 'primaryLayer',
+          'communityId', 'contentType', 'languageCode', 'summary',
+          'suggestedChanges', 'evidenceUrl', 'evidenceBasis', 'proposedEdge',
+          'status', 'authorId', 'authorName', 'authorRole', 'reviewedByUid',
+          'reviewNote', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().status in ['ai_draft', 'open'] &&
+        incoming().reviewedByUid == '' &&
+        incoming().reviewNote == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isSuperAdmin() || isActiveBackofficeMember());
+
+      allow update: if isVerifiedGoogle() &&
+        isValidId(recId) &&
+        isValidEditorialRecommendation(incoming(), recId) &&
+        incoming().recId == existing().recId &&
+        incoming().targetItemId == existing().targetItemId &&
+        incoming().authorId == existing().authorId &&
+        incoming().authorRole == existing().authorRole &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          // Author edits own open/ai_draft recommendation
+          (
+            existing().status in ['ai_draft', 'open'] &&
+            existing().authorId == request.auth.uid &&
+            incoming().status in ['ai_draft', 'open'] &&
+            incoming().reviewedByUid == existing().reviewedByUid &&
+            incoming().reviewNote == existing().reviewNote &&
+            (isSuperAdmin() || isActiveBackofficeMember()) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'summary', 'suggestedChanges', 'evidenceUrl', 'evidenceBasis',
+              'proposedEdge', 'status', 'authorName', 'updatedAt'
+            ])
+          ) ||
+          // Peer approval (open -> peer_approved)
+          (
+            existing().status == 'open' &&
+            incoming().status == 'peer_approved' &&
+            incoming().reviewedByUid == request.auth.uid &&
+            isPeerReviewerAccount() &&
+            existing().authorId != request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'reviewNote', 'reviewedByUid', 'updatedAt'
+            ])
+          ) ||
+          // Domain manager decision (accept / dismiss / archive / reopen ai_draft)
+          (
+            isDomainManagerFor(existing().communityId, existing().primaryLayer) &&
+            incoming().reviewedByUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'reviewNote', 'reviewedByUid', 'draftId', 'updatedAt'
+            ])
+          ) ||
+          // Super-admin full override
+          (
+            isSuperAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'summary', 'suggestedChanges', 'evidenceUrl', 'evidenceBasis',
+              'proposedEdge', 'status', 'reviewNote', 'reviewedByUid', 'draftId', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedGoogle() && isValidId(recId) && (
+        isSuperAdmin() ||
+        (isActiveBackofficeMember() && existing().authorId == request.auth.uid && existing().status in ['ai_draft', 'open'])
+      );
+    }
+
+    match /repositoryMetadata/{itemId} {
+      allow get: if isValidId(itemId) && isVerifiedGoogle() && (isSuperAdmin() || isActiveBackofficeMember());
+      allow list: if isVerifiedGoogle() && (isSuperAdmin() || isActiveBackofficeMember());
+
+      allow create: if isVerifiedGoogle() &&
+        isValidId(itemId) &&
+        isValidRepositoryMetadata(incoming(), itemId) &&
+        incoming().keys().hasAll([
+          'itemId', 'primaryLayer', 'layers', 'lifecycleStatus', 'directedProcess',
+          'evidenceBasis', 'certaintyScore', 'reliabilityScore', 'intensityLevel',
+          'pathwayStage', 'normalizedAliases', 'audience', 'durationMinutes',
+          'activityPlan', 'safetyLevel', 'adaptationsAndBoundaries', 'source',
+          'reviewDueAt', 'usageCount', 'usefulnessVotes', 'updatedByUid',
+          'updatedByName', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'itemId', 'primaryLayer', 'layers', 'lifecycleStatus', 'directedProcess',
+          'evidenceBasis', 'certaintyScore', 'reliabilityScore', 'intensityLevel',
+          'pathwayStage', 'normalizedAliases', 'audience', 'durationMinutes',
+          'activityPlan', 'safetyLevel', 'adaptationsAndBoundaries', 'source',
+          'reviewDueAt', 'usageCount', 'usefulnessVotes', 'updatedByUid',
+          'updatedByName', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isSuperAdmin() ||
+          isDomainManagerFor('', incoming().primaryLayer)
+        );
+
+      allow update: if isVerifiedGoogle() &&
+        isValidId(itemId) &&
+        isValidRepositoryMetadata(incoming(), itemId) &&
+        incoming().itemId == existing().itemId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isSuperAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'primaryLayer', 'layers', 'lifecycleStatus', 'directedProcess',
+              'evidenceBasis', 'certaintyScore', 'reliabilityScore', 'intensityLevel',
+              'pathwayStage', 'normalizedAliases', 'audience', 'durationMinutes',
+              'activityPlan', 'safetyLevel', 'adaptationsAndBoundaries', 'source',
+              'reviewDueAt', 'usageCount', 'usefulnessVotes', 'updatedByUid',
+              'updatedByName', 'updatedAt'
+            ])
+          ) ||
+          (
+            isDomainManagerFor('', existing().primaryLayer) &&
+            isDomainManagerFor('', incoming().primaryLayer) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'primaryLayer', 'layers', 'lifecycleStatus', 'directedProcess',
+              'evidenceBasis', 'certaintyScore', 'reliabilityScore', 'intensityLevel',
+              'pathwayStage', 'normalizedAliases', 'audience', 'durationMinutes',
+              'activityPlan', 'safetyLevel', 'adaptationsAndBoundaries', 'source',
+              'reviewDueAt', 'updatedByUid', 'updatedByName', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedGoogle() && isValidId(itemId) && isSuperAdmin();
+    }
+
+    match /knowledgeEdges/{edgeId} {
+      allow get: if isValidId(edgeId) && isVerifiedGoogle() && (isSuperAdmin() || isActiveBackofficeMember());
+      allow list: if isVerifiedGoogle() && (isSuperAdmin() || isActiveBackofficeMember());
+
+      allow create: if isVerifiedGoogle() &&
+        isValidId(edgeId) &&
+        isValidKnowledgeEdge(incoming(), edgeId) &&
+        incoming().keys().hasAll([
+          'edgeId', 'fromId', 'toId', 'relationLabelHe', 'relationLabelAr',
+          'relationLabelEn', 'layerFocus', 'evidenceUrl', 'status',
+          'createdByUid', 'verifiedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'edgeId', 'fromId', 'toId', 'relationLabelHe', 'relationLabelAr',
+          'relationLabelEn', 'layerFocus', 'evidenceUrl', 'status',
+          'createdByUid', 'verifiedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isSuperAdmin() ||
+          (isDomainManagerFor('', incoming().layerFocus) && incoming().status in ['proposed', 'verified']) ||
+          (isActiveBackofficeMember() && incoming().status == 'proposed' && incoming().verifiedByUid == '')
+        );
+
+      allow update: if isVerifiedGoogle() &&
+        isValidId(edgeId) &&
+        isValidKnowledgeEdge(incoming(), edgeId) &&
+        incoming().edgeId == existing().edgeId &&
+        incoming().fromId == existing().fromId &&
+        incoming().toId == existing().toId &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isSuperAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'relationLabelHe', 'relationLabelAr', 'relationLabelEn',
+              'layerFocus', 'evidenceUrl', 'status', 'verifiedByUid', 'updatedAt'
+            ])
+          ) ||
+          (
+            isDomainManagerFor('', existing().layerFocus) &&
+            isDomainManagerFor('', incoming().layerFocus) &&
+            incoming().verifiedByUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'relationLabelHe', 'relationLabelAr', 'relationLabelEn',
+              'layerFocus', 'evidenceUrl', 'status', 'verifiedByUid', 'updatedAt'
+            ])
+          ) ||
+          (
+            isActiveBackofficeMember() &&
+            existing().createdByUid == request.auth.uid &&
+            existing().status == 'proposed' &&
+            incoming().status == 'proposed' &&
+            incoming().verifiedByUid == '' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'relationLabelHe', 'relationLabelAr', 'relationLabelEn',
+              'layerFocus', 'evidenceUrl', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedGoogle() && isValidId(edgeId) && (
+        isSuperAdmin() ||
+        (isActiveBackofficeMember() && existing().createdByUid == request.auth.uid && existing().status == 'proposed')
+      );
+    }
+
+    match /repositoryQueryRules/{ruleId} {
+      allow get: if isValidId(ruleId) && isVerifiedGoogle() && (isSuperAdmin() || isActiveBackofficeMember());
+      allow list: if isVerifiedGoogle() && (isSuperAdmin() || isActiveBackofficeMember());
+
+      allow create: if isVerifiedGoogle() &&
+        isValidId(ruleId) &&
+        isValidRepositoryQueryRule(incoming(), ruleId) &&
+        incoming().keys().hasAll([
+          'ruleId', 'title', 'expression', 'layerScope', 'communityScope',
+          'active', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'ruleId', 'title', 'expression', 'layerScope', 'communityScope',
+          'active', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isSuperAdmin() || isDomainManagerAccount());
+
+      allow update: if isVerifiedGoogle() &&
+        isValidId(ruleId) &&
+        isValidRepositoryQueryRule(incoming(), ruleId) &&
+        incoming().ruleId == existing().ruleId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        (isSuperAdmin() || isDomainManagerAccount()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'expression', 'layerScope', 'communityScope',
+          'active', 'updatedByUid', 'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedGoogle() && isValidId(ruleId) && isSuperAdmin();
     }
   }
 }

@@ -133,3 +133,15 @@ Designed to comply with **school and Ministry of Education privacy expectations*
   - `github_clones.csv` — daily clones & uniques
   - `github_actions_runs.csv` — Actions & Pages deployment runs (distinguishing CI builds from learners)
   - Requires a fine-grained read-only repository secret named `TRAFFIC_GITHUB_TOKEN` (Administration, Actions, and Metadata read-only on `zoharrb-ci/Or_Amim`).
+
+---
+
+## 7. LearnLM Guidelines & Dynamic Pedagogical Repository (v2.0)
+
+Alongside the 11 existing Firestore collections (preserved with zero breaking changes), **4 parallel collections** (`editorialRecommendations`, `repositoryMetadata`, `knowledgeEdges`, `repositoryQueryRules`) and two roles (`peer`, `domain_manager`) extend the Back Office with L1–L4 layer mapping, L2/L3 somatic-emotional safety verification gates, `reviewDueAt` tracking, DOI/URL evidence filters, and JSON v2.0 dry-run import/export.
+
+**Guidelines for using LearnLM (as needed) across three domains:**
+- **General Learning Skill in the App:** Apply active learning, step-by-step scaffolding (`StructuredCardTree`), age-aware cognitive-load management (`under_9` / `9_14` / `14_plus`), curiosity, and non-punitive reflection prompts.
+- **Content Processing & Editorial Workflows:** Any copy, translation, alias suggestion, or knowledge-edge proposal drafted with LearnLM enters strictly as an **`ai_draft` or recommendation** for human peer review and domain-manager verification (with `RespectCheck`, `evidenceBasis`, and L2/L3 safety checks) — never overwriting live `publishedContent` directly.
+- **Code Authoring & Verification:** Keep architectures modular and clearly scaffolded, preserve canonical item IDs across languages and age tiers, separate learner copy from educator/admin rationale, and verify changes with unit tests, TypeScript checks, and Firestore rules validation.
+

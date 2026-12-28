@@ -215,7 +215,7 @@
         },
         "role": {
           "type": "string",
-          "enum": ["editor", "reviewer", "super_admin"],
+          "enum": ["peer", "editor", "reviewer", "domain_manager", "super_admin"],
           "description": "RBAC editorial role."
         },
         "status": {
@@ -230,6 +230,14 @@
         "allowedContentTypes": {
           "type": "array",
           "description": "Bounded list (1-6) of content types: concept, card, source, mission, character, timeline."
+        },
+        "allowedCommunities": {
+          "type": "array",
+          "description": "Optional bounded list (0-10) of communities a domain_manager oversees; omit or empty for full community scope."
+        },
+        "allowedLayers": {
+          "type": "array",
+          "description": "Optional bounded list (0-4) of pedagogical layers (L1-L4) a domain_manager oversees; omit or empty for full layer scope."
         },
         "approvedBy": {
           "type": "string",
@@ -291,7 +299,7 @@
         },
         "role": {
           "type": "string",
-          "enum": ["editor", "reviewer", "super_admin"],
+          "enum": ["peer", "editor", "reviewer", "domain_manager", "super_admin"],
           "description": "Pre-assigned RBAC role."
         },
         "allowedLanguages": {
@@ -301,6 +309,14 @@
         "allowedContentTypes": {
           "type": "array",
           "description": "Bounded list (1-6) of allowed content types."
+        },
+        "allowedCommunities": {
+          "type": "array",
+          "description": "Optional bounded list (0-10) of allowed communities."
+        },
+        "allowedLayers": {
+          "type": "array",
+          "description": "Optional bounded list (0-4) of allowed layers (L1-L4)."
         },
         "status": {
           "type": "string",
@@ -828,6 +844,124 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "EditorialRecommendation": {
+      "title": "EditorialRecommendation",
+      "description": "Non-PII editorial recommendation, field note, peer review, or edge proposal parallel to contentDrafts.",
+      "type": "object",
+      "properties": {
+        "recId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetItemId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "draftId": { "type": "string", "maxLength": 128 },
+        "kind": { "type": "string", "enum": ["edit_suggestion", "peer_review", "field_note", "edge_proposal"] },
+        "primaryLayer": { "type": "string", "enum": ["L1_Multidisciplinary", "L2_BodyOriented", "L3_Emotional", "L4_Meta_System"] },
+        "communityId": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "contentType": { "type": "string", "enum": ["concept", "card", "source", "mission", "character", "timeline"] },
+        "languageCode": { "type": "string", "minLength": 2, "maxLength": 12, "pattern": "^[a-z]{2,8}(-[a-zA-Z0-9]{2,4})?$" },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "suggestedChanges": { "type": "object" },
+        "evidenceUrl": { "type": "string", "maxLength": 400 },
+        "evidenceBasis": { "type": "string", "enum": ["research_based", "field_tested", "ai_hypothesis"] },
+        "proposedEdge": { "type": "object" },
+        "status": { "type": "string", "enum": ["ai_draft", "open", "peer_approved", "accepted", "dismissed", "archived"] },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "authorRole": { "type": "string", "enum": ["peer", "editor", "reviewer", "domain_manager", "super_admin"] },
+        "reviewedByUid": { "type": "string", "maxLength": 128 },
+        "reviewNote": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "recId", "targetItemId", "draftId", "kind", "primaryLayer", "communityId",
+        "contentType", "languageCode", "summary", "suggestedChanges", "evidenceUrl",
+        "evidenceBasis", "status", "authorId", "authorName", "authorRole",
+        "reviewedByUid", "reviewNote", "createdAt", "updatedAt"
+      ]
+    },
+    "RepositoryMetadata": {
+      "title": "RepositoryMetadata",
+      "description": "Parallel pedagogical v2.0 classification, L2/L3 safety flag, evidence/DOI metadata, and reviewDueAt tracking keyed by canonical itemId.",
+      "type": "object",
+      "properties": {
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "primaryLayer": { "type": "string", "enum": ["L1_Multidisciplinary", "L2_BodyOriented", "L3_Emotional", "L4_Meta_System"] },
+        "layers": { "type": "object" },
+        "lifecycleStatus": { "type": "string", "enum": ["ai_draft", "pending_review", "peer_approved", "editor_verified", "archived"] },
+        "directedProcess": { "type": "array" },
+        "evidenceBasis": { "type": "string", "enum": ["research_based", "field_tested", "ai_hypothesis"] },
+        "certaintyScore": { "type": "number" },
+        "reliabilityScore": { "type": "number" },
+        "intensityLevel": { "type": "string", "enum": ["low", "medium", "high"] },
+        "pathwayStage": { "type": "string", "enum": ["opening", "deepening", "integration"] },
+        "normalizedAliases": { "type": "array" },
+        "audience": { "type": "object" },
+        "durationMinutes": { "type": "number" },
+        "activityPlan": { "type": "object" },
+        "safetyLevel": { "type": "string", "enum": ["none_required", "trauma_informed_optional", "trauma_informed_verified"] },
+        "adaptationsAndBoundaries": { "type": "string", "maxLength": 600 },
+        "source": { "type": "object" },
+        "reviewDueAt": { "type": "string", "maxLength": 10 },
+        "usageCount": { "type": "number" },
+        "usefulnessVotes": { "type": "number" },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedByName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "itemId", "primaryLayer", "layers", "lifecycleStatus", "directedProcess",
+        "evidenceBasis", "certaintyScore", "reliabilityScore", "intensityLevel",
+        "pathwayStage", "normalizedAliases", "audience", "durationMinutes",
+        "activityPlan", "safetyLevel", "adaptationsAndBoundaries", "source",
+        "reviewDueAt", "usageCount", "usefulnessVotes", "updatedByUid",
+        "updatedByName", "createdAt", "updatedAt"
+      ]
+    },
+    "KnowledgeEdge": {
+      "title": "KnowledgeEdge",
+      "description": "Typed knowledge-graph edge linking two canonical items or values with multilingual relation labels.",
+      "type": "object",
+      "properties": {
+        "edgeId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fromId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "toId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "relationLabelHe": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "relationLabelAr": { "type": "string", "maxLength": 160 },
+        "relationLabelEn": { "type": "string", "maxLength": 160 },
+        "layerFocus": { "type": "string", "enum": ["L1_Multidisciplinary", "L2_BodyOriented", "L3_Emotional", "L4_Meta_System"] },
+        "evidenceUrl": { "type": "string", "maxLength": 400 },
+        "status": { "type": "string", "enum": ["proposed", "verified", "archived"] },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "verifiedByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "edgeId", "fromId", "toId", "relationLabelHe", "relationLabelAr",
+        "relationLabelEn", "layerFocus", "evidenceUrl", "status",
+        "createdByUid", "verifiedByUid", "createdAt", "updatedAt"
+      ]
+    },
+    "RepositoryQueryRule": {
+      "title": "RepositoryQueryRule",
+      "description": "Saved pedagogical search/filter rule for the Back Office library.",
+      "type": "object",
+      "properties": {
+        "ruleId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "expression": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "layerScope": { "type": "string", "enum": ["all", "L1_Multidisciplinary", "L2_BodyOriented", "L3_Emotional", "L4_Meta_System"] },
+        "communityScope": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "active": { "type": "boolean" },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ruleId", "title", "expression", "layerScope", "communityScope",
+        "active", "updatedByUid", "createdAt", "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -874,6 +1008,22 @@
     "/trafficSessions/{sessionId}": {
       "schema": { "$ref": "TrafficSession" },
       "description": "Privacy-safe, zero-PII, daily-rotating anonymous session traffic logs. Public create/update strictly bounded; read/list/delete restricted to super_admin."
+    },
+    "/editorialRecommendations/{recId}": {
+      "schema": { "$ref": "EditorialRecommendation" },
+      "description": "Editorial recommendations, field notes, peer reviews, and edge proposals (non-PII)."
+    },
+    "/repositoryMetadata/{itemId}": {
+      "schema": { "$ref": "RepositoryMetadata" },
+      "description": "Parallel pedagogical v2.0 metadata, L2/L3 safety verification flags, evidence sources, and reviewDueAt dates keyed by canonical itemId."
+    },
+    "/knowledgeEdges/{edgeId}": {
+      "schema": { "$ref": "KnowledgeEdge" },
+      "description": "Multilingual knowledge-graph edges between canonical items and values."
+    },
+    "/repositoryQueryRules/{ruleId}": {
+      "schema": { "$ref": "RepositoryQueryRule" },
+      "description": "Saved search and evidence query rules for the Back Office library."
     }
   }
 }

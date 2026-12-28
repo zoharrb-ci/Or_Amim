@@ -145,6 +145,10 @@ export interface TimelineMilestone {
   universalIdeas?: string[];
   title: LocalizedText;
   description: LocalizedText;
+  juniorDescription?: LocalizedText;
+  deepDescription?: LocalizedText;
+  parallelContext?: LocalizedText;
+  minBand?: ComplexityBand;
   isTraditional?: boolean;
 }
 

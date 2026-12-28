@@ -133,3 +133,15 @@
   - `github_clones.csv` — שכפולים (clones) יומיים וייחודיים
   - `github_actions_runs.csv` — ריצות Actions ופריסות Pages (להפרדת CI מתנועת תלמידים)
   - מצריך סוד מאגר בשם `TRAFFIC_GITHUB_TOKEN` (Fine-grained PAT לקריאה בלבד: Administration, Actions ו־Metadata על `zoharrb-ci/Or_Amim`).
+
+---
+
+## 7. הנחיות שימוש ב־LearnLM ומאגר פדגוגי דינאמי (v2.0)
+
+לצד 11 האוספים הקיימים ב־Firestore (הנשמרים ללא שינוי שובר), שולבו **4 אוספים מקבילים** (`editorialRecommendations`, `repositoryMetadata`, `knowledgeEdges`, `repositoryQueryRules`) ותפקידים חדשים (`peer`, `domain_manager`) עם תמיכה בשכבות L1–L4, דגל בטיחות L2/L3, מעקב `reviewDueAt`, מסנני ראיות (DOI/URL) וייבוא/ייצוא JSON בפורמט `dynamic-pedagogical-repository` v2.0.
+
+**כללי שימוש ב־LearnLM (לפי צורך) בשלושה מישורים:**
+- **מיומנות כללית באפליקציה:** עידוד למידה פעילה, פיגומים מדורגים (`StructuredCardTree`), ניהול עומס קוגניטיבי לפי גיל (`under_9` / `9_14` / `14_plus`), טיפוח סקרנות ושאלות רפלקציה — ללא לחץ או פסילה.
+- **עיבוד תכנים וניהול עריכה:** ניסוח והנגשת תכנים, תרגומים, מילים נרדפות (`normalizedAliases`) והצעות קישור בסיוע LearnLM נכנסים **אך ורק כ־`ai_draft` או כהמלצת עריכה** לבקרת עמיתים ומנהל תחום (כולל `RespectCheck`, בסיס ראיות ובטיחות L2/L3) — ללא דריסה אוטומטית של `publishedContent`.
+- **כתיבת קוד ואימות:** תכנון מודולרי מבוסס־שכבות, שמירה על מזהים קנוניים בין שפות וגילאים, הפרדה ברורה בין ממשק לומד לממשק עריכה ואימות בבדיקות אוטומטיות ובכללי Firestore לפני פרסום.
+

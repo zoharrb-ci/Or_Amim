@@ -67,3 +67,8 @@ npm run build      # Production build to dist/
 > **הערות תאימות / Compatibility notes**:
 > - בסביבה סטטית (`*.github.io`), הקראת השופר משתמשת אוטומטית ב־`SpeechSynthesis` של הדפדפן ללא בקשות `/api/tts`.
 > - כדי שהתחברות Google/Firebase תעבוד גם מ־GitHub Pages, יש להוסיף את הדומיין `<username>.github.io` תחת **Firebase Console → Authentication → Authorized domains** (ללא הגדרה זו, האפליקציה ממשיכה לעבוד במצב מקומי מלא עם `localStorage`).
+
+## הנחיות LearnLM ומאגר פדגוגי v2.0 · LearnLM & Repository Guidelines
+
+עקרונות השימוש ב־**LearnLM** (לפי צורך) — כמיומנות למידה כללית באפליקציה (פיגומים, ויסות עומס קוגניטיבי, סקרנות), בעיבוד תכנים (כטיוטת `ai_draft` / המלצה בלבד לבקרת עמיתים וללא דריסת תוכן חי) ובכתיבת קוד — מתועדים ב־`CONTENT_MATRIX_SCHEMA.md`, `docs/or_amim_full_spec_he.md` ו־`docs/or_amim_full_spec_en.md`, ומוצגים גם בכפתורי ההדרכה בתוך ה־Back Office.
+

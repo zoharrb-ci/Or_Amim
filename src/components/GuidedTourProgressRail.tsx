@@ -15,6 +15,7 @@ interface GuidedTourProgressRailProps {
   onNavigateToStation: (stationId: ThreeFaithsStation['id']) => void;
   onNavigateToVirtue: (virtueId: VirtueId) => void;
   onOpenGate: () => void;
+  onOpenExplorer?: () => void;
   onOpenFullGuide?: () => void;
 }
 
@@ -25,6 +26,7 @@ const RAIL_COPY = {
   virtuesStep: { he: 'תחנות סגולה', ar: 'محطات الفضيلة', en: 'Virtue Stops' },
   gateStep: { he: 'שער הסיום', ar: 'بوابة الختام', en: 'Final Gate' },
   openGuideBtn: { he: 'מסלול הסיור', ar: 'مسار الجولة', en: 'Tour Steps' },
+  deepDiveBtn: { he: 'העמקה בספרייה', ar: 'تعمّق في المكتبة', en: 'Explore Library' },
   collapse: { he: 'מזעור סרגל התקדמות', ar: 'تصغير شريط التقدّم', en: 'Collapse progress bar' },
   expand: { he: 'הרחבת סרגל התקדמות', ar: 'توسيع شريط التقدّم', en: 'Expand progress bar' },
 };
@@ -42,6 +44,7 @@ export function GuidedTourProgressRail({
   onNavigateToStation,
   onNavigateToVirtue,
   onOpenGate,
+  onOpenExplorer,
   onOpenFullGuide,
 }: GuidedTourProgressRailProps) {
   const [collapsed, setCollapsed] = useState(false);
@@ -252,15 +255,24 @@ export function GuidedTourProgressRail({
               </ol>
             </div>
 
-            {/* Open Guide CTA */}
-            <div className="pt-2 border-t hairline-divider">
+            {/* Minimal Route Actions: Tour Steps + Deep-Dive link to UnifiedExplorerModal */}
+            <div className="pt-2 border-t hairline-divider space-y-1.5">
               <button
                 type="button"
                 onClick={onOpenGuidedTour}
-                className="w-full py-1.5 px-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/45 text-amber-100 text-[11px] font-bold transition-colors cursor-pointer"
+                className="w-full py-1.5 px-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/45 text-amber-100 text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap"
               >
                 {fmt(RAIL_COPY.openGuideBtn[language])} (G)
               </button>
+              {!isUnder9 && onOpenExplorer && (
+                <button
+                  type="button"
+                  onClick={onOpenExplorer}
+                  className="w-full py-1 px-2 rounded-lg text-[11px] font-medium text-sky-200 hover:bg-white/10 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  {fmt(RAIL_COPY.deepDiveBtn[language])}
+                </button>
+              )}
             </div>
           </div>
         )}

@@ -1,6 +1,8 @@
 import type {
   AgeTier,
+  AnyAgeTier,
   CommunityId,
+  ComplexityBand,
   LanguageCode,
   LocalizedText,
   StationId,
@@ -42,6 +44,7 @@ export type ExplorerTab = 'sources' | 'characters' | 'dialogue' | 'map' | 'embod
 export interface AgeLocalizedText {
   junior: LocalizedText;
   explorer: LocalizedText;
+  deep?: LocalizedText;
 }
 
 export interface UniversalIdeaMeta {
@@ -71,6 +74,7 @@ export interface MatrixSourceItem {
   description: AgeLocalizedText;
   note: AgeLocalizedText;
   imageUrl?: string;
+  minBand?: ComplexityBand;
 }
 
 export interface MatrixCharacterItem {
@@ -116,6 +120,7 @@ export interface MatrixDialogueItem {
   story: AgeLocalizedText;
   question: AgeLocalizedText;
   linkedSourceId: string;
+  minBand?: ComplexityBand;
 }
 
 export interface MatrixMissionItem {
@@ -336,6 +341,40 @@ export const PLACES_CATALOG: readonly PlaceMeta[] = [
 
 export function pickAgeText(text: AgeLocalizedText, language: LanguageCode, tier: AgeTier): string {
   return text[tier][language] || text.junior[language] || text.explorer[language];
+}
+
+/**
+ * Picks localized text matched to all 3 player complexity bands:
+ * - `under_9` / `junior` -> `text.junior` (short, vocalized, story-focused)
+ * - `9_14` / `explorer` -> `text.explorer` (clear Hebrew without foreign loanwords)
+ * - `14_plus` -> `text.deep` (full comparative & scholarly depth, falling back to `explorer`)
+ */
+export function pickBandText(
+  text: AgeLocalizedText,
+  language: LanguageCode,
+  bandOrTier: AnyAgeTier,
+): string {
+  if (bandOrTier === 'under_9' || bandOrTier === 'junior') {
+    return text.junior[language] || text.explorer[language];
+  }
+  if (bandOrTier === '14_plus') {
+    return text.deep?.[language] || text.explorer[language] || text.junior[language];
+  }
+  return text.explorer[language] || text.junior[language];
+}
+
+const BAND_RANK: Record<ComplexityBand, number> = {
+  under_9: 0,
+  '9_14': 1,
+  '14_plus': 2,
+};
+
+export function isVisibleForBand(
+  minBand: ComplexityBand | undefined,
+  band: ComplexityBand,
+): boolean {
+  if (!minBand) return true;
+  return BAND_RANK[band] >= BAND_RANK[minBand];
 }
 
 export function getUniversalIdea(id: UniversalIdeaId): UniversalIdeaMeta {

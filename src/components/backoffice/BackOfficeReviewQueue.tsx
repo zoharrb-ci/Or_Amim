@@ -1,8 +1,10 @@
 import { CheckCircle2, RefreshCw, Trash2, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import {
+  canPublishOrVerify,
   CONTENT_TYPE_LABELS,
   FIELD_SPECS_BY_TYPE,
+  isWithinOptionalScope,
   type ContentDraft,
   type DraftStatus,
   type EditorAccessState,
@@ -68,26 +70,34 @@ export function BackOfficeReviewQueue({
     filterStatus === 'all' ? true : d.status === filterStatus,
   );
 
+  const pendingCount = drafts.filter((d) => d.status === 'pending_review').length;
+
   const canReviewDraft = (draft: ContentDraft): boolean => {
     if (draft.status !== 'pending_review') return false;
     if (access.kind === 'super_admin') return true;
-    return (
-      access.role === 'reviewer' &&
-      access.allowedLanguages.includes(draft.languageCode) &&
-      access.allowedContentTypes.includes(draft.contentType)
+    if (!canPublishOrVerify(access.role)) return false;
+    const langOk = access.allowedLanguages.includes(draft.languageCode);
+    const typeOk = access.allowedContentTypes.includes(draft.contentType);
+    const liveRec = catalogRecords.find((r) => r.itemId === draft.targetItemId);
+    const commOk = isWithinOptionalScope(
+      access.allowedCommunities,
+      liveRec?.communityId,
     );
+    return langOk && typeOk && commOk;
   };
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="space-y-1">
           <h2 className="font-display text-xl font-bold text-[#f8f3e8]">
             {QUEUE_COPY.heading[uiLanguage]}
           </h2>
-          <p className="text-xs text-stone-400 tabular-nums mt-0.5">
-            {drafts.filter((d) => d.status === 'pending_review').length}{' '}
-            {STATUS_LABELS.pending_review[uiLanguage]} · {drafts.length}{' '}
+          <p className="text-xs text-stone-300 tabular-nums">
+            <strong className="font-mono text-amber-300">{pendingCount}</strong>{' '}
+            {STATUS_LABELS.pending_review[uiLanguage]}
+            <span className="mx-1.5 text-stone-500">·</span>
+            <span className="font-mono text-stone-400">{drafts.length}</span>{' '}
             {uiLanguage === 'en' ? 'total' : 'סה״כ'}
           </p>
         </div>
@@ -188,31 +198,47 @@ export function BackOfficeReviewQueue({
                   )}
                 </div>
 
-                {/* Before vs After Diff Table */}
+                {/* Before vs After Diff Columns */}
                 <div className="divide-y hairline-divider text-xs">
-                  {(changedSpecs.length > 0 ? changedSpecs : specs.slice(0, 3)).map((sp) => (
-                    <div
-                      key={sp.key}
-                      className="py-2.5 grid grid-cols-1 lg:grid-cols-2 gap-3"
-                    >
-                      <div>
-                        <p className="text-[11px] text-stone-400 mb-0.5">
-                          {sp.label[uiLanguage]} · {QUEUE_COPY.before[uiLanguage]}
-                        </p>
-                        <p className="text-stone-400 bg-[#0b111c] rounded-md px-2.5 py-1.5 whitespace-pre-line">
-                          {liveFields[sp.key] || '—'}
-                        </p>
+                  {(changedSpecs.length > 0 ? changedSpecs : specs.slice(0, 3)).map((sp) => {
+                    const beforeVal = (liveFields[sp.key] ?? '').trim();
+                    const afterVal = (draft.proposedFields[sp.key] ?? '').trim();
+                    const changed = beforeVal !== afterVal;
+                    return (
+                      <div
+                        key={sp.key}
+                        className="py-3 grid grid-cols-1 lg:grid-cols-2 gap-3"
+                      >
+                        <div className="space-y-1">
+                          <p className="text-[11px] font-medium text-stone-400">
+                            {sp.label[uiLanguage]} · {QUEUE_COPY.before[uiLanguage]}
+                          </p>
+                          <p className="text-stone-300 bg-[#0b111c] border hairline-divider rounded-lg px-3 py-2 whitespace-pre-line min-h-[2.25rem]">
+                            {beforeVal || '—'}
+                          </p>
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-[11px] font-semibold text-amber-300">
+                            {sp.label[uiLanguage]} · {QUEUE_COPY.after[uiLanguage]}
+                            {changed && (
+                              <span className="ms-1.5 text-emerald-300 font-normal">
+                                ({uiLanguage === 'en' ? 'modified' : uiLanguage === 'ar' ? 'معدّل' : 'עודכן'})
+                              </span>
+                            )}
+                          </p>
+                          <p
+                            className={`rounded-lg px-3 py-2 whitespace-pre-line min-h-[2.25rem] border ${
+                              changed
+                                ? 'text-[#f8f3e8] bg-amber-500/8 border-amber-400/40'
+                                : 'text-stone-200 bg-[#0b111c] hairline-divider'
+                            }`}
+                          >
+                            {afterVal || '—'}
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-[11px] text-amber-300 mb-0.5">
-                          {sp.label[uiLanguage]} · {QUEUE_COPY.after[uiLanguage]}
-                        </p>
-                        <p className="text-stone-100 bg-[#0b111c] border border-amber-400/25 rounded-md px-2.5 py-1.5 whitespace-pre-line">
-                          {draft.proposedFields[sp.key] || '—'}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
                 {draft.reviewNote && (

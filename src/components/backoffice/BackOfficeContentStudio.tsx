@@ -4,20 +4,60 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Clock,
   FileEdit,
+  Filter,
   Lightbulb,
+  Link2,
+  MessageSquarePlus,
   Plus,
   Save,
   Search,
   Send,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
+  X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import {
+  ALL_LAYER_IDS,
+  createDefaultMetadata,
+  defaultLayerForContentType,
+  DIRECTED_PROCESS_LABELS,
+  evaluateQueryRuleOnItem,
+  EVIDENCE_BASIS_LABELS,
+  hasEvidenceSource,
+  INTENSITY_LABELS,
+  isReviewDueSoon,
+  isReviewOverdue,
+  isValidHttpOrDoiUrl,
+  isValidIsoDateString,
+  LIFECYCLE_STATUS_LABELS,
+  OR_AMIM_LAYERS,
+  parseCommaList,
+  PATHWAY_STAGE_LABELS,
+  REPOSITORY_LIMITS,
+  SAFETY_LEVEL_LABELS,
+  validateL2L3SafetyGate,
+  type DirectedProcess,
+  type EditorialLifecycleStatus,
+  type EvidenceBasis,
+  type IntensityLevel,
+  type PathwayStage,
+  type PedagogicalLayerId,
+  type RepositoryMetadata,
+  type RepositoryQueryRule,
+  type SafetyLevel,
+  type SourceKind,
+} from '../../backoffice/repositoryTypes';
+import {
   BACKOFFICE_LIMITS,
+  canAuthorEditorialDraft,
+  canManageDomainScope,
   CONTENT_TYPE_LABELS,
   FIELD_SPECS_BY_TYPE,
+  isWithinOptionalScope,
   sanitizeBackofficeId,
   type BackofficeContentType,
   type BackofficeLanguage,
@@ -44,6 +84,13 @@ interface BackOfficeContentStudioProps {
   availableLanguages: BackofficeLanguage[];
   catalogRecords: UnifiedBackofficeRecord[];
   drafts: ContentDraft[];
+  metadataById?: Record<string, RepositoryMetadata>;
+  activeQueryRule?: RepositoryQueryRule | null;
+  onClearQueryRule?: () => void;
+  onSaveMetadata?: (
+    meta: Omit<RepositoryMetadata, 'updatedByUid' | 'updatedByName' | 'createdAtMs' | 'updatedAtMs'>,
+  ) => Promise<void>;
+  onQuickRecommend?: (itemId: string) => void;
   busy: boolean;
   onSaveDraft: (input: {
     draftId?: string;
@@ -302,11 +349,17 @@ export function BackOfficeContentStudio({
   availableLanguages,
   catalogRecords,
   drafts,
+  metadataById = {},
+  activeQueryRule = null,
+  onClearQueryRule,
+  onSaveMetadata,
+  onQuickRecommend,
   busy,
   onSaveDraft,
   onPublishDirect,
 }: BackOfficeContentStudioProps) {
   const allowedTypes = access.allowedContentTypes;
+  const canAuthor = canAuthorEditorialDraft(access.role);
   const editableLanguages = useMemo(
     () =>
       availableLanguages.filter(
@@ -325,6 +378,8 @@ export function BackOfficeContentStudio({
   );
   const [refLang, setRefLang] = useState<LanguageCode>('he');
   const [communityFilter, setCommunityFilter] = useState<string>('all');
+  const [layerFilter, setLayerFilter] = useState<'all' | PedagogicalLayerId>('all');
+  const [repoFilter, setRepoFilter] = useState<'all' | 'has_evidence' | 'safety_pending' | 'review_due'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   // Active editor state
@@ -343,6 +398,16 @@ export function BackOfficeContentStudio({
   const [respectWarn, setRespectWarn] = useState<string | null>(null);
   const [showExamples, setShowExamples] = useState(true);
 
+  // Collapsible Pedagogical Metadata & L2/L3 Safety state
+  const [showRepoMeta, setShowRepoMeta] = useState(false);
+  const [metaDraft, setMetaDraft] = useState<RepositoryMetadata | null>(null);
+  const [metaL1Tags, setMetaL1Tags] = useState('');
+  const [metaL2Tags, setMetaL2Tags] = useState('');
+  const [metaL3Tags, setMetaL3Tags] = useState('');
+  const [metaL4Tags, setMetaL4Tags] = useState('');
+  const [metaAliases, setMetaAliases] = useState('');
+  const [metaError, setMetaError] = useState<string | null>(null);
+
   useEffect(() => {
     if (!allowedTypes.includes(selectedType) && allowedTypes.length > 0) {
       setSelectedType(allowedTypes[0]);
@@ -358,19 +423,51 @@ export function BackOfficeContentStudio({
     }
   }, [editableLanguages, targetLang]);
 
+  const activeItemLayer =
+    metaDraft?.primaryLayer ??
+    (editingRecord ? metadataById[editingRecord.itemId]?.primaryLayer : undefined) ??
+    defaultLayerForContentType(editingRecord?.contentType ?? selectedType);
+
   const canPublishDirect =
     access.kind === 'super_admin' ||
-    (access.role === 'reviewer' &&
+    ((access.role === 'reviewer' ||
+      (access.role === 'domain_manager' &&
+        canManageDomainScope(access, communityId, activeItemLayer))) &&
       access.allowedLanguages.includes(targetLang) &&
       access.allowedContentTypes.includes(selectedType));
 
   const canEditMetadata = access.kind === 'super_admin' || isCreatingNew;
+  const canSaveRepoMeta =
+    Boolean(onSaveMetadata) &&
+    Boolean(editingRecord) &&
+    canManageDomainScope(access, communityId, activeItemLayer);
 
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return catalogRecords.filter((rec) => {
       if (rec.contentType !== selectedType) return false;
       if (communityFilter !== 'all' && rec.communityId !== communityFilter) return false;
+
+      const meta = metadataById[rec.itemId];
+      const itemLayer = meta?.primaryLayer ?? defaultLayerForContentType(rec.contentType);
+      if (layerFilter !== 'all' && itemLayer !== layerFilter) return false;
+
+      if (repoFilter === 'has_evidence' && !hasEvidenceSource(meta)) return false;
+      if (repoFilter === 'safety_pending') {
+        const needsGate = OR_AMIM_LAYERS[itemLayer].requiresSafetyGate;
+        const verified = meta?.safetyLevel === 'trauma_informed_verified';
+        if (!needsGate || verified) return false;
+      }
+      if (repoFilter === 'review_due') {
+        const overdue = meta?.reviewDueAt ? isReviewOverdue(meta.reviewDueAt) : false;
+        const soon = meta?.reviewDueAt ? isReviewDueSoon(meta.reviewDueAt) : false;
+        if (!overdue && !soon) return false;
+      }
+
+      if (activeQueryRule && !evaluateQueryRuleOnItem(activeQueryRule, rec, meta)) {
+        return false;
+      }
+
       if (!q) return true;
       const titleCandidate =
         rec.mergedTranslations[targetLang]?.title ||
@@ -380,12 +477,24 @@ export function BackOfficeContentStudio({
         rec.mergedTranslations.en?.title ||
         rec.mergedTranslations.en?.name ||
         '';
+      const aliasHit = meta?.normalizedAliases.some((a) => a.toLowerCase().includes(q)) ?? false;
       return (
         rec.itemId.toLowerCase().includes(q) ||
-        titleCandidate.toLowerCase().includes(q)
+        titleCandidate.toLowerCase().includes(q) ||
+        aliasHit
       );
     });
-  }, [catalogRecords, communityFilter, searchQuery, selectedType, targetLang]);
+  }, [
+    activeQueryRule,
+    catalogRecords,
+    communityFilter,
+    layerFilter,
+    metadataById,
+    repoFilter,
+    searchQuery,
+    selectedType,
+    targetLang,
+  ]);
 
   const openEditorForRecord = (rec: UnifiedBackofficeRecord, langOverride?: string) => {
     const lang = langOverride ?? targetLang;
@@ -416,6 +525,16 @@ export function BackOfficeContentStudio({
     setDirty(false);
     setRespectError(null);
     setRespectWarn(null);
+
+    const baseMeta =
+      metadataById[rec.itemId] ?? createDefaultMetadata(rec.itemId, rec.contentType);
+    setMetaDraft(baseMeta);
+    setMetaL1Tags(baseMeta.layers.L1_multidisciplinary.join(', '));
+    setMetaL2Tags(baseMeta.layers.L2_body_oriented.join(', '));
+    setMetaL3Tags(baseMeta.layers.L3_emotional.join(', '));
+    setMetaL4Tags(baseMeta.layers.L4_meta_system.join(', '));
+    setMetaAliases(baseMeta.normalizedAliases.join(', '));
+    setMetaError(null);
   };
 
   const openCreateNew = () => {
@@ -436,6 +555,87 @@ export function BackOfficeContentStudio({
     setDirty(false);
     setRespectError(null);
     setRespectWarn(null);
+    setMetaDraft(null);
+    setMetaError(null);
+  };
+
+  const handleSaveMetaClick = async () => {
+    if (!onSaveMetadata || !metaDraft || !editingRecord) return;
+    setMetaError(null);
+    if (!isValidHttpOrDoiUrl(metaDraft.source.url)) {
+      setMetaError(
+        uiLanguage === 'en'
+          ? 'Invalid source URL (use https:// or doi:).'
+          : 'קישור מקור אינו תקין (נדרש https:// או doi:).',
+      );
+      return;
+    }
+    if (!isValidIsoDateString(metaDraft.reviewDueAt)) {
+      setMetaError(
+        uiLanguage === 'en'
+          ? 'Review due date must use YYYY-MM-DD.'
+          : 'פורמט תאריך ריענון נדרש: YYYY-MM-DD.',
+      );
+      return;
+    }
+    const gate = validateL2L3SafetyGate(
+      metaDraft.primaryLayer,
+      metaDraft.lifecycleStatus,
+      metaDraft.safetyLevel,
+      metaDraft.adaptationsAndBoundaries,
+    );
+    if (!gate.ok) {
+      setMetaError(gate.reason?.[uiLanguage] ?? 'L2/L3 safety gate blocked verification.');
+      return;
+    }
+    await onSaveMetadata({
+      itemId: editingRecord.itemId,
+      primaryLayer: metaDraft.primaryLayer,
+      layers: {
+        L1_multidisciplinary: parseCommaList(
+          metaL1Tags,
+          REPOSITORY_LIMITS.MAX_TAGS_PER_LAYER,
+          REPOSITORY_LIMITS.MAX_TAG_LEN,
+        ),
+        L2_body_oriented: parseCommaList(
+          metaL2Tags,
+          REPOSITORY_LIMITS.MAX_TAGS_PER_LAYER,
+          REPOSITORY_LIMITS.MAX_TAG_LEN,
+        ),
+        L3_emotional: parseCommaList(
+          metaL3Tags,
+          REPOSITORY_LIMITS.MAX_TAGS_PER_LAYER,
+          REPOSITORY_LIMITS.MAX_TAG_LEN,
+        ),
+        L4_meta_system: parseCommaList(
+          metaL4Tags,
+          REPOSITORY_LIMITS.MAX_TAGS_PER_LAYER,
+          REPOSITORY_LIMITS.MAX_TAG_LEN,
+        ),
+      },
+      lifecycleStatus: metaDraft.lifecycleStatus,
+      directedProcess:
+        metaDraft.directedProcess.length > 0 ? metaDraft.directedProcess : ['pedagogical'],
+      evidenceBasis: metaDraft.evidenceBasis,
+      certaintyScore: metaDraft.certaintyScore,
+      reliabilityScore: metaDraft.reliabilityScore,
+      intensityLevel: metaDraft.intensityLevel,
+      pathwayStage: metaDraft.pathwayStage,
+      normalizedAliases: parseCommaList(
+        metaAliases,
+        REPOSITORY_LIMITS.MAX_ALIASES,
+        REPOSITORY_LIMITS.MAX_ALIAS_LEN,
+      ),
+      audience: metaDraft.audience,
+      durationMinutes: metaDraft.durationMinutes,
+      activityPlan: metaDraft.activityPlan,
+      safetyLevel: metaDraft.safetyLevel,
+      adaptationsAndBoundaries: metaDraft.adaptationsAndBoundaries,
+      source: metaDraft.source,
+      reviewDueAt: metaDraft.reviewDueAt,
+      usageCount: metaDraft.usageCount,
+      usefulnessVotes: metaDraft.usefulnessVotes,
+    });
   };
 
   const validateRespectAndFields = (): boolean => {
@@ -760,6 +960,592 @@ export function BackOfficeContentStudio({
           </div>
         )}
 
+        {/* Collapsible Pedagogical Repository Metadata, Safety Gate & Evidence Panel */}
+        {editingRecord && metaDraft && (
+          <div className="rounded-xl border hairline-divider bg-[#121a2a] overflow-hidden text-xs">
+            <button
+              type="button"
+              onClick={() => setShowRepoMeta((v) => !v)}
+              className="w-full px-4 py-3 flex flex-wrap items-center justify-between gap-2 hover:bg-white/[0.03] cursor-pointer text-start"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <ShieldCheck
+                  className={`w-4 h-4 shrink-0 ${
+                    OR_AMIM_LAYERS[metaDraft.primaryLayer].requiresSafetyGate &&
+                    metaDraft.safetyLevel !== 'trauma_informed_verified'
+                      ? 'text-amber-300'
+                      : 'text-emerald-400'
+                  }`}
+                  aria-hidden="true"
+                />
+                <span className="font-bold text-[#f8f3e8]">
+                  {uiLanguage === 'en'
+                    ? 'Pedagogical Classification, L2/L3 Safety & Evidence'
+                    : uiLanguage === 'ar'
+                      ? 'التصنيف التربوي، سلامة L2/L3 والأدلة'
+                      : 'סיווג פדגוגי, בטיחות L2/L3 וראיות'}
+                </span>
+                <span className="text-stone-500">·</span>
+                <span className={`font-mono ${OR_AMIM_LAYERS[metaDraft.primaryLayer].accentClass}`}>
+                  {OR_AMIM_LAYERS[metaDraft.primaryLayer].shortCode}
+                </span>
+                <span className="text-stone-500">·</span>
+                <span className="text-stone-300">
+                  {LIFECYCLE_STATUS_LABELS[metaDraft.lifecycleStatus][uiLanguage]}
+                </span>
+                {metaDraft.reviewDueAt && (
+                  <>
+                    <span className="text-stone-500">·</span>
+                    <span
+                      className={`font-mono tabular-nums ${
+                        isReviewOverdue(metaDraft.reviewDueAt)
+                          ? 'text-rose-300'
+                          : isReviewDueSoon(metaDraft.reviewDueAt)
+                            ? 'text-amber-300'
+                            : 'text-stone-400'
+                      }`}
+                    >
+                      {metaDraft.reviewDueAt}
+                    </span>
+                  </>
+                )}
+              </div>
+              {showRepoMeta ? (
+                <ChevronUp className="w-4 h-4 text-stone-400" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-stone-400" aria-hidden="true" />
+              )}
+            </button>
+
+            {showRepoMeta && (
+              <div className="p-4 pt-3 border-t hairline-divider space-y-4">
+                {metaError && (
+                  <div
+                    role="alert"
+                    className="rounded-lg border border-rose-400/40 bg-rose-500/12 px-3 py-2 text-rose-200 flex items-start gap-2"
+                  >
+                    <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-rose-300" aria-hidden="true" />
+                    <span>{metaError}</span>
+                  </div>
+                )}
+
+                {(() => {
+                  const gatePreview = validateL2L3SafetyGate(
+                    metaDraft.primaryLayer,
+                    metaDraft.lifecycleStatus,
+                    metaDraft.safetyLevel,
+                    metaDraft.adaptationsAndBoundaries,
+                  );
+                  if (gatePreview.ok) return null;
+                  return (
+                    <div className="rounded-lg border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-amber-100 flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" aria-hidden="true" />
+                      <span>{gatePreview.reason?.[uiLanguage]}</span>
+                    </div>
+                  );
+                })()}
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-stone-300 mb-1">
+                      {uiLanguage === 'en' ? 'Primary Layer' : 'שכבה ראשית (L1–L4)'}
+                    </label>
+                    <select
+                      value={metaDraft.primaryLayer}
+                      onChange={(e) =>
+                        setMetaDraft((p) =>
+                          p ? { ...p, primaryLayer: e.target.value as PedagogicalLayerId } : p,
+                        )
+                      }
+                      className="w-full rounded-lg border hairline-divider bg-[#0b111c] px-2.5 py-1.5 text-stone-100"
+                    >
+                      {ALL_LAYER_IDS.map((lid) => (
+                        <option key={lid} value={lid}>
+                          {OR_AMIM_LAYERS[lid].shortCode} · {OR_AMIM_LAYERS[lid].title[uiLanguage]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-stone-300 mb-1">
+                      {uiLanguage === 'en' ? 'Lifecycle Status' : 'סטטוס אימות במאגר'}
+                    </label>
+                    <select
+                      value={metaDraft.lifecycleStatus}
+                      onChange={(e) =>
+                        setMetaDraft((p) =>
+                          p ? { ...p, lifecycleStatus: e.target.value as EditorialLifecycleStatus } : p,
+                        )
+                      }
+                      className="w-full rounded-lg border hairline-divider bg-[#0b111c] px-2.5 py-1.5 text-stone-100"
+                    >
+                      {(Object.keys(LIFECYCLE_STATUS_LABELS) as EditorialLifecycleStatus[]).map((st) => (
+                        <option key={st} value={st}>
+                          {LIFECYCLE_STATUS_LABELS[st][uiLanguage]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-stone-300 mb-1">
+                      {uiLanguage === 'en' ? 'Safety Level (L2/L3)' : 'רמת בטיחות סומטית־רגשית'}
+                    </label>
+                    <select
+                      value={metaDraft.safetyLevel}
+                      onChange={(e) =>
+                        setMetaDraft((p) =>
+                          p ? { ...p, safetyLevel: e.target.value as SafetyLevel } : p,
+                        )
+                      }
+                      className="w-full rounded-lg border hairline-divider bg-[#0b111c] px-2.5 py-1.5 text-stone-100"
+                    >
+                      {(Object.keys(SAFETY_LEVEL_LABELS) as SafetyLevel[]).map((sl) => (
+                        <option key={sl} value={sl}>
+                          {SAFETY_LEVEL_LABELS[sl][uiLanguage]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block text-stone-300 mb-1">
+                      {uiLanguage === 'en' ? 'Evidence Basis' : 'בסיס ראיות'}
+                    </label>
+                    <select
+                      value={metaDraft.evidenceBasis}
+                      onChange={(e) =>
+                        setMetaDraft((p) =>
+                          p ? { ...p, evidenceBasis: e.target.value as EvidenceBasis } : p,
+                        )
+                      }
+                      className="w-full rounded-lg border hairline-divider bg-[#0b111c] px-2.5 py-1.5 text-stone-100"
+                    >
+                      {(Object.keys(EVIDENCE_BASIS_LABELS) as EvidenceBasis[]).map((eb) => (
+                        <option key={eb} value={eb}>
+                          {EVIDENCE_BASIS_LABELS[eb][uiLanguage]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-stone-300 mb-1">
+                      {uiLanguage === 'en' ? 'Intensity' : 'עצימות'}
+                    </label>
+                    <select
+                      value={metaDraft.intensityLevel}
+                      onChange={(e) =>
+                        setMetaDraft((p) =>
+                          p ? { ...p, intensityLevel: e.target.value as IntensityLevel } : p,
+                        )
+                      }
+                      className="w-full rounded-lg border hairline-divider bg-[#0b111c] px-2.5 py-1.5 text-stone-100"
+                    >
+                      {(Object.keys(INTENSITY_LABELS) as IntensityLevel[]).map((il) => (
+                        <option key={il} value={il}>
+                          {INTENSITY_LABELS[il][uiLanguage]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-stone-300 mb-1">
+                      {uiLanguage === 'en' ? 'Pathway Stage' : 'שלב במסלול'}
+                    </label>
+                    <select
+                      value={metaDraft.pathwayStage}
+                      onChange={(e) =>
+                        setMetaDraft((p) =>
+                          p ? { ...p, pathwayStage: e.target.value as PathwayStage } : p,
+                        )
+                      }
+                      className="w-full rounded-lg border hairline-divider bg-[#0b111c] px-2.5 py-1.5 text-stone-100"
+                    >
+                      {(Object.keys(PATHWAY_STAGE_LABELS) as PathwayStage[]).map((ps) => (
+                        <option key={ps} value={ps}>
+                          {PATHWAY_STAGE_LABELS[ps][uiLanguage]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-stone-300 mb-1">
+                      {uiLanguage === 'en' ? 'Review Due (YYYY-MM-DD)' : 'תאריך ריענון'}
+                    </label>
+                    <input
+                      type="date"
+                      dir="ltr"
+                      value={metaDraft.reviewDueAt}
+                      onChange={(e) =>
+                        setMetaDraft((p) => (p ? { ...p, reviewDueAt: e.target.value } : p))
+                      }
+                      className="w-full rounded-lg border hairline-divider bg-[#0b111c] px-2.5 py-1.5 text-stone-100 font-mono tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block text-stone-300 mb-1">
+                      {uiLanguage === 'en' ? 'Certainty (0-100)' : 'ודאות (0–100)'}
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={metaDraft.certaintyScore}
+                      onChange={(e) =>
+                        setMetaDraft((p) =>
+                          p ? { ...p, certaintyScore: Math.max(0, Math.min(100, Number(e.target.value) || 0)) } : p,
+                        )
+                      }
+                      className="w-full rounded-lg border hairline-divider bg-[#0b111c] px-2.5 py-1.5 text-stone-100 font-mono tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-stone-300 mb-1">
+                      {uiLanguage === 'en' ? 'Reliability (1-5)' : 'מהימנות (1–5)'}
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={5}
+                      value={metaDraft.reliabilityScore}
+                      onChange={(e) =>
+                        setMetaDraft((p) =>
+                          p ? { ...p, reliabilityScore: Math.max(1, Math.min(5, Number(e.target.value) || 1)) } : p,
+                        )
+                      }
+                      className="w-full rounded-lg border hairline-divider bg-[#0b111c] px-2.5 py-1.5 text-stone-100 font-mono tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-stone-300 mb-1">
+                      {uiLanguage === 'en' ? 'Duration (min)' : 'משך (דק׳)'}
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={240}
+                      value={metaDraft.durationMinutes}
+                      onChange={(e) =>
+                        setMetaDraft((p) =>
+                          p ? { ...p, durationMinutes: Math.max(1, Math.min(240, Number(e.target.value) || 15)) } : p,
+                        )
+                      }
+                      className="w-full rounded-lg border hairline-divider bg-[#0b111c] px-2.5 py-1.5 text-stone-100 font-mono tabular-nums"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <span className="block text-stone-300">
+                      {uiLanguage === 'en' ? 'Directed Process' : 'תהליך מכוון'}
+                    </span>
+                    <div className="flex flex-wrap gap-1">
+                      {(Object.keys(DIRECTED_PROCESS_LABELS) as DirectedProcess[]).map((dp) => {
+                        const active = metaDraft.directedProcess.includes(dp);
+                        return (
+                          <button
+                            key={dp}
+                            type="button"
+                            onClick={() =>
+                              setMetaDraft((p) => {
+                                if (!p) return p;
+                                const has = p.directedProcess.includes(dp);
+                                const next = has
+                                  ? p.directedProcess.filter((x) => x !== dp)
+                                  : [...p.directedProcess, dp];
+                                return { ...p, directedProcess: next.length > 0 ? next : [dp] };
+                              })
+                            }
+                            className={`px-2 py-1 rounded border text-[11px] cursor-pointer whitespace-nowrap ${
+                              active
+                                ? 'border-amber-400 bg-amber-500/20 text-amber-100'
+                                : 'hairline-divider bg-[#0b111c] text-stone-400'
+                            }`}
+                          >
+                            {DIRECTED_PROCESS_LABELS[dp][uiLanguage]}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Source / Evidence (DOI/URL) */}
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block text-stone-300 mb-1">
+                      {uiLanguage === 'en' ? 'Source Type' : 'סוג מקור'}
+                    </label>
+                    <select
+                      value={metaDraft.source.type}
+                      onChange={(e) =>
+                        setMetaDraft((p) =>
+                          p
+                            ? { ...p, source: { ...p.source, type: e.target.value as SourceKind } }
+                            : p,
+                        )
+                      }
+                      className="w-full rounded-lg border hairline-divider bg-[#0b111c] px-2.5 py-1.5 text-stone-100"
+                    >
+                      <option value="editorial">Editorial / מערכת</option>
+                      <option value="academic">Academic / מחקרי</option>
+                      <option value="community">Community / קהילתי</option>
+                      <option value="primary_text">Primary Text / מקור ראשוני</option>
+                      <option value="web">Web / רשת</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-stone-300 mb-1">
+                      {uiLanguage === 'en' ? 'Source Author' : 'מחבר / מוסד'}
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={REPOSITORY_LIMITS.AUTHOR_MAX}
+                      value={metaDraft.source.author}
+                      onChange={(e) =>
+                        setMetaDraft((p) =>
+                          p ? { ...p, source: { ...p.source, author: e.target.value } } : p,
+                        )
+                      }
+                      className="w-full rounded-lg border hairline-divider bg-[#0b111c] px-2.5 py-1.5 text-stone-100"
+                    />
+                  </div>
+                  <div className="md:col-span-2">
+                    <label className="block text-stone-300 mb-1">
+                      {uiLanguage === 'en' ? 'Evidence URL / DOI' : 'קישור מקור (https:// או doi:)'}
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        dir="ltr"
+                        maxLength={REPOSITORY_LIMITS.URL_MAX}
+                        placeholder="https://... or doi:10...."
+                        value={metaDraft.source.url}
+                        onChange={(e) =>
+                          setMetaDraft((p) =>
+                            p ? { ...p, source: { ...p.source, url: e.target.value } } : p,
+                          )
+                        }
+                        className="flex-1 rounded-lg border hairline-divider bg-[#0b111c] px-2.5 py-1.5 text-stone-100 font-mono"
+                      />
+                      <label className="inline-flex items-center gap-1.5 text-stone-300 whitespace-nowrap cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={metaDraft.source.linkHealthy}
+                          onChange={(e) =>
+                            setMetaDraft((p) =>
+                              p
+                                ? { ...p, source: { ...p.source, linkHealthy: e.target.checked } }
+                                : p,
+                            )
+                          }
+                        />
+                        <span>{uiLanguage === 'en' ? 'Valid' : 'תקין'}</span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Adaptations, Audience & Aliases */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-stone-300 mb-1">
+                      {uiLanguage === 'en'
+                        ? 'Adaptations & Boundaries (required for L2/L3 none_required)'
+                        : 'התאמות, גבולות ונימוק בטיחות'}
+                    </label>
+                    <textarea
+                      rows={2}
+                      maxLength={REPOSITORY_LIMITS.ADAPTATIONS_MAX}
+                      value={metaDraft.adaptationsAndBoundaries}
+                      onChange={(e) =>
+                        setMetaDraft((p) =>
+                          p ? { ...p, adaptationsAndBoundaries: e.target.value } : p,
+                        )
+                      }
+                      className="w-full rounded-lg border hairline-divider bg-[#0b111c] px-2.5 py-1.5 text-stone-100"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <div>
+                      <label className="block text-stone-300 mb-1">
+                        {uiLanguage === 'en' ? 'Normalized Aliases (comma separated)' : 'שמות נרדפים לזיהוי כפילויות (מופרד בפסיק)'}
+                      </label>
+                      <input
+                        type="text"
+                        value={metaAliases}
+                        onChange={(e) => setMetaAliases(e.target.value)}
+                        className="w-full rounded-lg border hairline-divider bg-[#0b111c] px-2.5 py-1.5 text-stone-100"
+                      />
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      <input
+                        type="text"
+                        placeholder={uiLanguage === 'en' ? 'Ages' : 'גילאים'}
+                        value={metaDraft.audience.ages}
+                        onChange={(e) =>
+                          setMetaDraft((p) =>
+                            p ? { ...p, audience: { ...p.audience, ages: e.target.value } } : p,
+                          )
+                        }
+                        className="rounded-lg border hairline-divider bg-[#0b111c] px-2 py-1 text-stone-100"
+                      />
+                      <input
+                        type="text"
+                        placeholder={uiLanguage === 'en' ? 'Setting' : 'סביבה'}
+                        value={metaDraft.audience.setting}
+                        onChange={(e) =>
+                          setMetaDraft((p) =>
+                            p ? { ...p, audience: { ...p.audience, setting: e.target.value } } : p,
+                          )
+                        }
+                        className="rounded-lg border hairline-divider bg-[#0b111c] px-2 py-1 text-stone-100"
+                      />
+                      <input
+                        type="text"
+                        placeholder={uiLanguage === 'en' ? 'Group' : 'הרכב'}
+                        value={metaDraft.audience.groupSize}
+                        onChange={(e) =>
+                          setMetaDraft((p) =>
+                            p ? { ...p, audience: { ...p.audience, groupSize: e.target.value } } : p,
+                          )
+                        }
+                        className="rounded-lg border hairline-divider bg-[#0b111c] px-2 py-1 text-stone-100"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Activity Plan */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-stone-300 mb-1">
+                      {uiLanguage === 'en' ? 'Activity Opening' : 'פתיחה ועיגון'}
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={REPOSITORY_LIMITS.ACTIVITY_STEP_MAX}
+                      value={metaDraft.activityPlan.opening}
+                      onChange={(e) =>
+                        setMetaDraft((p) =>
+                          p ? { ...p, activityPlan: { ...p.activityPlan, opening: e.target.value } } : p,
+                        )
+                      }
+                      className="w-full rounded-lg border hairline-divider bg-[#0b111c] px-2.5 py-1.5 text-stone-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-stone-300 mb-1">
+                      {uiLanguage === 'en' ? 'Exploration' : 'חקירה והתנסות'}
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={REPOSITORY_LIMITS.ACTIVITY_STEP_MAX}
+                      value={metaDraft.activityPlan.exploration}
+                      onChange={(e) =>
+                        setMetaDraft((p) =>
+                          p ? { ...p, activityPlan: { ...p.activityPlan, exploration: e.target.value } } : p,
+                        )
+                      }
+                      className="w-full rounded-lg border hairline-divider bg-[#0b111c] px-2.5 py-1.5 text-stone-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-stone-300 mb-1">
+                      {uiLanguage === 'en' ? 'Reflection' : 'שיתוף וסיכום'}
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={REPOSITORY_LIMITS.ACTIVITY_STEP_MAX}
+                      value={metaDraft.activityPlan.reflection}
+                      onChange={(e) =>
+                        setMetaDraft((p) =>
+                          p ? { ...p, activityPlan: { ...p.activityPlan, reflection: e.target.value } } : p,
+                        )
+                      }
+                      className="w-full rounded-lg border hairline-divider bg-[#0b111c] px-2.5 py-1.5 text-stone-100"
+                    />
+                  </div>
+                </div>
+
+                {/* 4 Layer Tag Lists */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block text-sky-300 mb-1">L1 Tags</label>
+                    <input
+                      type="text"
+                      value={metaL1Tags}
+                      onChange={(e) => setMetaL1Tags(e.target.value)}
+                      placeholder="מסורת, שפה..."
+                      className="w-full rounded-lg border hairline-divider bg-[#0b111c] px-2.5 py-1.5 text-stone-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-emerald-300 mb-1">L2 Tags</label>
+                    <input
+                      type="text"
+                      value={metaL2Tags}
+                      onChange={(e) => setMetaL2Tags(e.target.value)}
+                      placeholder="נשימה, עיגון..."
+                      className="w-full rounded-lg border hairline-divider bg-[#0b111c] px-2.5 py-1.5 text-stone-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-amber-300 mb-1">L3 Tags</label>
+                    <input
+                      type="text"
+                      value={metaL3Tags}
+                      onChange={(e) => setMetaL3Tags(e.target.value)}
+                      placeholder="אמפתיה, כבוד..."
+                      className="w-full rounded-lg border hairline-divider bg-[#0b111c] px-2.5 py-1.5 text-stone-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-violet-300 mb-1">L4 Tags</label>
+                    <input
+                      type="text"
+                      value={metaL4Tags}
+                      onChange={(e) => setMetaL4Tags(e.target.value)}
+                      placeholder="ציר הזמן, מחקר..."
+                      className="w-full rounded-lg border hairline-divider bg-[#0b111c] px-2.5 py-1.5 text-stone-100"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t hairline-divider">
+                  <span className="text-[11px] text-stone-400">
+                    {canSaveRepoMeta
+                      ? uiLanguage === 'en'
+                        ? 'Saved separately in repositoryMetadata without overwriting live text.'
+                        : 'נשמר באוסף נפרד (repositoryMetadata) ללא דריסת התוכן החי.'
+                      : uiLanguage === 'en'
+                        ? 'Read-only: Domain Manager or Super Admin in scope can update metadata.'
+                        : 'קריאה בלבד: מנהל/ת תחום (בטווח המורשה) או מנהל/ת־על יכולים לשמור סיווג ובטיחות.'}
+                  </span>
+                  {canSaveRepoMeta && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleSaveMetaClick()}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-slate-950 font-bold cursor-pointer whitespace-nowrap"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{uiLanguage === 'en' ? 'Save Metadata & Safety' : 'שמור סיווג ובטיחות'}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         {respectError && (
           <div
             role="alert"
@@ -869,25 +1655,39 @@ export function BackOfficeContentStudio({
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void handleAction('draft')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border hairline-divider hover:bg-white/10 text-xs font-semibold text-stone-200 cursor-pointer whitespace-nowrap"
-              >
-                <Save className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{STUDIO_COPY.saveDraft[uiLanguage]}</span>
-              </button>
+              {canAuthor && (
+                <>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleAction('draft')}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border hairline-divider hover:bg-white/10 text-xs font-semibold text-stone-200 cursor-pointer whitespace-nowrap"
+                  >
+                    <Save className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{STUDIO_COPY.saveDraft[uiLanguage]}</span>
+                  </button>
 
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void handleAction('pending_review')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 disabled:opacity-60 text-slate-950 text-xs font-bold cursor-pointer whitespace-nowrap"
-              >
-                <Send className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{STUDIO_COPY.submitReview[uiLanguage]}</span>
-              </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleAction('pending_review')}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 disabled:opacity-60 text-slate-950 text-xs font-bold cursor-pointer whitespace-nowrap"
+                  >
+                    <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{STUDIO_COPY.submitReview[uiLanguage]}</span>
+                  </button>
+                </>
+              )}
+              {onQuickRecommend && editingRecord && (
+                <button
+                  type="button"
+                  onClick={() => onQuickRecommend(editingRecord.itemId)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-amber-400/40 hover:bg-amber-500/15 text-xs font-semibold text-amber-200 cursor-pointer whitespace-nowrap"
+                >
+                  <MessageSquarePlus className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{uiLanguage === 'en' ? 'Add Recommendation' : 'הוסף המלצת עריכה'}</span>
+                </button>
+              )}
             </div>
 
             {canPublishDirect && (
@@ -927,14 +1727,16 @@ export function BackOfficeContentStudio({
             showLabel
             customLabel={STUDIO_COPY.editorGuideLink[uiLanguage]}
           />
-          <button
-            type="button"
-            onClick={openCreateNew}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>{STUDIO_COPY.newItem[uiLanguage]}</span>
-          </button>
+          {canAuthor && (
+            <button
+              type="button"
+              onClick={openCreateNew}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{STUDIO_COPY.newItem[uiLanguage]}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -960,9 +1762,31 @@ export function BackOfficeContentStudio({
         })}
       </div>
 
+      {/* Active Query Rule Banner */}
+      {activeQueryRule && (
+        <div className="rounded-xl border border-amber-400/40 bg-amber-500/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <Filter className="w-3.5 h-3.5 text-amber-300 shrink-0" aria-hidden="true" />
+            <span className="font-semibold text-amber-100">{activeQueryRule.title}</span>
+            <span className="text-stone-500">·</span>
+            <span className="font-mono text-stone-300 truncate">{activeQueryRule.expression}</span>
+          </div>
+          {onClearQueryRule && (
+            <button
+              type="button"
+              onClick={onClearQueryRule}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-amber-400/40 hover:bg-amber-500/20 text-amber-100 cursor-pointer whitespace-nowrap"
+            >
+              <X className="w-3 h-3" aria-hidden="true" />
+              <span>{uiLanguage === 'en' ? 'Clear Rule' : 'נקה כלל'}</span>
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Filter Toolbar */}
-      <div className="flex flex-wrap items-center gap-3 text-xs">
-        <div className="relative flex-1 min-w-[200px]">
+      <div className="flex flex-wrap items-center gap-2.5 text-xs">
+        <div className="relative flex-1 min-w-[190px]">
           <Search
             className="w-3.5 h-3.5 text-stone-400 absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none"
             aria-hidden="true"
@@ -1005,6 +1829,34 @@ export function BackOfficeContentStudio({
             );
           })}
         </select>
+
+        <select
+          aria-label="Layer filter"
+          value={layerFilter}
+          onChange={(e) => setLayerFilter(e.target.value as 'all' | PedagogicalLayerId)}
+          className="rounded-lg border hairline-divider bg-[#121a2a] px-3 py-2 text-xs text-stone-200"
+        >
+          <option value="all">{uiLanguage === 'en' ? 'All Layers' : 'כל השכבות (L1–L4)'}</option>
+          {ALL_LAYER_IDS.map((lid) => (
+            <option key={lid} value={lid}>
+              {OR_AMIM_LAYERS[lid].shortCode} · {OR_AMIM_LAYERS[lid].title[uiLanguage]}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Evidence and safety filter"
+          value={repoFilter}
+          onChange={(e) =>
+            setRepoFilter(e.target.value as 'all' | 'has_evidence' | 'safety_pending' | 'review_due')
+          }
+          className="rounded-lg border hairline-divider bg-[#121a2a] px-3 py-2 text-xs text-stone-200"
+        >
+          <option value="all">{uiLanguage === 'en' ? 'Evidence / Safety: All' : 'ראיות ובטיחות: הכל'}</option>
+          <option value="has_evidence">{uiLanguage === 'en' ? 'Has DOI/URL Source' : 'עם מקור מאומת (DOI/URL)'}</option>
+          <option value="safety_pending">{uiLanguage === 'en' ? 'L2/L3 Safety Pending' : 'ממתין לאימות בטיחות L2/L3'}</option>
+          <option value="review_due">{uiLanguage === 'en' ? 'Review Due / Overdue' : 'מועד ריענון קרוב / עבר'}</option>
+        </select>
       </div>
 
       {/* Clean Single-Elevation Hairline Table */}
@@ -1046,17 +1898,70 @@ export function BackOfficeContentStudio({
                   (d.status === 'draft' || d.status === 'pending_review'),
               );
 
+              const meta = metadataById[rec.itemId];
+              const itemLayerId = meta?.primaryLayer ?? defaultLayerForContentType(rec.contentType);
+              const itemLayer = OR_AMIM_LAYERS[itemLayerId];
+              const hasSource = hasEvidenceSource(meta);
+              const safetyPending =
+                itemLayer.requiresSafetyGate && meta?.safetyLevel !== 'trauma_informed_verified';
+              const overdue = meta?.reviewDueAt ? isReviewOverdue(meta.reviewDueAt) : false;
+              const dueSoon =
+                !overdue && meta?.reviewDueAt ? isReviewDueSoon(meta.reviewDueAt) : false;
+              const inCommScope = isWithinOptionalScope(
+                access.allowedCommunities,
+                rec.communityId,
+              );
+              const inLayerScope = isWithinOptionalScope(access.allowedLayers, itemLayerId);
+              const canEditRow =
+                canAuthor && (access.kind === 'super_admin' || (inCommScope && inLayerScope));
+
               return (
                 <tr key={rec.itemId} className="hover:bg-white/[0.025]">
                   <td className="py-3 pe-3">
                     <p className="font-semibold text-stone-100">{displayTitle}</p>
-                    <p className="text-[11px] text-stone-500 font-mono">
-                      {rec.itemId} ·{' '}
-                      {rec.isCustom
-                        ? STUDIO_COPY.customBadge[uiLanguage]
-                        : rec.publishedOverride
-                          ? `${STUDIO_COPY.overriddenBadge[uiLanguage]} v${rec.publishedOverride.version}`
-                          : STUDIO_COPY.builtInBadge[uiLanguage]}
+                    <p className="text-[11px] text-stone-500 font-mono flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                      <span>{rec.itemId}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className={itemLayer.accentClass}>{itemLayer.shortCode}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        {rec.isCustom
+                          ? STUDIO_COPY.customBadge[uiLanguage]
+                          : rec.publishedOverride
+                            ? `${STUDIO_COPY.overriddenBadge[uiLanguage]} v${rec.publishedOverride.version}`
+                            : STUDIO_COPY.builtInBadge[uiLanguage]}
+                      </span>
+                      {hasSource && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="inline-flex items-center gap-0.5 text-emerald-400">
+                            <Link2 className="w-3 h-3" aria-hidden="true" />
+                            <span>{uiLanguage === 'en' ? 'Source' : 'מקור'}</span>
+                          </span>
+                        </>
+                      )}
+                      {safetyPending && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="inline-flex items-center gap-0.5 text-amber-300">
+                            <AlertTriangle className="w-3 h-3" aria-hidden="true" />
+                            <span>{uiLanguage === 'en' ? 'Safety pending' : 'בטיחות ממתינה'}</span>
+                          </span>
+                        </>
+                      )}
+                      {(overdue || dueSoon) && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span
+                            className={`inline-flex items-center gap-0.5 tabular-nums ${
+                              overdue ? 'text-rose-300' : 'text-amber-200'
+                            }`}
+                          >
+                            <Clock className="w-3 h-3" aria-hidden="true" />
+                            <span>{meta?.reviewDueAt}</span>
+                          </span>
+                        </>
+                      )}
                     </p>
                   </td>
                   <td className="py-3 pe-3 text-stone-300">{rec.communityId}</td>
@@ -1088,14 +1993,46 @@ export function BackOfficeContentStudio({
                     </span>
                   </td>
                   <td className="py-3 text-end">
-                    <button
-                      type="button"
-                      onClick={() => openEditorForRecord(rec)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border hairline-divider hover:border-amber-400/60 hover:bg-amber-500/10 text-stone-100 font-medium cursor-pointer whitespace-nowrap"
-                    >
-                      <FileEdit className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
-                      <span>{uiLanguage === 'en' ? 'Edit' : 'עריכה'}</span>
-                    </button>
+                    <div className="inline-flex items-center justify-end gap-1.5">
+                      {onQuickRecommend && (
+                        <button
+                          type="button"
+                          onClick={() => onQuickRecommend(rec.itemId)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border hairline-divider hover:border-amber-400/50 hover:bg-amber-500/10 text-stone-200 font-medium cursor-pointer whitespace-nowrap"
+                          title={uiLanguage === 'en' ? 'Add editorial recommendation' : 'הוסף המלצת עריכה'}
+                        >
+                          <MessageSquarePlus className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
+                          <span>{uiLanguage === 'en' ? 'Recommend' : 'המלצה'}</span>
+                        </button>
+                      )}
+                      {canEditRow ? (
+                        <button
+                          type="button"
+                          onClick={() => openEditorForRecord(rec)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border hairline-divider hover:border-amber-400/60 hover:bg-amber-500/10 text-stone-100 font-medium cursor-pointer whitespace-nowrap"
+                        >
+                          <FileEdit className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
+                          <span>{uiLanguage === 'en' ? 'Edit' : 'עריכה'}</span>
+                        </button>
+                      ) : canAuthor ? (
+                        <span
+                          title={
+                            uiLanguage === 'en'
+                              ? 'Outside your assigned community or layer scope'
+                              : uiLanguage === 'ar'
+                                ? 'خارج نطاق الطائفة أو الطبقة المخصّصة لك'
+                                : 'מחוץ להיקף הקהילה או השכבה שהוגדר עבורך'
+                          }
+                          className="px-2 py-1 text-[11px] font-medium text-stone-500 whitespace-nowrap"
+                        >
+                          {uiLanguage === 'en'
+                            ? 'Out of scope'
+                            : uiLanguage === 'ar'
+                              ? 'خارج النطاق'
+                              : 'נעול להיקף'}
+                        </span>
+                      ) : null}
+                    </div>
                   </td>
                 </tr>
               );

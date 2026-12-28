@@ -3,9 +3,14 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { PrivacySafeTrafficTracker } from './analytics/trafficTracker';
 import type { TrafficSectionId } from './analytics/trafficTypes';
 import { prophetVoice } from './audio/prophetVoice';
+import {
+  isMusicTrackId,
+  type MusicTrackId,
+  type ShofarCallKind,
+} from './audio/musicPatterns';
 import { SpatialAudioEngine } from './audio/spatialAudio';
-import { AdminDashboardModal } from './components/AdminDashboardModal';
 import { BottomDock } from './components/BottomDock';
+import { ClassroomUnlockModal } from './components/ClassroomUnlockModal';
 
 const BackOfficeModal = lazy(() =>
   import('./components/backoffice/BackOfficeModal').then((m) => ({
@@ -38,7 +43,14 @@ import {
   type UniversalIdeaId,
 } from './data/contentMatrix';
 import type { GuideTab } from './data/guides';
+import type { KnowledgeNodeTarget } from './data/knowledgeLinks';
 import { VIRTUE_STATIONS } from './data/newContent';
+import {
+  hashClassroomPin,
+  loadClassroomMode,
+  saveClassroomMode,
+  type ClassroomModeState,
+} from './game/classroomMode';
 import { getNextThreeFaithsTarget } from './game/progression';
 import { pickNextProphetTip } from './game/prophetTips';
 import { LiveContentProvider } from './hooks/LiveContentContext';
@@ -65,6 +77,8 @@ const PREFS_STORAGE_KEY = 'hoshen_hosen_ui_prefs_v1';
 interface UiPrefs {
   gender: Gender;
   lightingMode: LightingMode;
+  musicTrack: MusicTrackId;
+  shofarEnabled: boolean;
 }
 
 function loadUiPrefs(): UiPrefs {
@@ -75,12 +89,14 @@ function loadUiPrefs(): UiPrefs {
       return {
         gender: data.gender === 'male' ? 'male' : 'female',
         lightingMode: (Number.isInteger(data.lightingMode) ? data.lightingMode % 4 : 0) as LightingMode,
+        musicTrack: isMusicTrackId(data.musicTrack) ? data.musicTrack : 'shevet_achim',
+        shofarEnabled: typeof data.shofarEnabled === 'boolean' ? data.shofarEnabled : true,
       };
     }
   } catch {
     // ignore storage errors
   }
-  return { gender: 'female', lightingMode: 0 };
+  return { gender: 'female', lightingMode: 0, musicTrack: 'shevet_achim', shofarEnabled: true };
 }
 
 const TOAST_COPY = {
@@ -179,7 +195,14 @@ function InnerApp() {
   const [lightingMode, setLightingMode] = useState<LightingMode>(initialPrefs.current.lightingMode);
   const [muted, setMuted] = useState(false);
   const [volume, setVolume] = useState(0.65);
+  const [musicTrack, setMusicTrack] = useState<MusicTrackId>(initialPrefs.current.musicTrack);
+  const [shofarEnabled, setShofarEnabled] = useState<boolean>(initialPrefs.current.shofarEnabled);
   const [dockCollapsed, setDockCollapsed] = useState(false);
+  const [readingPopoverOpen, setReadingPopoverOpen] = useState(false);
+  const [classroomMode, setClassroomMode] = useState<ClassroomModeState>(() =>
+    loadClassroomMode(),
+  );
+  const [classroomModalMode, setClassroomModalMode] = useState<'enable' | 'unlock' | null>(null);
 
   const [activeModal, setActiveModal] = useState<ActiveModal>(null);
   const [explorerTab, setExplorerTab] = useState<ExplorerTab>('sources');
@@ -237,15 +260,15 @@ function InnerApp() {
     toastTimerRef.current = window.setTimeout(() => setToast(null), 3400);
   }, []);
 
-  // Persist avatar & lighting preferences
+  // Persist avatar, lighting, music track & shofar preferences
   useEffect(() => {
     try {
-      const snap: UiPrefs = { gender, lightingMode };
+      const snap: UiPrefs = { gender, lightingMode, musicTrack, shofarEnabled };
       localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(snap));
     } catch {
       // ignore storage errors
     }
-  }, [gender, lightingMode]);
+  }, [gender, lightingMode, musicTrack, shofarEnabled]);
 
   const canOpenIntegrationGate =
     integrationGateUnlocked &&
@@ -314,6 +337,8 @@ function InnerApp() {
     if (!container) return;
 
     const audio = new SpatialAudioEngine();
+    audio.setTrack(initialPrefs.current.musicTrack);
+    audio.setShofarEnabled(initialPrefs.current.shofarEnabled);
     audioRef.current = audio;
 
     const unsubVoice = prophetVoice.subscribe((vs) => {
@@ -542,11 +567,37 @@ function InnerApp() {
     return () => window.removeEventListener('hashchange', syncHash);
   }, []);
 
+  // Persist Classroom Mode & apply clean enlarged projector scale when active
+  useEffect(() => {
+    saveClassroomMode(classroomMode);
+    if (typeof document !== 'undefined') {
+      document.documentElement.style.fontSize =
+        classroomMode.enabled && classroomMode.boardScale ? '112.5%' : '';
+    }
+    return () => {
+      if (typeof document !== 'undefined') {
+        document.documentElement.style.fontSize = '';
+      }
+    };
+  }, [classroomMode]);
+
+  // Close reading popover whenever a modal opens
+  useEffect(() => {
+    if (activeModal !== null) {
+      setReadingPopoverOpen(false);
+    }
+  }, [activeModal]);
+
   const handleOpenBackOffice = useCallback(() => {
+    if (classroomMode.enabled) {
+      setClassroomModalMode('unlock');
+      return;
+    }
     prophetVoice.stop();
     setComicTipIndex(null);
+    setReadingPopoverOpen(false);
     setActiveModal('backoffice');
-  }, []);
+  }, [classroomMode.enabled]);
 
   const handleCloseBackOffice = useCallback(() => {
     setActiveModal(null);
@@ -707,6 +758,42 @@ function InnerApp() {
     audioRef.current?.setVolume(v);
     prophetVoice.setVolume(v);
   };
+
+  const handleSelectMusicTrack = useCallback(
+    (trackId: MusicTrackId) => {
+      audioRef.current?.unlock();
+      if (muted) {
+        setMuted(false);
+        audioRef.current?.setMuted(false);
+        prophetVoice.setMuted(false);
+      }
+      setMusicTrack(trackId);
+      audioRef.current?.setTrack(trackId);
+    },
+    [muted],
+  );
+
+  const handleToggleShofar = useCallback(() => {
+    setShofarEnabled((prev) => {
+      const next = !prev;
+      audioRef.current?.setShofarEnabled(next);
+      return next;
+    });
+  }, []);
+
+  const handleTriggerShofar = useCallback(
+    (kind: ShofarCallKind) => {
+      if (!shofarEnabled) return;
+      audioRef.current?.unlock();
+      if (muted) {
+        setMuted(false);
+        audioRef.current?.setMuted(false);
+        prophetVoice.setMuted(false);
+      }
+      audioRef.current?.playShofarBlast(kind);
+    },
+    [muted, shofarEnabled],
+  );
 
   const triggerNearby = useCallback(() => {
     const n = stateRef.current.nearby;
@@ -988,6 +1075,36 @@ function InnerApp() {
     tryOpenGate,
   ]);
 
+  const handleNavigateKnowledgeTarget = useCallback(
+    (target: KnowledgeNodeTarget) => {
+      prophetVoice.stop();
+      audioRef.current?.unlock();
+      audioRef.current?.playChime(523.25, 0.18, 0.08);
+      if (target.kind === 'station') {
+        handleTeleportStation(target.stationId);
+      } else if (target.kind === 'virtue') {
+        engineRef.current?.teleportToVirtue(target.virtueId);
+        setActiveVirtueId(target.virtueId);
+        setActiveModal('virtue');
+      } else if (target.kind === 'hall') {
+        setHallInitialCommunityId(
+          target.communityId && target.communityId !== 'all' ? target.communityId : null,
+        );
+        setHallInitialMainView(target.view);
+        setComicTipIndex(null);
+        setActiveModal('hall');
+      } else if (target.kind === 'explorer') {
+        openExplorer(target.tab, {
+          community: target.community ?? 'all',
+          characterId: null,
+          idea: 'all',
+          place: 'all',
+        });
+      }
+    },
+    [handleTeleportStation, openExplorer],
+  );
+
   const isHeJunior = language === 'he' && ageTier === 'junior';
   const guidedStripText = isHeJunior
     ? applyNiqqudMode(nextGuidedTarget.prophetLine, session.niqqudEnabled)
@@ -1104,9 +1221,16 @@ function InnerApp() {
           complexityBand={complexityBand}
           gender={gender}
           isReturning={hasEnteredWorld}
-          onLanguageChange={setLanguage}
-          onAgeTierChange={setAgeTier}
-          onComplexityBandChange={setComplexityBand}
+          classroomModeEnabled={classroomMode.enabled}
+          onLanguageChange={(lang) => {
+            if (!classroomMode.enabled) setLanguage(lang);
+          }}
+          onAgeTierChange={(tier) => {
+            if (!classroomMode.enabled) setAgeTier(tier);
+          }}
+          onComplexityBandChange={(band) => {
+            if (!classroomMode.enabled) setComplexityBand(band);
+          }}
           onGenderChange={handleGenderChange}
           onOpenGuide={handleOpenGuide}
           onOpenHall={() => {
@@ -1122,7 +1246,7 @@ function InnerApp() {
               place: 'all',
             });
           }}
-          onResetGame={handleResetProgress}
+          onResetGame={classroomMode.enabled ? undefined : handleResetProgress}
           onStart={handleStart}
         />
       )}
@@ -1138,10 +1262,20 @@ function InnerApp() {
             collectedTokens={session.collectedTokens}
             integrationGateUnlocked={canOpenIntegrationGate}
             cameraMode={cameraMode}
+            popoverOpen={readingPopoverOpen}
+            onPopoverOpenChange={setReadingPopoverOpen}
+            classroomModeEnabled={classroomMode.enabled}
+            onRequestUnlockClassroom={() => setClassroomModalMode('unlock')}
             onCycleCamera={handleCycleCamera}
-            onLanguageChange={setLanguage}
-            onAgeTierChange={setAgeTier}
-            onComplexityBandChange={setComplexityBand}
+            onLanguageChange={(lang) => {
+              if (!classroomMode.enabled) setLanguage(lang);
+            }}
+            onAgeTierChange={(tier) => {
+              if (!classroomMode.enabled) setAgeTier(tier);
+            }}
+            onComplexityBandChange={(band) => {
+              if (!classroomMode.enabled) setComplexityBand(band);
+            }}
             onOpenGate={tryOpenGate}
             onOpenGuide={() => handleOpenGuide('student')}
             onReturnToStart={handleReturnToFramingStory}
@@ -1184,6 +1318,7 @@ function InnerApp() {
                 engineRef.current?.teleportToVirtue(virtueId);
               }}
               onOpenGate={tryOpenGate}
+              onOpenExplorer={() => openExplorer('sources')}
               onOpenFullGuide={() => handleOpenGuide('student')}
             />
           )}
@@ -1288,6 +1423,7 @@ function InnerApp() {
             lastTreePosition={lastTreePosition}
             completedStationsCount={session.completedStations.length}
             totalStationsCount={stations.length}
+            classroomModeEnabled={classroomMode.enabled}
             collapsed={dockCollapsed}
             onToggleCollapsed={() => setDockCollapsed((c) => !c)}
             cameraMode={cameraMode}
@@ -1299,6 +1435,11 @@ function InnerApp() {
             onToggleMute={handleToggleMute}
             volume={volume}
             onVolumeChange={handleVolumeChange}
+            selectedMusicTrack={musicTrack}
+            onSelectMusicTrack={handleSelectMusicTrack}
+            shofarEnabled={shofarEnabled}
+            onToggleShofar={handleToggleShofar}
+            onTriggerShofar={handleTriggerShofar}
             journalCount={session.journalEntries.length}
             reducedMotion={session.reducedMotion}
             onToggleReducedMotion={() => setReducedMotion(!session.reducedMotion)}
@@ -1308,11 +1449,11 @@ function InnerApp() {
               setComicTipIndex(null);
               setActiveModal('hall');
             }}
-            onOpenAdmin={() => {
+            onOpenGuidedTour={() => {
               setComicTipIndex(null);
-              setActiveModal('admin');
+              setActiveModal('guide_companion');
             }}
-            onOpenBackOffice={handleOpenBackOffice}
+            onOpenBackOffice={classroomMode.enabled ? undefined : handleOpenBackOffice}
             onOpenRiddles={() => openExplorer('map')}
             onOpenCharacters={() => openExplorer('characters', { characterId: null })}
             onOpenDialogue={() => openExplorer('dialogue')}
@@ -1356,6 +1497,7 @@ function InnerApp() {
           onRespectEvent={recordRespectEvent}
           onGoToNextMission={handleGoToNextMission}
           onOpenGuidedTour={() => setActiveModal('guide_companion')}
+          onNavigateKnowledgeTarget={handleNavigateKnowledgeTarget}
           onClose={() => setActiveModal(null)}
           onCompleteStation={handleCompleteThreeFaithsStation}
         />
@@ -1374,6 +1516,7 @@ function InnerApp() {
           onComplexityBandChange={setComplexityBand}
           onGoToNextMission={handleGoToNextMission}
           onOpenGuidedTour={() => setActiveModal('guide_companion')}
+          onNavigateKnowledgeTarget={handleNavigateKnowledgeTarget}
           onComplete={handleCompleteVirtue}
           onClose={() => setActiveModal(null)}
         />
@@ -1424,19 +1567,7 @@ function InnerApp() {
         />
       )}
 
-      {/* Anonymous Pedagogical Insights Dashboard (No PII) */}
-      {activeModal === 'admin' && (
-        <AdminDashboardModal
-          language={language}
-          telemetry={session.telemetry}
-          selectedTourIds={session.selectedTourIds}
-          onResetTelemetry={resetTelemetry}
-          onOpenBackOffice={handleOpenBackOffice}
-          onClose={() => setActiveModal(null)}
-        />
-      )}
-
-      {/* International Back Office CMS & Multi-Role Editor Management */}
+      {/* International Back Office CMS & Consolidated Metrics */}
       {activeModal === 'backoffice' && (
         <Suspense
           fallback={
@@ -1511,11 +1642,14 @@ function InnerApp() {
           initialTab={guideTab}
           focusSection={guideFocusSection}
           inWorld={started || hasEnteredWorld}
+          classroomModeEnabled={classroomMode.enabled}
+          onRequestToggleClassroomMode={() =>
+            setClassroomModalMode(classroomMode.enabled ? 'unlock' : 'enable')
+          }
           onReturnToFramingStory={handleReturnToFramingStory}
           onReturnToEntrance={handleReturnToEntrance}
           onResetProgress={handleResetProgress}
-          onOpenAdmin={() => setActiveModal('admin')}
-          onOpenBackOffice={handleOpenBackOffice}
+          onOpenBackOffice={classroomMode.enabled ? undefined : handleOpenBackOffice}
           onClose={() => {
             setGuideFocusSection(null);
             setActiveModal(null);
@@ -1569,6 +1703,49 @@ function InnerApp() {
         >
           {toast}
         </div>
+      )}
+
+      {classroomModalMode && (
+        <ClassroomUnlockModal
+          mode={classroomModalMode}
+          language={language}
+          storedPinHash={classroomMode.pinHash}
+          defaultBoardScale={classroomMode.boardScale}
+          onConfirmEnable={(pin, boardScale) => {
+            setClassroomMode({
+              enabled: true,
+              pinHash: hashClassroomPin(pin),
+              lockedLanguage: language,
+              lockedBand: complexityBand,
+              lockedReadingFocus: readingFocusEnabled,
+              boardScale,
+              activatedAtIso: new Date().toISOString(),
+            });
+            setReadingPopoverOpen(false);
+            setToast(
+              language === 'ar'
+                ? 'تم تفعيل وضع الصف'
+                : language === 'en'
+                  ? 'Classroom Mode enabled'
+                  : 'מצב כיתה הופעל וננעל',
+            );
+          }}
+          onConfirmUnlock={() => {
+            setClassroomMode((prev) => ({
+              ...prev,
+              enabled: false,
+              pinHash: '',
+            }));
+            setToast(
+              language === 'ar'
+                ? 'تم إلغاء قفل وضع الصف'
+                : language === 'en'
+                  ? 'Classroom Mode unlocked'
+                  : 'מצב כיתה שוחרר',
+            );
+          }}
+          onClose={() => setClassroomModalMode(null)}
+        />
       )}
 
       {/* Hidden-on-screen / Visible-on-print Shared Reflection Journal (hidden while certificate modal prints) */}

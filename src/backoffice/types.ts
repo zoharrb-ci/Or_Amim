@@ -1,7 +1,7 @@
 import type { CommunityId, LanguageCode, LocalizedText, TextDirection } from '../types';
 import type { HallCommunityId, PlaceId, UniversalIdeaId } from '../data/contentMatrixTypes';
 
-export type BackofficeRole = 'editor' | 'reviewer' | 'super_admin';
+export type BackofficeRole = 'peer' | 'editor' | 'reviewer' | 'domain_manager' | 'super_admin';
 
 export type BackofficeContentType =
   | 'concept'
@@ -37,6 +37,8 @@ export const BACKOFFICE_LIMITS = {
   LANG_SHORT_MAX: 8,
   MAX_LANGUAGES: 20,
   MAX_CONTENT_TYPES: 6,
+  MAX_COMMUNITIES: 10,
+  MAX_LAYERS: 4,
   MAX_IDEAS: 7,
   MAX_FIELDS: 20,
   FIELD_TEXT_MAX: 1800,
@@ -85,6 +87,11 @@ export const CONTENT_TYPE_LABELS: Record<BackofficeContentType, LocalizedText> =
 };
 
 export const ROLE_LABELS: Record<BackofficeRole, LocalizedText> = {
+  peer: {
+    he: 'עמית/ה (המלצות וביקורת עמיתים)',
+    ar: 'زميل/ة (توصيات ومراجعة أقران)',
+    en: 'Peer (Recommendations & Reviews)',
+  },
   editor: {
     he: 'עורך תוכן (מגיש לאישור)',
     ar: 'محرّر محتوى (يُرسل للمراجعة)',
@@ -95,12 +102,32 @@ export const ROLE_LABELS: Record<BackofficeRole, LocalizedText> = {
     ar: 'مراجع وناشر (ضمن الصلاحية)',
     en: 'Reviewer (Publishes in Scope)',
   },
+  domain_manager: {
+    he: 'מנהל/ת תחום (קהילה ושכבות)',
+    ar: 'مدير/ة مجال (مجتمع وطبقات)',
+    en: 'Domain Manager (Community & Layers)',
+  },
   super_admin: {
     he: 'מנהל־על (גישה מלאה)',
     ar: 'مدير عام (صلاحية كاملة)',
     en: 'Super Admin (Full Access)',
   },
 };
+
+export const INVITABLE_ROLES: readonly Exclude<BackofficeRole, 'super_admin'>[] = [
+  'peer',
+  'editor',
+  'reviewer',
+  'domain_manager',
+] as const;
+
+export const ALL_BACKOFFICE_ROLES: readonly BackofficeRole[] = [
+  'peer',
+  'editor',
+  'reviewer',
+  'domain_manager',
+  'super_admin',
+] as const;
 
 export interface BackofficeLanguage {
   code: string;
@@ -171,6 +198,8 @@ export interface EditorProfile {
   status: EditorStatus;
   allowedLanguages: string[];
   allowedContentTypes: BackofficeContentType[];
+  allowedCommunities?: string[];
+  allowedLayers?: string[];
   approvedBy: string;
   affiliation: string;
   note: string;
@@ -185,6 +214,8 @@ export interface EditorInvite {
   role: BackofficeRole;
   allowedLanguages: string[];
   allowedContentTypes: BackofficeContentType[];
+  allowedCommunities?: string[];
+  allowedLayers?: string[];
   status: InviteStatus;
   invitedBy: string;
   claimedByUid: string;
@@ -355,9 +386,64 @@ export interface EditorAccessState {
   role: BackofficeRole | null;
   allowedLanguages: string[];
   allowedContentTypes: BackofficeContentType[];
+  allowedCommunities?: string[];
+  allowedLayers?: string[];
   profile: EditorProfile | null;
   pendingInvite: EditorInvite | null;
   ownRequest: EditorRequest | null;
+}
+
+export function parseBackofficeRole(raw: unknown): BackofficeRole {
+  if (
+    raw === 'peer' ||
+    raw === 'editor' ||
+    raw === 'reviewer' ||
+    raw === 'domain_manager' ||
+    raw === 'super_admin'
+  ) {
+    return raw;
+  }
+  return 'editor';
+}
+
+export function canAuthorEditorialDraft(role: BackofficeRole | null): boolean {
+  return (
+    role === 'editor' ||
+    role === 'reviewer' ||
+    role === 'domain_manager' ||
+    role === 'super_admin'
+  );
+}
+
+export function canPublishOrVerify(role: BackofficeRole | null): boolean {
+  return role === 'reviewer' || role === 'domain_manager' || role === 'super_admin';
+}
+
+export function isDomainManagerOrAdmin(role: BackofficeRole | null): boolean {
+  return role === 'domain_manager' || role === 'super_admin';
+}
+
+export function isWithinOptionalScope(
+  allowed: string[] | undefined,
+  target: string | undefined,
+): boolean {
+  // Backward compatibility: omitting allowedCommunities/allowedLayers grants full scope
+  if (!allowed || allowed.length === 0) return true;
+  if (!target) return true;
+  return allowed.includes(target);
+}
+
+export function canManageDomainScope(
+  access: Pick<EditorAccessState, 'kind' | 'role' | 'allowedCommunities' | 'allowedLayers'>,
+  communityId?: string,
+  primaryLayer?: string,
+): boolean {
+  if (access.kind === 'super_admin' || access.role === 'super_admin') return true;
+  if (access.role !== 'domain_manager') return false;
+  return (
+    isWithinOptionalScope(access.allowedCommunities, communityId) &&
+    isWithinOptionalScope(access.allowedLayers, primaryLayer)
+  );
 }
 
 export function normalizeEmail(email: string): string {

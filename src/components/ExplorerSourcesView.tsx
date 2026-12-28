@@ -2,14 +2,16 @@ import { BookOpen, Image as ImageIcon, Layers, Maximize2 } from 'lucide-react';
 import { useState } from 'react';
 import { HALL_COMMUNITIES } from '../data/communitiesAndCharacters';
 import {
-  pickAgeText,
+  isVisibleForBand,
+  pickBandText,
   type CommunityFilterValue,
   type MatrixSourceItem,
   type PlaceId,
   type UniversalIdeaId,
 } from '../data/contentMatrixTypes';
+import { normalizeComplexityBand } from '../game/complexity';
 import { useReadingSupport } from '../hooks/ReadingSupportContext';
-import type { AgeTier, HistoricalSource, LanguageCode } from '../types';
+import type { AgeTier, ComplexityBand, HistoricalSource, LanguageCode } from '../types';
 import { CommunityEmblem } from './CommunityEmblem';
 import { ShofarNarrationButton } from './ShofarNarrationButton';
 import { ThematicLinkRow } from './ThematicLinkRow';
@@ -17,6 +19,7 @@ import { ThematicLinkRow } from './ThematicLinkRow';
 interface ExplorerSourcesViewProps {
   language: LanguageCode;
   ageTier: AgeTier;
+  complexityBand?: ComplexityBand;
   items: MatrixSourceItem[];
   onZoomSource: (source: HistoricalSource) => void;
   onSelectCommunity: (c: CommunityFilterValue) => void;
@@ -28,6 +31,8 @@ const COPY = {
   all: { he: 'הכל', ar: 'الكل', en: 'All' },
   glossary: { he: 'מילון מושגים', ar: 'قاموس المصطلحات', en: 'Glossary' },
   source: { he: 'מקורות היסטוריים', ar: 'مصادر تاريخية', en: 'Historical Sources' },
+  sourceYouth: { he: 'מקורות וסיפורים', ar: 'مصادر وقصص', en: 'Stories & Sources' },
+  deepBadge: { he: 'העמקה משווה · 14+', ar: 'تعمّق مقارن · 14+', en: 'Comparative · 14+' },
   listen: { he: 'שמע', ar: 'استمع', en: 'Listen' },
   zoom: { he: 'הגדלת תמונה', ar: 'تكبير الصورة', en: 'Zoom image' },
   empty: {
@@ -40,7 +45,7 @@ const COPY = {
 function MatrixSourceCard({
   item,
   language,
-  ageTier,
+  band,
   onZoomSource,
   onSelectCommunity,
   onSelectIdea,
@@ -48,7 +53,7 @@ function MatrixSourceCard({
 }: {
   item: MatrixSourceItem;
   language: LanguageCode;
-  ageTier: AgeTier;
+  band: ComplexityBand;
   onZoomSource: (source: HistoricalSource) => void;
   onSelectCommunity: (c: CommunityFilterValue) => void;
   onSelectIdea: (idea: 'all' | UniversalIdeaId) => void;
@@ -61,17 +66,19 @@ function MatrixSourceCard({
   const accent = comm?.accentColorHex ?? '#d4a843';
   const title = fmt(item.title[language]);
   const subtitle = fmt(item.subtitle[language]);
-  const desc = fmt(pickAgeText(item.description, language, ageTier));
-  const note = fmt(pickAgeText(item.note, language, ageTier));
+  const desc = fmt(pickBandText(item.description, language, band));
+  const note = fmt(pickBandText(item.note, language, band));
   const hasImage = Boolean(item.imageUrl) && !imgFailed;
+  const sourceLabel = band === '14_plus' ? COPY.source[language] : COPY.sourceYouth[language];
+  const hasDeepLayer = band === '14_plus' && Boolean(item.description.deep);
 
   const toHistoricalSource = (): HistoricalSource => ({
     id: item.id,
     title: item.title[language],
     subtitle: item.subtitle[language],
     imageUrl: item.imageUrl ?? '',
-    description: pickAgeText(item.description, language, ageTier),
-    clueNote: pickAgeText(item.note, language, ageTier),
+    description: pickBandText(item.description, language, band),
+    clueNote: pickBandText(item.note, language, band),
     stationTag: item.stationTag[language],
   });
 
@@ -112,7 +119,7 @@ function MatrixSourceCard({
               <CommunityEmblem communityId={item.communityId} className="w-12 h-12" />
             </div>
             <span className="text-xs font-medium text-stone-300">
-              {item.kind === 'glossary' ? COPY.glossary[language] : COPY.source[language]}
+              {item.kind === 'glossary' ? COPY.glossary[language] : sourceLabel}
             </span>
           </div>
         )}
@@ -126,16 +133,21 @@ function MatrixSourceCard({
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="text-[11px] text-amber-300/90 leading-snug">
-              {item.kind === 'glossary' ? COPY.glossary[language] : COPY.source[language]}
+              {item.kind === 'glossary' ? COPY.glossary[language] : sourceLabel}
               <span aria-hidden="true"> · </span>
               {subtitle}
             </p>
             <h3 className="font-display text-base font-bold text-stone-100 leading-snug mt-0.5">
               {title}
             </h3>
+            {hasDeepLayer && (
+              <span className="inline-block mt-1 text-[10px] font-semibold tracking-wide text-sky-300/95">
+                {COPY.deepBadge[language]}
+              </span>
+            )}
           </div>
           <ShofarNarrationButton
-            id={`matrix_src_${item.id}_${language}_${ageTier}`}
+            id={`matrix_src_${item.id}_${language}_${band}`}
             text={`${title}. ${desc}`}
             label={COPY.listen[language]}
             language={language}
@@ -164,6 +176,7 @@ function MatrixSourceCard({
 export function ExplorerSourcesView({
   language,
   ageTier,
+  complexityBand,
   items,
   onZoomSource,
   onSelectCommunity,
@@ -171,19 +184,22 @@ export function ExplorerSourcesView({
   onSelectPlace,
 }: ExplorerSourcesViewProps) {
   const [kindFilter, setKindFilter] = useState<'all' | 'glossary' | 'source'>('all');
+  const band = complexityBand ?? normalizeComplexityBand(ageTier);
+  const sourceLabel = band === '14_plus' ? COPY.source[language] : COPY.sourceYouth[language];
 
-  const glossaryCount = items.filter((i) => i.kind === 'glossary').length;
-  const sourceCount = items.filter((i) => i.kind === 'source').length;
-  const visible = items.filter((i) => kindFilter === 'all' || i.kind === kindFilter);
+  const bandItems = items.filter((item) => isVisibleForBand(item.minBand, band));
+  const glossaryCount = bandItems.filter((i) => i.kind === 'glossary').length;
+  const sourceCount = bandItems.filter((i) => i.kind === 'source').length;
+  const visible = bandItems.filter((i) => kindFilter === 'all' || i.kind === kindFilter);
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-1.5">
         {(
           [
-            { id: 'all', label: COPY.all[language], count: items.length, Icon: Layers },
+            { id: 'all', label: COPY.all[language], count: bandItems.length, Icon: Layers },
             { id: 'glossary', label: COPY.glossary[language], count: glossaryCount, Icon: BookOpen },
-            { id: 'source', label: COPY.source[language], count: sourceCount, Icon: ImageIcon },
+            { id: 'source', label: sourceLabel, count: sourceCount, Icon: ImageIcon },
           ] as const
         ).map(({ id, label, count, Icon }) => {
           const active = kindFilter === id;
@@ -217,7 +233,7 @@ export function ExplorerSourcesView({
               key={item.id}
               item={item}
               language={language}
-              ageTier={ageTier}
+              band={band}
               onZoomSource={onZoomSource}
               onSelectCommunity={onSelectCommunity}
               onSelectIdea={onSelectIdea}

@@ -31,6 +31,7 @@ import {
   isValidLanguageCode,
   normalizeEmail,
   normalizeEmailKey,
+  parseBackofficeRole,
   sanitizeBackofficeId,
   sanitizeFieldMap,
   type BackofficeContentType,
@@ -104,12 +105,35 @@ function sanitizeHex(hex: string): string {
   return BACKOFFICE_LIMITS.HEX_PATTERN.test(clean) ? clean : '#D4A843';
 }
 
+function sanitizeOptionalCommunities(list?: string[]): string[] | undefined {
+  if (!list) return undefined;
+  const unique = Array.from(
+    new Set(list.map((c) => c.trim().slice(0, 40)).filter(Boolean)),
+  ).slice(0, BACKOFFICE_LIMITS.MAX_COMMUNITIES);
+  return unique;
+}
+
+const VALID_LAYER_SET = new Set([
+  'L1_Multidisciplinary',
+  'L2_BodyOriented',
+  'L3_Emotional',
+  'L4_Meta_System',
+]);
+
+function sanitizeOptionalLayers(list?: string[]): string[] | undefined {
+  if (!list) return undefined;
+  const unique = Array.from(
+    new Set(list.map((l) => l.trim()).filter((l) => VALID_LAYER_SET.has(l))),
+  ).slice(0, BACKOFFICE_LIMITS.MAX_LAYERS);
+  return unique;
+}
+
 function parseEditorProfile(uid: string, data: Record<string, unknown>): EditorProfile {
   return {
     uid,
     email: String(data.email ?? ''),
     displayName: clampDisplayName(String(data.displayName ?? '')),
-    role: (data.role === 'super_admin' || data.role === 'reviewer' ? data.role : 'editor') as BackofficeRole,
+    role: parseBackofficeRole(data.role),
     status: data.status === 'suspended' ? 'suspended' : 'active',
     allowedLanguages: Array.isArray(data.allowedLanguages)
       ? data.allowedLanguages.map(String)
@@ -117,6 +141,12 @@ function parseEditorProfile(uid: string, data: Record<string, unknown>): EditorP
     allowedContentTypes: Array.isArray(data.allowedContentTypes)
       ? (data.allowedContentTypes.map(String) as BackofficeContentType[])
       : ['concept'],
+    ...(Array.isArray(data.allowedCommunities)
+      ? { allowedCommunities: data.allowedCommunities.map(String).slice(0, BACKOFFICE_LIMITS.MAX_COMMUNITIES) }
+      : {}),
+    ...(Array.isArray(data.allowedLayers)
+      ? { allowedLayers: data.allowedLayers.map(String).slice(0, BACKOFFICE_LIMITS.MAX_LAYERS) }
+      : {}),
     approvedBy: String(data.approvedBy ?? ''),
     affiliation: String(data.affiliation ?? '').slice(0, BACKOFFICE_LIMITS.AFFILIATION_MAX),
     note: String(data.note ?? '').slice(0, BACKOFFICE_LIMITS.NOTE_MAX),
@@ -130,13 +160,19 @@ function parseEditorInvite(inviteId: string, data: Record<string, unknown>): Edi
     inviteId,
     email: String(data.email ?? ''),
     displayName: clampDisplayName(String(data.displayName ?? '')),
-    role: (data.role === 'super_admin' || data.role === 'reviewer' ? data.role : 'editor') as BackofficeRole,
+    role: parseBackofficeRole(data.role),
     allowedLanguages: Array.isArray(data.allowedLanguages)
       ? data.allowedLanguages.map(String)
       : ['en'],
     allowedContentTypes: Array.isArray(data.allowedContentTypes)
       ? (data.allowedContentTypes.map(String) as BackofficeContentType[])
       : ['concept'],
+    ...(Array.isArray(data.allowedCommunities)
+      ? { allowedCommunities: data.allowedCommunities.map(String).slice(0, BACKOFFICE_LIMITS.MAX_COMMUNITIES) }
+      : {}),
+    ...(Array.isArray(data.allowedLayers)
+      ? { allowedLayers: data.allowedLayers.map(String).slice(0, BACKOFFICE_LIMITS.MAX_LAYERS) }
+      : {}),
     status: (data.status === 'claimed' || data.status === 'revoked' ? data.status : 'invited'),
     invitedBy: String(data.invitedBy ?? ''),
     claimedByUid: String(data.claimedByUid ?? ''),
@@ -387,6 +423,8 @@ export async function resolveEditorAccess(
       role: profile.role,
       allowedLanguages: profile.allowedLanguages,
       allowedContentTypes: profile.allowedContentTypes,
+      allowedCommunities: profile.allowedCommunities,
+      allowedLayers: profile.allowedLayers,
       profile,
       pendingInvite: null,
       ownRequest: null,
@@ -408,6 +446,8 @@ export async function resolveEditorAccess(
           role: invite.role,
           allowedLanguages: invite.allowedLanguages,
           allowedContentTypes: invite.allowedContentTypes,
+          allowedCommunities: invite.allowedCommunities,
+          allowedLayers: invite.allowedLayers,
           profile: null,
           pendingInvite: invite,
           ownRequest: null,
@@ -472,6 +512,8 @@ export async function claimEditorInvite(user: User, invite: EditorInvite): Promi
     status: 'active',
     allowedLanguages: sanitizeLangList(invite.allowedLanguages),
     allowedContentTypes: sanitizeContentTypeList(invite.allowedContentTypes),
+    ...(invite.allowedCommunities ? { allowedCommunities: sanitizeOptionalCommunities(invite.allowedCommunities) ?? [] } : {}),
+    ...(invite.allowedLayers ? { allowedLayers: sanitizeOptionalLayers(invite.allowedLayers) ?? [] } : {}),
     approvedBy: invite.invitedBy,
     note: invite.note.slice(0, BACKOFFICE_LIMITS.NOTE_MAX),
     createdAt: now,
@@ -569,6 +611,8 @@ export async function createOrUpdateEditorInvite(
     role: BackofficeRole;
     allowedLanguages: string[];
     allowedContentTypes: BackofficeContentType[];
+    allowedCommunities?: string[];
+    allowedLayers?: string[];
     note: string;
   },
 ): Promise<void> {
@@ -579,9 +623,12 @@ export async function createOrUpdateEditorInvite(
   const inviteId = normalizeEmailKey(email);
   const invRef = doc(db, 'editorInvites', inviteId);
   const safeName = clampDisplayName(input.displayName, email.split('@')[0]);
-  const safeRole: 'editor' | 'reviewer' = input.role === 'reviewer' ? 'reviewer' : 'editor';
+  const safeRole: Exclude<BackofficeRole, 'super_admin'> =
+    input.role === 'super_admin' ? 'domain_manager' : input.role;
   const safeLangs = sanitizeLangList(input.allowedLanguages);
   const safeTypes = sanitizeContentTypeList(input.allowedContentTypes);
+  const safeCommunities = sanitizeOptionalCommunities(input.allowedCommunities);
+  const safeLayers = sanitizeOptionalLayers(input.allowedLayers);
   const safeNote = input.note.trim().slice(0, BACKOFFICE_LIMITS.NOTE_MAX);
 
   try {
@@ -593,6 +640,8 @@ export async function createOrUpdateEditorInvite(
         role: safeRole,
         allowedLanguages: safeLangs,
         allowedContentTypes: safeTypes,
+        ...(safeCommunities ? { allowedCommunities: safeCommunities } : {}),
+        ...(safeLayers ? { allowedLayers: safeLayers } : {}),
         status: 'invited',
         invitedBy: normalizeEmail(adminEmail),
         claimedByUid: '',
@@ -609,6 +658,8 @@ export async function createOrUpdateEditorInvite(
         role: safeRole,
         allowedLanguages: safeLangs,
         allowedContentTypes: safeTypes,
+        ...(safeCommunities !== undefined ? { allowedCommunities: safeCommunities } : {}),
+        ...(safeLayers !== undefined ? { allowedLayers: safeLayers } : {}),
         status: 'invited',
         note: safeNote,
         updatedAt: serverTimestamp(),
@@ -631,10 +682,12 @@ export async function updateEditorInvite(
   patch: {
     email: string;
     displayName: string;
-    role: 'editor' | 'reviewer';
+    role: Exclude<BackofficeRole, 'super_admin'>;
     status: 'invited' | 'revoked';
     allowedLanguages: string[];
     allowedContentTypes: BackofficeContentType[];
+    allowedCommunities?: string[];
+    allowedLayers?: string[];
     note: string;
   },
 ): Promise<void> {
@@ -645,10 +698,12 @@ export async function updateEditorInvite(
   }
   const nextInviteId = normalizeEmailKey(email);
   const safeName = clampDisplayName(patch.displayName, email.split('@')[0]);
-  const safeRole: 'editor' | 'reviewer' = patch.role === 'reviewer' ? 'reviewer' : 'editor';
+  const safeRole = patch.role;
   const safeStatus: 'invited' | 'revoked' = patch.status === 'revoked' ? 'revoked' : 'invited';
   const safeLangs = sanitizeLangList(patch.allowedLanguages);
   const safeTypes = sanitizeContentTypeList(patch.allowedContentTypes);
+  const safeCommunities = sanitizeOptionalCommunities(patch.allowedCommunities);
+  const safeLayers = sanitizeOptionalLayers(patch.allowedLayers);
   const safeNote = patch.note.trim().slice(0, BACKOFFICE_LIMITS.NOTE_MAX);
 
   try {
@@ -659,6 +714,8 @@ export async function updateEditorInvite(
         status: safeStatus,
         allowedLanguages: safeLangs,
         allowedContentTypes: safeTypes,
+        ...(safeCommunities !== undefined ? { allowedCommunities: safeCommunities } : {}),
+        ...(safeLayers !== undefined ? { allowedLayers: safeLayers } : {}),
         note: safeNote,
         updatedAt: serverTimestamp(),
       });
@@ -676,6 +733,8 @@ export async function updateEditorInvite(
         role: safeRole,
         allowedLanguages: safeLangs,
         allowedContentTypes: safeTypes,
+        ...(safeCommunities ? { allowedCommunities: safeCommunities } : {}),
+        ...(safeLayers ? { allowedLayers: safeLayers } : {}),
         status: 'invited',
         invitedBy: normalizeEmail(adminEmail),
         claimedByUid: '',
@@ -724,6 +783,8 @@ export async function approveEditorRequest(
     role: BackofficeRole;
     allowedLanguages: string[];
     allowedContentTypes: BackofficeContentType[];
+    allowedCommunities?: string[];
+    allowedLayers?: string[];
     reviewNote: string;
   },
 ): Promise<void> {
@@ -731,6 +792,8 @@ export async function approveEditorRequest(
   const now = serverTimestamp();
   const safeAffiliation = (config.affiliation ?? '').trim().slice(0, BACKOFFICE_LIMITS.AFFILIATION_MAX);
   const safeNote = (config.note ?? '').trim().slice(0, BACKOFFICE_LIMITS.NOTE_MAX);
+  const safeCommunities = sanitizeOptionalCommunities(config.allowedCommunities);
+  const safeLayers = sanitizeOptionalLayers(config.allowedLayers);
 
   batch.set(doc(db, 'editors', req.requesterId), {
     uid: req.requesterId,
@@ -740,6 +803,8 @@ export async function approveEditorRequest(
     status: 'active',
     allowedLanguages: sanitizeLangList(config.allowedLanguages),
     allowedContentTypes: sanitizeContentTypeList(config.allowedContentTypes),
+    ...(safeCommunities ? { allowedCommunities: safeCommunities } : {}),
+    ...(safeLayers ? { allowedLayers: safeLayers } : {}),
     approvedBy: normalizeEmail(adminEmail),
     affiliation: safeAffiliation,
     note: safeNote,
@@ -783,9 +848,13 @@ export async function updateEditorPermissions(
     status: EditorStatus;
     allowedLanguages: string[];
     allowedContentTypes: BackofficeContentType[];
+    allowedCommunities?: string[];
+    allowedLayers?: string[];
   },
 ): Promise<void> {
   const safeUid = sanitizeBackofficeId(editorUid);
+  const safeCommunities = sanitizeOptionalCommunities(patch.allowedCommunities);
+  const safeLayers = sanitizeOptionalLayers(patch.allowedLayers);
   try {
     await updateDoc(doc(db, 'editors', safeUid), {
       displayName: clampDisplayName(patch.displayName),
@@ -795,6 +864,8 @@ export async function updateEditorPermissions(
       status: patch.status,
       allowedLanguages: sanitizeLangList(patch.allowedLanguages),
       allowedContentTypes: sanitizeContentTypeList(patch.allowedContentTypes),
+      ...(safeCommunities !== undefined ? { allowedCommunities: safeCommunities } : {}),
+      ...(safeLayers !== undefined ? { allowedLayers: safeLayers } : {}),
       approvedBy: normalizeEmail(adminEmail),
       updatedAt: serverTimestamp(),
     });
@@ -876,8 +947,8 @@ export async function fetchContentDrafts(access: EditorAccessState): Promise<Con
       byId.set(d.id, parseDraft(d.id, d.data() as Record<string, unknown>));
     }
 
-    // Reviewers also fetch pending_review drafts inside their exact authorized language x contentType pairs
-    if (access.role === 'reviewer') {
+    // Reviewers and domain managers also fetch pending_review drafts inside their authorized language x contentType pairs
+    if (access.role === 'reviewer' || access.role === 'domain_manager') {
       const pairs: Array<[string, BackofficeContentType]> = [];
       for (const lang of access.allowedLanguages.slice(0, 6)) {
         for (const ct of access.allowedContentTypes.slice(0, 6)) {

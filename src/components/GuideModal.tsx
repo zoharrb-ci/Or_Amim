@@ -1,5 +1,4 @@
 import {
-  BarChart3,
   BookOpen,
   ChevronDown,
   ChevronUp,
@@ -9,8 +8,11 @@ import {
   Home,
   Info,
   KeyRound,
+  Lock,
   MapPin,
   RotateCcw,
+  ShieldCheck,
+  Unlock,
   UserRound,
   Users,
   X,
@@ -36,10 +38,11 @@ interface GuideModalProps {
   initialTab?: GuideTab;
   focusSection?: 'project_info' | null;
   inWorld: boolean;
+  classroomModeEnabled?: boolean;
+  onRequestToggleClassroomMode?: () => void;
   onReturnToFramingStory: () => void;
   onReturnToEntrance: () => void;
   onResetProgress: () => void;
-  onOpenAdmin?: () => void;
   onOpenBackOffice?: () => void;
   onClose: () => void;
 }
@@ -55,10 +58,11 @@ export function GuideModal({
   initialTab = 'student',
   focusSection = null,
   inWorld,
+  classroomModeEnabled = false,
+  onRequestToggleClassroomMode,
   onReturnToFramingStory,
   onReturnToEntrance,
   onResetProgress,
-  onOpenAdmin,
   onOpenBackOffice,
   onClose,
 }: GuideModalProps) {
@@ -121,7 +125,7 @@ export function GuideModal({
       className="no-print fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#070c16]/80"
     >
       <div
-        className={`hud-surface-strong max-w-4xl w-full rounded-2xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden border border-white/15 ${textAlign}`}
+        className={`modal-enter hud-surface-strong max-w-4xl w-full rounded-2xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden border border-white/15 ${textAlign}`}
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-4 px-5 sm:px-6 py-4 border-b hairline-divider">
@@ -342,15 +346,22 @@ export function GuideModal({
                   )}
                 </p>
 
-                {onOpenBackOffice && (
-                  <div className="pt-1">
+                {!classroomModeEnabled && onOpenBackOffice && (
+                  <div className="pt-2 border-t hairline-divider flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="text-stone-400">
+                      {guideLang === 'ar'
+                        ? 'أدوات إدارة المحتوى والبيانات (للطاقم فقط):'
+                        : guideLang === 'en'
+                          ? 'Content & metrics infrastructure (Staff only):'
+                          : 'תשתית תוכן ומדדים אנונימיים (לצוות עריכה וניהול בלבד):'}
+                    </span>
                     <button
                       type="button"
                       onClick={() => {
                         prophetVoice.stop();
                         onOpenBackOffice();
                       }}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-400/40 bg-amber-500/15 hover:bg-amber-500/25 text-amber-100 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
                       <span>{projectInvitation.editorCta}</span>
@@ -497,26 +508,74 @@ export function GuideModal({
                 )}
               </section>
 
-              {/* Anonymous Pedagogical Insights Shortcut for Facilitators */}
-              {onOpenAdmin && (
-                <section className="rounded-2xl bg-emerald-500/10 border border-emerald-400/35 p-4 flex flex-wrap items-center justify-between gap-3">
-                  <div className="space-y-0.5">
-                    <p className="text-sm font-bold text-emerald-200 flex items-center gap-2">
-                      <BarChart3 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      <span>{labels.adminTitle}</span>
+              {/* Dedicated Classroom Mode Control (separated from Back Office infrastructure) */}
+              {onRequestToggleClassroomMode && (
+                <section
+                  className={`rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3 ${
+                    classroomModeEnabled
+                      ? 'bg-amber-500/12 border-amber-400/45'
+                      : 'bg-sky-500/10 border-sky-400/35'
+                  }`}
+                >
+                  <div className="space-y-0.5 min-w-0">
+                    <p className="text-sm font-bold text-[#f8f3e8] flex items-center gap-2">
+                      {classroomModeEnabled ? (
+                        <Lock className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <ShieldCheck className="w-4 h-4 text-sky-300 shrink-0" aria-hidden="true" />
+                      )}
+                      <span>
+                        {guideLang === 'ar'
+                          ? classroomModeEnabled
+                            ? 'وضع الصف مفعّل ومقفل'
+                            : 'وضع الصف (للمعلم والمعلّمة)'
+                          : guideLang === 'en'
+                            ? classroomModeEnabled
+                              ? 'Classroom Mode Active & Locked'
+                              : 'Classroom Mode (Teacher Facilitation)'
+                            : classroomModeEnabled
+                              ? 'מצב כיתה פעיל ונעול'
+                              : 'מצב כיתה (הפעלה מול לוח / מקרן)'}
+                      </span>
                     </p>
-                    <p className="text-xs text-stone-300">{labels.adminDesc}</p>
+                    <p className="text-xs text-stone-300 leading-relaxed">
+                      {guideLang === 'ar'
+                        ? 'يُخفي أزرار الإدارة وإعادة الضبط، ويُثبّت اللغة والفئة العمرية والقراءة، ويكبّر العرض للوح الصف مع رمز معلم.'
+                        : guideLang === 'en'
+                          ? 'Hides admin and reset buttons, locks language, age band, and reading settings, and enlarges text for a board with a 4-digit teacher PIN.'
+                          : 'מסתיר כפתורי ניהול ואיפוס, מקבע שפה, שכבת גיל ומיקוד קריאה, מגדיל קריאות ללוח כיתה ונועל יציאה עם קוד מורה בן 4 ספרות.'}
+                    </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => {
                       prophetVoice.stop();
-                      onOpenAdmin();
+                      onRequestToggleClassroomMode();
                     }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
+                    className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                      classroomModeEnabled
+                        ? 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                        : 'bg-sky-500 hover:bg-sky-400 text-slate-950'
+                    }`}
                   >
-                    <BarChart3 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>{labels.adminCta}</span>
+                    {classroomModeEnabled ? (
+                      <Unlock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    )}
+                    <span>
+                      {guideLang === 'ar'
+                        ? classroomModeEnabled
+                          ? 'إلغاء قفل وضع الصف'
+                          : 'تفعيل وضع الصف'
+                        : guideLang === 'en'
+                          ? classroomModeEnabled
+                            ? 'Unlock Classroom Mode'
+                            : 'Start Classroom Mode'
+                          : classroomModeEnabled
+                            ? 'שחרור מצב כיתה'
+                            : 'הפעלת מצב כיתה'}
+                    </span>
                   </button>
                 </section>
               )}
@@ -557,7 +616,7 @@ export function GuideModal({
               <span>{labels.backToEntrance}</span>
             </button>
 
-            {inWorld && !confirmReset && (
+            {inWorld && !classroomModeEnabled && !confirmReset && (
               <button
                 type="button"
                 onClick={() => setConfirmReset(true)}
@@ -568,7 +627,7 @@ export function GuideModal({
               </button>
             )}
 
-            {inWorld && confirmReset && (
+            {inWorld && !classroomModeEnabled && confirmReset && (
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-rose-500/15 border border-rose-400/40 text-xs">
                 <span className="text-rose-200 font-semibold">{labels.resetConfirm}</span>
                 <button

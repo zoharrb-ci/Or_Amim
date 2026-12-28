@@ -1,22 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, HeartHandshake, MessageCircle, ScrollText, Wind } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Globe2, HeartHandshake, MessageCircle, ScrollText, Wind } from 'lucide-react';
 import { HALL_COMMUNITIES } from '../data/communitiesAndCharacters';
+import { isVisibleForBand } from '../data/contentMatrixTypes';
 import {
   getTimelineLearningCue,
   pickSomaticAgeText,
   TIMELINE_COMMUNITIES_INDEX,
   type SomaticConceptItem,
 } from '../data/embodiedMatrix';
+import { normalizeComplexityBand } from '../game/complexity';
 import { useLiveContent } from '../hooks/LiveContentContext';
 import { useReadingSupport } from '../hooks/ReadingSupportContext';
 import { LANGUAGE_DIRECTION } from '../i18n/translations';
-import type { AgeTier, CommunityId, LanguageCode, TimelineEra, TimelineMilestone } from '../types';
+import type { AgeTier, CommunityId, ComplexityBand, LanguageCode, TimelineEra, TimelineMilestone } from '../types';
 import { HelpGuidanceButton } from './HelpGuidanceButton';
 import { ShofarNarrationButton } from './ShofarNarrationButton';
 
 interface TimelineParchmentScrollProps {
   language: LanguageCode;
   ageTier: AgeTier;
+  complexityBand?: ComplexityBand;
   milestones: TimelineMilestone[];
   eraFilter: 'all' | TimelineEra;
   onEraFilterChange: (era: 'all' | TimelineEra) => void;
@@ -54,6 +57,7 @@ const SCROLL_COPY = {
   },
   allCommunities: { he: 'כל 10 הקהילות', ar: 'جميع المجتمعات (10)', en: 'All 10 Communities' },
   valueHeading: { he: 'ערך משותף', ar: 'قيمة مشتركة', en: 'Shared Value' },
+  parallelHeading: { he: 'במקביל במסורות האחרות', ar: 'بالتوازي في التقاليد الأخرى', en: 'In Parallel Across Faiths' },
   bodyHeading: { he: 'רגע של תרגול', ar: 'لحظة هدوء', en: 'Calm Practice' },
   dialogueHeading: { he: 'שאלה לשיחה', ar: 'سؤال للحديث', en: 'Question to Share' },
   openBodyCard: { he: 'לתרגיל המלא', ar: 'افتح التمرين الكامل', en: 'Open Full Practice' },
@@ -130,6 +134,7 @@ function ParchmentRoller({ side }: { side: 'start' | 'end' }) {
 export function TimelineParchmentScroll({
   language,
   ageTier,
+  complexityBand,
   milestones,
   eraFilter,
   onEraFilterChange,
@@ -137,6 +142,7 @@ export function TimelineParchmentScroll({
   labels,
 }: TimelineParchmentScrollProps) {
   const dir = LANGUAGE_DIRECTION[language];
+  const activeBand = complexityBand ?? normalizeComplexityBand(ageTier);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<Array<HTMLElement | null>>([]);
   const [activeIdx, setActiveIdx] = useState(0);
@@ -160,21 +166,26 @@ export function TimelineParchmentScroll({
   const { formatHebrew } = useReadingSupport();
   const fmt = (txt: string) => (language === 'he' ? formatHebrew(txt) : txt);
 
+  const bandFilteredMilestones = useMemo(
+    () => milestones.filter((m) => isVisibleForBand(m.minBand, activeBand)),
+    [milestones, activeBand],
+  );
+
   // Strictly sort ascending from negative BCE years up to increasing CE years
   const sortedMilestones = useMemo(() => {
     const filtered =
       communityFilter === 'all'
-        ? milestones
-        : milestones.filter((m) => m.communityId === communityFilter);
+        ? bandFilteredMilestones
+        : bandFilteredMilestones.filter((m) => m.communityId === communityFilter);
     return [...filtered].sort((a, b) => a.yearSort - b.yearSort);
-  }, [milestones, communityFilter]);
+  }, [bandFilteredMilestones, communityFilter]);
 
   const visibleMilestones = useMemo(() => {
-    if (ageTier === 'junior' && communityFilter === 'all' && sortedMilestones.length > 8) {
+    if (activeBand === 'under_9' && communityFilter === 'all' && sortedMilestones.length > 8) {
       return pickChronologicalJuniorSubset(sortedMilestones, 8);
     }
     return sortedMilestones;
-  }, [sortedMilestones, ageTier, communityFilter]);
+  }, [sortedMilestones, activeBand, communityFilter]);
 
   // Index where timeline crosses from negative BCE (< 0) to positive CE (>= 0)
   const firstCeIndex = useMemo(() => {
@@ -188,7 +199,7 @@ export function TimelineParchmentScroll({
     if (scrollRef.current) {
       scrollRef.current.scrollTo({ left: 0, behavior: 'smooth' });
     }
-  }, [eraFilter, communityFilter, language, ageTier]);
+  }, [eraFilter, communityFilter, language, ageTier, activeBand]);
 
   const handleScrollSync = useCallback(() => {
     const container = scrollRef.current;
@@ -352,12 +363,12 @@ export function TimelineParchmentScroll({
           }`}
         >
           {fmt(SCROLL_COPY.allCommunities[language])}{' '}
-          <span className="tabular-nums opacity-75">({milestones.length})</span>
+          <span className="tabular-nums opacity-75">({bandFilteredMilestones.length})</span>
         </button>
         {TIMELINE_COMMUNITIES_INDEX.map((comm) => {
           const active = communityFilter === comm.id;
           const accent = getAccent(comm.id);
-          const count = milestones.filter((m) => m.communityId === comm.id).length;
+          const count = bandFilteredMilestones.filter((m) => m.communityId === comm.id).length;
           return (
             <button
               key={comm.id}
@@ -482,6 +493,14 @@ export function TimelineParchmentScroll({
                   const unifyingValue = fmt(cue.unifyingValue[language]);
                   const bodyCue = fmt(pickSomaticAgeText(cue.embodiedCue, language, ageTier));
                   const prompt = fmt(pickSomaticAgeText(cue.dialoguePrompt, language, ageTier));
+                  const milestoneDesc =
+                    activeBand === 'under_9'
+                      ? item.juniorDescription?.[language] ?? item.description[language]
+                      : activeBand === '14_plus'
+                        ? item.deepDescription?.[language] ?? item.description[language]
+                        : item.description[language];
+                  const parallelNote =
+                    activeBand === '14_plus' ? item.parallelContext?.[language] : undefined;
                   const signedYear = formatSignedYear(item.yearSort);
                   const showZeroDivider = idx === firstCeIndex && firstCeIndex > 0;
 
@@ -572,8 +591,20 @@ export function TimelineParchmentScroll({
                             </h4>
 
                             <p className="text-sm text-[#3c2a19] leading-relaxed">
-                              {fmt(item.description[language])}
+                              {fmt(milestoneDesc)}
                             </p>
+
+                            {parallelNote && (
+                              <div className="rounded-xl bg-[#f3e7cb] border border-[#9f7a44]/45 px-3 py-2 text-xs text-[#3b2610] flex items-start gap-2">
+                                <Globe2 className="w-4 h-4 text-[#7c5323] shrink-0 mt-0.5" aria-hidden="true" />
+                                <div className="space-y-0.5">
+                                  <p className="font-bold text-[#5a3b14]">
+                                    {SCROLL_COPY.parallelHeading[language]}
+                                  </p>
+                                  <p className="leading-relaxed">{fmt(parallelNote)}</p>
+                                </div>
+                              </div>
+                            )}
 
                             {/* Shared Value + Calm Practice + Dialogue */}
                             <div className="space-y-2.5 pt-3 border-t border-[#9f7a44]/30 text-xs">
@@ -602,7 +633,7 @@ export function TimelineParchmentScroll({
                                 </div>
                               </div>
 
-                              {ageTier !== 'junior' && (
+                              {activeBand !== 'under_9' && (
                                 <div className="flex items-start gap-2">
                                   <MessageCircle className="w-4 h-4 text-[#5b477a] shrink-0 mt-0.5" aria-hidden="true" />
                                   <div>
@@ -619,8 +650,8 @@ export function TimelineParchmentScroll({
                               {idx + 1}. {item.yearSort < 0 ? SCROLL_COPY.ancient[language] : SCROLL_COPY.commonEra[language]}
                             </span>
                             <ShofarNarrationButton
-                              id={`tl_${item.id}_${language}_${ageTier}`}
-                              text={`${item.yearLabel[language]}. ${item.title[language]}. ${item.description[language]}. ${unifyingValue}. ${bodyCue}`}
+                              id={`tl_${item.id}_${language}_${activeBand}`}
+                              text={`${item.yearLabel[language]}. ${item.title[language]}. ${milestoneDesc}. ${unifyingValue}. ${bodyCue}`}
                               label={SCROLL_COPY.listen[language]}
                               language={language}
                               compact

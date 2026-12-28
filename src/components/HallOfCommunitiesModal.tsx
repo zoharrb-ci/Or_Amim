@@ -722,6 +722,7 @@ export function HallOfCommunitiesModal({
             <TimelineParchmentScroll
               language={language}
               ageTier={ageTier}
+              complexityBand={activeBand}
               milestones={filteredTimeline}
               eraFilter={eraFilter}
               onEraFilterChange={setEraFilter}

@@ -468,10 +468,16 @@ const OTHER_COMMUNITIES_SOURCES: MatrixSourceItem[] = [
         ar: 'تُعدّ قبة الصخرة (691 م) تحفة معمارية أموية مثمّنة تجمع الهندسة والخط العربي والفسيفساء المتلألئة بالنور.',
         en: 'Completed in 691 CE during the Umayyad period, the Dome of the Rock is a masterpiece of octagonal geometry, calligraphy, and light-catching mosaics.',
       },
+      deep: {
+        he: 'כיפת הסלע (687–691/2 לספירה, בימי הח׳ליף האומיי עבד אל־מלכ) הוקמה על הר הבית / אל־חראם א־שריף סביב הסלע הקדום, תוך התכתבות אדריכלית ישירה בקוטר הכיפה ובצורתה עם הרוטונדה של כנסיית הקבר (335). בשנת 1552 חופו קירותיה החיצוניים באריחי איזניק ביזמת סולימאן המפואר.',
+        ar: 'شُيّدت قبة الصخرة (687–691 م في عهد عبد الملك بن مروان) فوق الصخرة المشرفة بحوار معماري مباشر مع قبة الروتوندا في كنيسة القيامة، وزُيّنت عام 1552 ببلاط إزنيق في عهد سليمان القانوني.',
+        en: 'Built under Umayyad Caliph Abd al-Malik (687–691/2 CE) over the sacred bedrock, the Dome of the Rock directly converses in proportion and geometry with the Holy Sepulchre’s Rotunda (335 CE); in 1552 Suleiman the Magnificent clad its exterior in Iznik tiles.',
+      },
     },
     note: {
       junior: { he: 'שִׂימוּ לֵב לָאֲרִיחִים הַכְּחֻלִּים וְלָעֵצִים בֶּחָצֵר.', ar: 'انتبهوا إلى البلاط الأزرق وأشجار الزيتون في الباحة.', en: 'Notice the blue tiles and peaceful olive trees.' },
       explorer: { he: 'בביקור במתחם שומרים על שקט, לבוש צנוע וכללי גישה מקובלים.', ar: 'تحفظ الزيارة الهدوء واللباس المحتشم وآداب المكان.', en: 'Respectful visits honor quietness, modest dress, and access guidelines.' },
+      deep: { he: 'מוקד משותף למסורות האסלאם והיהדות (אבן השתייה) המדגים חפיפת קדושה מרחבית לאורך 1,300 שנה.', ar: 'موقع تتقاطع فيه الذاكرة التاريخية والعمارة بين التقاليد على مدى أكثر من 1300 عام.', en: 'A landmark of overlapping sacred geography linking architectural heritage across more than 1,300 years.' },
     },
     imageUrl: islamDomeRockImg,
   },
@@ -549,10 +555,16 @@ const OTHER_COMMUNITIES_SOURCES: MatrixSourceItem[] = [
         ar: 'دُشّنت عام 335 م وتعدّ مركز حج رئيسياً، حيث تنظّم ترتيبات الوضع القائم (1852) التعاون بين الطوائف المسيحية.',
         en: 'Dedicated in 335 CE, the church is a central pilgrimage landmark where Status Quo agreements guide cooperation among diverse Christian communities.',
       },
+      deep: {
+        he: 'נחנכה ב־335 לספירה בימי קונסטנטינוס, שוקמה ב־1047 לאחר הריסתה בידי אל־חאכם (1009), ומוחזקת מאז 1187 במשמרת מפתחות של משפחות ג׳ודה ונוסייבה המוסלמיות. הפרמאנים העות׳מאניים (1690, 1740, 1757), צו הסטטוס קוו (1852) וחוזי פריז (1856) וברלין (1878) מסדירים בה את זכויות שש העדות הנוצריות, עד לשיפוץ המשותף ב־2016–2017.',
+        ar: 'دُشّنت عام 335 م، ورُمّمت عام 1047، وتحتفظ عائلتا جودة ونسيبة بمفاتيحها منذ 1187؛ وتنظّم الفرمانات العثمانية ومرسوم الوضع القائم (1852) ومعاهدتا باريس وبرلين التعاون بين الطوائف الست حتى ترميم 2016–2017.',
+        en: 'Dedicated in 335 CE under Constantine, rebuilt in 1047 after 1009, its keys have been safeguarded by the Muslim Joudeh and Nuseibeh families since Saladin (1187). Ottoman Firmans (1690–1757), the 1852 Status Quo decree, and the Treaties of Paris (1856) and Berlin (1878) govern shared rights across six Christian communities through the 2016–2017 restoration.',
+      },
     },
     note: {
       junior: { he: 'שׁוֹמְרִים עַל קוֹל שָׁקֵט כְּדֵי לְכַבֵּד אֶת הַמִּתְפַּלְּלִים.', ar: 'نحافظ على الهدوء احتراماً للمصلين.', en: 'Keep voices soft inside to honor everyone praying.' },
       explorer: { he: 'דוגמה חיה להסכמות ותיקות של חיים משותפים במרחב מקודש.', ar: 'مثال حي للاتفاقات التاريخية حول التعايش في المكان المقدس.', en: 'A living example of historic shared stewardship inside one sacred site.' },
+      deep: { he: 'ממחישה כיצד הסדרים רב־דוריים, שמירת מפתחות בין־דתית ושיקום משותף משמרים אתר מקודש לכלל העדות.', ar: 'تُظهر كيف تحفظ الاتفاقات المتوارثة وحراسة المفاتيح المشتركة قداسة الموقع وسلامه.', en: 'Illustrates how multi-generational treaties, interfaith key custody, and joint conservation protect a shared sanctuary.' },
     },
     imageUrl: christianSepulchreImg,
   },
@@ -792,10 +804,16 @@ const OTHER_COMMUNITIES_SOURCES: MatrixSourceItem[] = [
         ar: 'في كفر كما (1878) والريحانية تُصان اللغة الأديغية وعمارة البازلت والحرف التقليدية إلى جانب قانون الخابزة.',
         en: 'In Kfar Kama (1878) and Rehaniya, communities preserve the Adyghe language, basalt architecture, woven crafts, and ethical courtesy.',
       },
+      deep: {
+        he: 'הציר האחוד מחבר בין שתי תקופות במורשת הצ׳רקסית בארץ: במאות 14–15 הקימו הסולטנים הממלוכים־בורג׳ים (שמוצאם צ׳רקסי) מדרסות ואכסניות סביב הר הבית בירושלים; ובמאה ה־19, לאחר גלות הקווקז (1864), נוסדו כפר כמא (1878) וריחאניה בגליל תוך שימור השפה האדיגית וקוד האדיגה חאבזה.',
+        ar: 'يربط الخط الموحّد بين حقبتَين: بصمة السلاطين المماليك البرجيين (ذوي الأصول الشركسية) في عمارة القدس (القرنان 14–15)، وتأسيس كفر كما (1878) والريحانية في الجليل عقب تهجير 1864.',
+        en: 'The unified timeline links two Circassian chapters in the land: Burji Mamluk sultans (largely Circassian) building madrasas and arcades in 14th–15th c. Jerusalem, and the 1878 founding of Kfar Kama and Rehaniya after the 1864 Caucasus exile.',
+      },
     },
     note: {
       junior: { he: 'כָּל דּוֹר מְעַבִּיר סִפּוּר וְאֻמָּנוּת לַדּוֹר הַבָּא.', ar: 'ينقل كل جيل القصة والحرفة للجيل القادم.', en: 'Each generation passes stories and crafts onward.' },
       explorer: { he: 'שימור זהות וזיכרון תרבותי מתוך קהילה פתוחה ומכבדת.', ar: 'حفظ الهوية والذاكرة الثقافية داخل مجتمع منفتح.', en: 'Sustaining living heritage with openness and dignity.' },
+      deep: { he: 'מדגים רציפות היסטורית בין תרבות הקווקז, ירושלים הממלוכית וחיי הקהילה בגליל בן־זמננו.', ar: 'يجسّد استمرارية تاريخية بين القوقاز والقدس المملوكية والجليل المعاصر.', en: 'Connects Caucasian heritage, Mamluk Jerusalem, and living Galilean village culture.' },
     },
     imageUrl: circassianGalileeImg,
   },
@@ -934,10 +952,313 @@ const OTHER_COMMUNITIES_SOURCES: MatrixSourceItem[] = [
   },
 ];
 
+/**
+ * 9 Unified Parallel Timeline Library Sources & Glossary entries (5 comparative sources + 4 glossary cards)
+ * synthesizing the 4 pillars of the Unified Comparative Timeline with full 3-tier age depth (under_9, 9_14, 14_plus).
+ */
+const UNIFIED_TIMELINE_LIBRARY_ITEMS: MatrixSourceItem[] = [
+  {
+    id: 'src_unified_spatial_dialogue',
+    kind: 'source',
+    communityId: 'judaism',
+    universalIdeas: ['peace_unity', 'diversity'],
+    placeId: 'temple_mount',
+    stationTag: { he: 'הציר האחוד · קו הרקיע של ירושלים', ar: 'الخط الموحّد · أفق القدس المشترك', en: 'Unified Timeline · Jerusalem Skyline' },
+    title: { he: 'קְדֻשָּׁה בְּשְׁכֵנוּת: מִבֵּית הַמִּקְדָּשׁ לְכִפַּת הַסֶּלַע וּכְנֵסִיַּת הַקֶּבֶר', ar: 'قداسة متجاورة: من الهيكل إلى قبة الصخرة وكنيسة القيامة', en: 'Shared Sacred Skyline: Temple Mount, Dome of the Rock & Holy Sepulchre' },
+    subtitle: { he: 'שיח מרחבי ובנייה לאורך הדורות', ar: 'حوار مكاني ومعماري عبر الأجيال', en: 'Spatial & Architectural Dialogue Across Ages' },
+    description: {
+      junior: {
+        he: 'בְּיְרוּשָׁלַיִם עוֹמְדִים זֶה לְיַד זֶה הַכֹּתֶל, כִּפַּת הַסֶּלַע וּכְנֵסִיַּת הַקֶּבֶר. הָאֲבָנִים הַלְּבָנוֹת מַזְכִּירוֹת לָנוּ לִחְיוֹת יַחַד בְּכָבוֹד.',
+        ar: 'في القدس تتجاور المعالم المقدسة وتذكّرنا حجارتها البيضاء بالعيش معاً باحترام وسلام.',
+        en: 'In Jerusalem, sacred landmarks stand side by side — their bright stones remind us to live together with respect.',
+      },
+      explorer: {
+        he: 'לאורך אלפי שנים נבנו בירושלים אתרים קדושים השוכנים בסמיכות מפליאה: אבן השתייה והכותל המערבי מהתקופה ההרודיאנית, כיפת האולם העגול של כנסיית הקבר (335), כיפת הסלע ומסגד אל־אקצא (687–691), קשתות ממלוכיות וחומות סולימאן (1537–1541).',
+        ar: 'على مدى آلاف السنين تلاقت في القدس معالم مقدسة متجاورة: الحائط الغربي وتوسعة هيرودس، وقبة كنيسة القيامة (335 م)، وقبة الصخرة والأقصى (687–691 م)، وأقواس المماليك وأسوار سليمان.',
+        en: 'Across millennia, Jerusalem’s landmarks rose in close dialogue: the Foundation Stone and Herodian Western Wall, the Holy Sepulchre Rotunda (335 CE), the Dome of the Rock and Al-Aqsa (687–691 CE), Mamluk arcades, and Suleiman’s walls (1537–1541).',
+      },
+      deep: {
+        he: 'אחד הצירים המרכזיים במסמך האחוד הוא חפיפת הקדושה המרחבית והדיאלוג האדריכלי בין שלוש הדתות בירושלים: הרחבת הר הבית של הורדוס (22–19 לפנה״ס), האולם העגול של כנסיית הקבר (335), כיפת הסלע האומיית (687–691/2) המתכתבת במידותיה עם הרוטונדה, בניית המדרסות הממלוכיות־צ׳רקסיות, חשיפת הכותל לאחר רעש 1546, וחוק השמירה על המקומות הקדושים (1967).',
+        ar: 'يُبرز الخط الموحّد الحوار المكاني والمعماري في القدس: منصة هيرودس (22–19 ق.م)، روتوندا كنيسة القيامة (335 م)، قبة الصخرة الأموية (687–691 م) المتحاورة هندسياً معها، مدارس المماليك البرجيين، وأسوار سليمان حتى قانون حماية الأماكن المقدسة (1967).',
+        en: 'A central pillar of the Unified Document is tri-faith spatial sanctity and architectural dialogue: Herod’s platform (22–19 BCE), the Holy Sepulchre Rotunda (335 CE), the Umayyad Dome of the Rock (687–691/2) echoing the Rotunda’s proportions, Burji Mamluk madrasas, the 1546 quake exposing the Western Wall, and the 1967 Protection of Holy Places Law.',
+      },
+    },
+    note: {
+      junior: { he: 'מָקוֹם אֶחָד יָכוֹל לִהְיוֹת יָקָר לְהַרְבֵּה לְבָבוֹת.', ar: 'مكان واحد يمكن أن يكون عزيزاً على قلوب كثيرة.', en: 'One city can be dear to many hearts.' },
+      explorer: { he: 'המבנים מדברים זה עם זה בצורות עגולות, בקשתות ובאבן ירושלמית אחת.', ar: 'تتحاور المباني بالقباب والأقواس والحجر المقدسي الواحد.', en: 'Domes, arches, and Jerusalem stone create a visual conversation across eras.' },
+      deep: { he: 'הבנת שכבות האדריכלות מונעת ראייה חד־ממדית וממחישה שותפות היסטורית רציפה במרחב אחד.', ar: 'يكشف تتبّع الطبقات المعمارية تاريخاً مشتركاً متداخلاً لا أحادي البعد.', en: 'Reading architectural layers together reveals intertwined history rather than isolated silos.' },
+    },
+    imageUrl: COMMUNITY_ILLUSTRATIONS.judaism,
+  },
+  {
+    id: 'src_medieval_philosophy_bridge',
+    kind: 'source',
+    communityId: 'islam',
+    universalIdeas: ['light_wisdom', 'dialogue_balance'],
+    placeId: 'dome_of_the_rock',
+    stationTag: { he: 'הציר האחוד · גשר ההוגים (מאות 8–13)', ar: 'الخط الموحّد · جسر الفلاسفة (القرون 8–13)', en: 'Unified Timeline · Bridge of Thinkers (8th–13th c.)' },
+    title: { he: 'גֶּשֶׁר הַסְּפָרִים וְהַחָכְמָה בֵּין שָׁלֹשׁ הַדָּתוֹת', ar: 'جسر الكتب والحكمة بين الأديان الثلاثة', en: 'Bridge of Books & Wisdom Across Three Faiths' },
+    subtitle: { he: 'מבגדאד ואנדלוסיה ועד אירופה', ar: 'من بغداد والأندلس إلى أوروبا', en: 'From Baghdad & Andalusia to Europe' },
+    description: {
+      junior: {
+        he: 'חֲכָמִים מֻסְלְמִים, יְהוּדִים וְנוֹצְרִים תִּרְגְּמוּ סְפָרִים מִשָּׂפָה לְשָׂפָה וְלָמְדוּ זֶה מִזֶּה שְׁאֵלוֹת חֲכָמוֹת.',
+        ar: 'ترجم علماء مسلمون ويهود ومسيحيون الكتب من لغة إلى أخرى وتعلّم بعضهم من بعض.',
+        en: 'Muslim, Jewish, and Christian scholars translated books across languages and learned from one another.',
+      },
+      explorer: {
+        he: 'מתור הזהב של התרגום בבגדאד (786–833) ועד ספרד ואירופה במאות 10–13, הוגים משלוש הדתות קראו זה את ספרי זה: רב סעדיה גאון ורבי יהודה הלוי, אבן סינא, אל־ע׳זאלי ואבן רושד, הרמב״ם („מורה נבוכים”), ואלברטוס מגנוס ותומאס אקווינס.',
+        ar: 'من عصر الترجمة في بغداد (786–833) إلى الأندلس وأوروبا، قرأ مفكرو الأديان الثلاثة كتب بعضهم: سعديا غاؤون، ابن سينا، الغزالي، ابن رشد، موسى بن ميمون، وألبرتوس ماغنوس وتوما الأكويني.',
+        en: 'From Baghdad’s translation movement (786–833) to Andalusia and Europe, thinkers across all three faiths studied one another’s works: Saadia Gaon, Ibn Sina, al-Ghazali, Ibn Rushd, Maimonides, Yehuda Halevi, Albertus Magnus, and Thomas Aquinas.',
+      },
+      deep: {
+        he: 'הציר האחוד מדגים הפריה פילוסופית מסונכרנת: מורשת אפלטון ואריסטו תורגמה לערבית (אל־כנדי, אל־פאראבי), הגיעה לשיאה באסלאם (אבן סינא, „הפלת הפילוסופים” לאל־ע׳זאלי ו„הפלת ההפלה” לאבן רושד), שוחחה עם ההגות היהודית (דאוד אל־מקמץ, רס״ג, ריה״ל, „מורה נבוכים” לרמב״ם וחסדאי קרשקש), ותורגמה ללטינית שם עיצבה את הסכולסטיקה הנוצרית (אלברטוס מגנוס ותומאס אקווינס).',
+        ar: 'يُظهر الخط الموحّد تلاقحاً فلسفياً متزامناً: من ترجمة أرسطو وأفلاطون (الكندي والفارابي) إلى ذروة الفلسفة الإسلامية (ابن سينا، «تهافت الفلاسفة» للغزالي، «تهافت التهافت» لابن رشد) واليهودية (سعديا غاؤون، يهودا اللاوي، «دلالة الحائرين» لابن ميمون، حسداي قرقش) وصولاً إلى السكولاستية اللاتينية (ألبرتوس ماغنوس وتوما الأكويني).',
+        en: 'The Unified Document traces synchronized intellectual cross-pollination: Greek classics translated into Arabic (al-Kindi, al-Farabi), flowering in Ibn Sina, al-Ghazali (*Incoherence of the Philosophers*), and Ibn Rushd (*Incoherence of the Incoherence*), engaging Jewish thinkers (al-Muqammis, Saadia Gaon, Halevi, Maimonides’ *Guide for the Perplexed*, Crescas), and translating into Latin to shape Christian Scholasticism (Albertus Magnus, Thomas Aquinas).',
+      },
+    },
+    note: {
+      junior: { he: 'חָכְמָה שֶׁחוֹלְקִים אוֹתָהּ גְּדֵלָה לְכֻלָּם.', ar: 'الحكمة التي نتشاركها تكبر للجميع.', en: 'Wisdom grows bigger whenever it is shared.' },
+      explorer: { he: 'הרמב״ם ואבן רושד נולדו באותה עיר (קורדובה) ושניהם השפיעו עמוקות על תומאס אקווינס.', ar: 'وُلد ابن رشد وابن ميمون في قرطبة وأثّر كلاهما بعمق في توما الأكويني.', en: 'Both Maimonides and Ibn Rushd were born in Córdoba and deeply influenced Thomas Aquinas.' },
+      deep: { he: 'מוכיח כי ההגות הדתית של שלוש המסורות צמחה כרשת שיח מתמדת ולא בעולמות מנותקים.', ar: 'يبرهن أن الفكر الديني والفلسفي للأديان الثلاثة نما كشبكة حوار متصلة لا جزر منفصلة.', en: 'Demonstrates that religious philosophy across Judaism, Islam, and Christianity grew as one interconnected conversation.' },
+    },
+    imageUrl: islamDomeRockImg,
+  },
+  {
+    id: 'src_councils_and_status_quo',
+    kind: 'source',
+    communityId: 'christianity',
+    universalIdeas: ['dialogue_balance', 'covenant_trust'],
+    placeId: 'church_of_the_holy_sepulchre',
+    stationTag: { he: 'הציר האחוד · ועידות, מפתחות והסכמים', ar: 'الخط الموحّد · المجامع والمفاتيح والاتفاقات', en: 'Unified Timeline · Councils, Keys & Accords' },
+    title: { he: 'מִמַּפְתְּחוֹת כְּנֵסִיַּת הַקֶּבֶר עַד הֶסְדֵּרֵי הַשִּׁתּוּף', ar: 'من مفاتيح كنيسة القيامة إلى اتفاقات التعايش', en: 'From the Holy Sepulchre Keys to Shared Stewardship' },
+    subtitle: { he: '325 · 1187 · 1757 · 1852 · 2017', ar: '325 · 1187 · 1757 · 1852 · 2017', en: '325 · 1187 · 1757 · 1852 · 2017' },
+    description: {
+      junior: {
+        he: 'שְׁתֵּי מִשְׁפָּחוֹת בִּירוּשָׁלַיִם שׁוֹמְרוֹת כְּבָר מֵאוֹת שָׁנִים עַל הַמַּפְתֵּחַ שֶׁל כְּנֵסִיַּת הַקֶּבֶר וּפוֹתְחוֹת אֶת הַשַּׁעַר לְכֻלָּם בְּשָׁלוֹם.',
+        ar: 'تحفظ عائلتان في القدس مفتاح كنيسة القيامة منذ قرون وتفتحان الباب للجميع بسلام.',
+        en: 'For centuries, two Jerusalem families have kept the Holy Sepulchre key and opened its doors in peace for all.',
+      },
+      explorer: {
+        he: 'לאחר שהתפצלו העדות הנוצריות בוועידות הקדומות (ניקיאה 325, אפסוס 431, כלקדון 451) ובפילוג 1054, נבנו מנגנוני אמון משותפים בירושלים: הפקדת מפתחות כנסיית הקבר בידי משפחות ג׳ודה ונוסייבה (1187), צווי השליטים העות׳מאנים (1690–1757), הסכמי 1852–1878 והשיפוץ המשותף ב־2016–2017.',
+        ar: 'بعد تنوّع الكنائس منذ المجامع القديمة (325–451) وانشقاق 1054، نشأت آليات ثقة مشتركة في القدس: إيداع مفاتيح القيامة لدى عائلتَي جودة ونسيبة (1187)، والفرمانات العثمانية (1690–1757)، واتفاقات 1852–1878 وترميم 2016–2017.',
+        en: 'As distinct churches emerged through early councils (325–451) and 1054, Jerusalem developed enduring trust frameworks: entrusting the Sepulchre keys to the Joudeh and Nuseibeh families (1187), Ottoman decrees (1690–1757), 1852–1878 agreements, and the 2016–2017 joint restoration.',
+      },
+      deep: {
+        he: 'רצף משפטי־היסטורי ייחודי של 1,700 שנה: מוועידות ניקיאה (325), קונסטנטינופול (381), אפסוס (431), כלקדון (451), קונסטנטינופול II–IV וניקיאה II (787), דרך חוזה עומר (~638), משמרת המפתחות של צלאח א־דין (1187), זכויות הפרנציסקנים במאה ה־14, הפרמאנים (1690, 1740, 1757), צו הסטטוס קוו (1852), חוזי פריז (1856) וברלין (1878), דבר המלך במועצה (1924) ועד השיפוץ הבין־עדתי של האדיקולה (2016–2017).',
+        ar: 'تسلسل قانوني وتاريخي فريد يمتد 1700 عام: من المجامع المسكونية والعهدة العمرية (638) وأمانة المفاتيح (1187) وحضور الفرنسيسكان والفرمانات العثمانية ومرسوم الوضع القائم (1852) ومعاهدتَي باريس وبرلين ومرسوم 1924 حتى ترميم 2016–2017.',
+        en: 'A remarkable 1,700-year legal continuum: from early ecumenical councils (325–870) and the Pact of Umar (~638) through Saladin’s 1187 key custody, 14th-c. Franciscan rights, Ottoman Firmans (1690–1757), the 1852 Status Quo, Treaties of Paris (1856) & Berlin (1878), the 1924 Mandate Order in Council, to the 2016–2017 inter-denominational restoration.',
+      },
+    },
+    note: {
+      junior: { he: 'הַסְכָּמָה בְּרוּרָה שׁוֹמֶרֶת עַל שֶׁקֶט וְחֲבֵרוּת.', ar: 'الاتفاق الواضح يحفظ الهدوء والصداقة.', en: 'Clear agreements help everyone stay friends.' },
+      explorer: { he: 'אמון בין־דתי אינו רק מילה יפה — הוא מתקיים מדי בוקר בפתיחת הדלת.', ar: 'الثقة بين الأديان ممارسة يومية حقيقية عند فتح الباب كل صباح.', en: 'Interfaith trust lives in daily practice each morning the doors open.' },
+      deep: { he: 'מופת מחקרי לניהול מרחב משותף רווי רגישות באמצעות הסכמה היסטורית ומתווכים מוסכמים.', ar: 'نموذج تاريخي لإدارة الفضاءات المشتركة الحساسة عبر التوافق والوساطة الموثوقة.', en: 'A landmark case study in governing sensitive shared spaces through agreed rules and trusted custodians.' },
+    },
+    imageUrl: christianSepulchreImg,
+  },
+  {
+    id: 'src_minority_communities_mosaic',
+    kind: 'source',
+    communityId: 'circassian',
+    universalIdeas: ['diversity', 'hospitality'],
+    placeId: 'hall_of_communities',
+    stationTag: { he: 'הציר האחוד · פסיפס הקהילות והמיעוטים', ar: 'الخط الموحّد · فسيفساء المجتمعات والأقليات', en: 'Unified Timeline · Mosaic of Communities' },
+    title: { he: 'שֶׁבַע וְעוֹד קְהִלּוֹת בְּצִיר הַזְּמַן הָאֶחָד', ar: 'فسيفساء المجتمعات والأقليات عبر العصور', en: 'Mosaic of Minority Communities Across the Ages' },
+    subtitle: { he: 'שומרונים, קראים, דרוזים, בדואים, צ׳רקסים, בהאים ואחמדים', ar: 'السامريون، القراؤون، الدروز، البدو، الشركس، البهائيون والأحمديون', en: 'Samaritans, Karaites, Druze, Bedouins, Circassians, Bahá’ís & Ahmadis' },
+    description: {
+      junior: {
+        he: 'בָּאָרֶץ חַיּוֹת יַחַד הַרְבֵּה קְהִלּוֹת מְיֻחָדוֹת — מֵהַר גְּרִיזִים וְעַד הַגָּלִיל, חֵיפָה וְהַנֶּגֶב. כָּל קְהִלָּה מְבִיאָה סִפּוּר וְאוֹר.',
+        ar: 'تعيش في البلاد مجتمعات كثيرة مميزة من جبل جرزيم إلى الجليل وحيفا والنقب، ولكل مجتمع قصته ونوره.',
+        en: 'Many unique communities share this land — from Mt. Gerizim to the Galilee, Haifa, and the Negev — each adding its own light.',
+      },
+      explorer: {
+        he: 'ציר הזמן האחוד משלב בתוך ההיסטוריה הכללית גם את סיפורן של קהילות המיעוט: השומרונים בהר גריזים (ותעודת ההגנה מ־1841), הקראים בירושלים (מאה 8), הדרוזים (מאה 11), שבטי הבדואים בנגב ובגליל, הצ׳רקסים בכפר כמא ובריחאניה (1878), הבהאים בחיפה ובעכו (1868) והאחמדים בכבאביר (1934).',
+        ar: 'يدمج الخط الزمني الموحّد قصص المجتمعات الأصيلة: السامريون (ووثيقة 1841)، القراؤون في القدس (القرن 8)، الدروز (القرن 11)، البدو، الشركس في كفر كما والريحانية (1878)، البهائيون (1868)، والأحمديون في الكبابير (1934).',
+        en: 'The Unified Timeline weaves minority communities directly into regional history: Samaritans at Mt. Gerizim (and 1841 rescue), Karaites in Jerusalem (8th c.), Druze (11th c.), Bedouins in Negev & Galilee, Circassians in Kfar Kama & Rehaniya (1878), Bahá’ís in Haifa & Acre (1868), and Ahmadis in Kababir (1934).',
+      },
+      deep: {
+        he: 'מבט משולב על שבע קהילות מיעוט לאורך התקופות: השומרונים (מגלות אשור 722 לפנה״ס ומרידות ביזנטיון 484 ועד 1841), היהדות הקראית (מאה 8, ישיבת ירושלים, חורבן 1071/1099 ושיקום 1250), העדה הדרוזית (מאה 11), הבדואים (מאות 16–19), הצ׳רקסים (ממלוכים־בורג׳ים, גלות 1864 וכפר כמא 1878), הבהאים (1844 / 1868) והאחמדים (1889 / מסגד מחמוד 1934).',
+        ar: 'رؤية شاملة لسبع جماعات عبر العصور: السامريون (من 722 ق.م و484 م حتى 1841)، القراؤون (القرن 8 و1250)، الدروز (القرن 11)، البدو (القرون 16–19)، الشركس (المماليك البرجيون و1864 و1878)، البهائيون (1844/1868)، والأحمديون (1889/1934).',
+        en: 'An integrated portrait of seven minority communities across eras: Samaritans (722 BCE, 484 CE revolts, 1841 protection), Karaites (8th c. Jerusalem academy, 1071/1099, 1250 revival), Druze (11th c.), Bedouins (16th–19th c.), Circassians (Burji Mamluks, 1864 exile, 1878 Galilee), Bahá’ís (1844/1868), and Ahmadis (1889 / Mahmood Mosque 1934).',
+      },
+    },
+    note: {
+      junior: { he: 'גַּם קְבוּצָה קְטַנָּה הִיא חֵלֶק חָשׁוּב מֵהַסִּפּוּר הַגָּדוֹל.', ar: 'حتى الجماعة الصغيرة جزء مهم من الحكاية الكبرى.', en: 'Even a small community is a precious part of the big story.' },
+      explorer: { he: 'הסיפור של הארץ שלם רק כשמקשיבים גם לקולות של הקהילות הקטנות יותר.', ar: 'تكتمل صورة البلاد حين نصغي أيضاً لأصوات المجتمعات الأصغر.', en: 'The region’s story is whole only when smaller communities are heard too.' },
+      deep: { he: 'הציר האחוד מסמן גם את פערי המחקר הפתוחים (היסטוריה כפרית דרוזית, תיעוד שבטי בדואי וקהילות מקומיות במאה ה־20) להרחבה עתידית.', ar: 'يحدّد الخط الموحّد أيضاً الفجوات البحثية المفتوحة حول القرى الدرزية والقبائل البدوية والمجتمعات المحلية في القرن العشرين لتوسيعها مستقبلاً.', en: 'The document also transparently flags open research gaps (Druze village archives, Bedouin tribal histories, 20th-c. local communities) for future expansion.' },
+    },
+    imageUrl: circassianGalileeImg,
+  },
+  {
+    id: 'src_tradition_vs_research_method',
+    kind: 'source',
+    communityId: 'judaism',
+    universalIdeas: ['light_wisdom', 'dialogue_balance'],
+    placeId: 'hall_of_communities',
+    stationTag: { he: 'הציר האחוד · איך קוראים זמן ומקורות', ar: 'الخط الموحّد · كيف نقرأ الزمن والمصادر', en: 'Unified Timeline · Reading Time & Sources' },
+    title: { he: 'זִכָּרוֹן מָסוֹרְתִּי מוּל תֵּאוֹרוּךְ מֶחְקָרִי', ar: 'الذاكرة التراثية مقابل التأريخ البحثي', en: 'Traditional Memory vs. Historical Dating' },
+    subtitle: { he: 'שקיפות, סקרנות וכבוד לשתי נקודות מבט', ar: 'شفافية وفضول واحترام لوجهتَي النظر', en: 'Transparency, Curiosity & Respectful Reading' },
+    description: {
+      junior: {
+        he: 'לִפְעָמִים סִפּוּר מִשְׁפַּחְתִּי וְסֵפֶר הִיסְטוֹרְיָה סוֹפְרִים שָׁנִים בְּצוּרָה קְצָת שׁוֹנָה — אֶפְשָׁר לִלְמֹד וּלְכַבֵּד אֶת שְׁנֵיהֶם.',
+        ar: 'أحياناً تحسب الذاكرة التراثية وكتب التاريخ السنوات بطريقتين مختلفتين — ويمكننا احترامهما معاً.',
+        en: 'Sometimes family traditions and history books count years a little differently — we can learn respectfully from both.',
+      },
+      explorer: {
+        he: 'בעת קריאת ציר הזמן האחוד אנו מבדילים בכבוד בין זיכרון מסורתי (איך קהילה מספרת את סיפורה מדור לדור) לבין מחקר עבר מבוסס ממצאים (לוחות שנה, כתובות ומבנים עתיקים) — למשל במשך ימי בית שני או בראשית הקהילה השומרונית.',
+        ar: 'عند قراءة الخط الزمني الموحّد نميّز باحترام بين الذاكرة التراثية المتوارثة والتأريخ البحثي القائم على النقوش والآثار، مثل مدة الهيكل الثاني أو نشأة معبد جرزيم.',
+        en: 'Reading the Unified Timeline means distinguishing respectfully between communal memory (how a tradition tells its story) and evidence-based historical dating (inscriptions, calendars, archaeology) — such as Second Temple years or Mt. Gerizim’s origins.',
+      },
+      deep: {
+        he: 'המסמך האחוד מציג בשקיפות מלאה שלושה מוקדי פער מתודולוגיים: (1) בית שני — 420 שנה בכרונולוגיית חז״ל („סדר עולם”, חורבן בית ראשון ב־431 לפנה״ס) מול 585 שנה במחקר האקדמי (586 לפנה״ס – 70 לספירה); (2) מקדש הר גריזים — זיכרון שומרוני מימי המשכן מול תיארוך מחקרי לתקופה הפרסית־הלניסטית; (3) המאה ה־7 באסלאם — הערכות מסורתיות (כגון לידת מוחמד ~575, כיבוש ירושלים ~636–638) לצד דיון היסטוריוגרפי עכשווי.',
+        ar: 'يعرض المسند الموحّد بشفافية ثلاث نقاط مقارنة منهجية: (1) مدة الهيكل الثاني (420 عاماً في تسلسل «سيدر عولام» مقابل 585 عاماً أكاديمياً بين 586 ق.م و70 م)، (2) معبد جبل جرزيم (الذاكرة السامرية مقابل الحقبة الفارسية الهلنستية)، (3) تأريخ القرن السابع المبكر في الإسلام (~575، ~636–638 م).',
+        en: 'The Unified Document transparently highlights three methodological distinctions: (1) Second Temple duration — 420 years in classical rabbinic Seder Olam (First Temple destruction ~431 BCE) vs. 585 years in academic history (586 BCE – 70 CE); (2) Mt. Gerizim — Samaritan Tabernacle continuity vs. Persian–Hellenistic archaeological dating; (3) early 7th-c. Islamic chronology (~575 birth, ~636–638 Jerusalem) alongside modern historiography.',
+      },
+    },
+    note: {
+      junior: { he: 'סַקְרָנוּת וְכָבוֹד הוֹלְכִים תָּמִיד יַחַד.', ar: 'الفضول والاحترام يسيران دائماً معاً.', en: 'Curiosity and respect always walk hand in hand.' },
+      explorer: { he: 'שקיפות במקורות מלמדת אותנו לשאול שאלות חכמות בלי לפגוע באמונה של איש.', ar: 'الشفافية في المصادر تعلّمنا طرح أسئلة ذكية دون المساس بإيمان أحد.', en: 'Source transparency teaches thoughtful inquiry without diminishing anyone’s faith.' },
+      deep: { he: 'עיקרון מפתח בחינוך בין־דתי: הפרדה בין תיאור זיכרון מסורתי לתיארוך מדעי בונה אמינות ואמון.', ar: 'مبدأ أساسي في التربية الحوارية: التمييز الواضح بين الذاكرة الدينية والتأريخ الأكاديمي يبني الثقة.', en: 'Core interfaith pedagogy: separating traditional memory from academic dating builds intellectual honesty and trust.' },
+    },
+    minBand: '9_14',
+  },
+  // ── 4 Unified Timeline Glossary Entries ──
+  {
+    id: 'gl_unified_pact_of_umar',
+    kind: 'glossary',
+    communityId: 'islam',
+    universalIdeas: ['covenant_trust', 'hospitality'],
+    placeId: 'dome_of_the_rock',
+    stationTag: { he: 'מילון · הציר האחוד', ar: 'قاموس · الخط الموحّد', en: 'Glossary · Unified Timeline' },
+    title: { he: 'חוֹזֶה עוֹמֶר (הֶסְכֵּם הַגָּנָה בִּירוּשָׁלַיִם)', ar: 'العهدة العمرية (ميثاق الأمان في القدس)', en: 'Pact of Umar (Jerusalem Protection Covenant)' },
+    subtitle: { he: 'סביב 636–638 לספירה', ar: 'نحو 636–638 م', en: '~636–638 CE' },
+    description: {
+      junior: {
+        he: 'הַבְטָחָה עַתִּיקָה בִּירוּשָׁלַיִם לִשְׁמֹר עַל הַתּוֹשָׁבִים וְעַל בָּתֵּי הַתְּפִלָּה שֶׁלָּהֶם.',
+        ar: 'عهد قديم في القدس لحماية السكان وأماكن عبادتهم بسلام.',
+        en: 'An ancient promise in Jerusalem to protect residents and their houses of prayer.',
+      },
+      explorer: {
+        he: 'כתב האמנה ההיסטורי שיוחס לח׳ליף עומר בן אל־ח׳טאב עם כניסת המוסלמים לירושלים (~638), אשר הבטיח את שלום התושבים, את שימור כנסיית הקבר ואת פתיחת העיר לשיבת משפחות יהודיות.',
+        ar: 'الوثيقة التاريخية المنسوبة للخليفة عمر بن الخطاب عند دخول القدس (نحو 638 م)، والتي كفلت أمان السكان وحماية كنيسة القيامة وحرية العبادة.',
+        en: 'The historic covenant associated with Caliph Umar upon entering Jerusalem (~638 CE), guaranteeing residents’ safety, preserving the Holy Sepulchre, and permitting Jewish return.',
+      },
+      deep: {
+        he: '„העוהדה אל־עומריה” (~636–638 לספירה) היא מסמך היסטורי ומכונן במורשת ירושלים: על פי המסורת, עומר סירב להתפלל בתוך כנסיית הקבר כדי שלא תהפוך למסגד והתפלל בסמוך (מקום מסגד עומר). המסמך משמש עד היום נקודת ייחוס לדיון על הגנת מקומות קדושים.',
+        ar: '«العهدة العمرية» (~636–638 م) وثيقة تأسيسية في ذاكرة القدس: وفق الرواية التراثية رفض عمر الصلاة داخل كنيسة القيامة صوناً لها وصلّى خارجها حيث أُقيم لاحقاً مسجد عمر.',
+        en: 'The Covenant of Umar (~636–638 CE) is a foundational Jerusalem charter: tradition recounts Umar declining to pray inside the Holy Sepulchre so it would remain a church, praying outside instead (site of the Mosque of Umar).',
+      },
+    },
+    note: {
+      junior: { he: 'מְכַבְּדִים אֶת בֵּית הַתְּפִלָּה שֶׁל כָּל שָׁכֵן.', ar: 'نحترم مكان عبادة كل جار.', en: 'Respect every neighbor’s house of prayer.' },
+      explorer: { he: 'נקודת מפגש מוקדמת בין שלוש הדתות בירושלים.', ar: 'محطة تلاقٍ مبكرة بين الأديان الثلاثة في القدس.', en: 'An early landmark of tri-faith encounter in Jerusalem.' },
+      deep: { he: 'מהווה אבן דרך ראשונה בשרשרת ההסכמות הירושלמית הממשיכה אל צלאח א־דין (1187) והסטטוס קוו (1852).', ar: 'تشكل الحلقة الأولى في سلسلة المواثيق المقدسية الممتدة إلى صلاح الدين (1187) والوضع القائم (1852).', en: 'Forms the opening link in Jerusalem’s charter tradition continuing through Saladin (1187) and the Status Quo (1852).' },
+    },
+  },
+  {
+    id: 'gl_unified_golden_age_bridge',
+    kind: 'glossary',
+    communityId: 'islam',
+    universalIdeas: ['light_wisdom', 'diversity'],
+    placeId: 'hall_of_communities',
+    stationTag: { he: 'מילון · הציר האחוד', ar: 'قاموس · الخط الموحّد', en: 'Glossary · Unified Timeline' },
+    title: { he: 'תּוֹר הַזָּהָב שֶׁל הַתַּרְגּוּם וְהַמַּדָּע', ar: 'العصر الذهبي للترجمة والعلم', en: 'Golden Age of Translation & Science' },
+    subtitle: { he: 'מאות 8–13 · בגדאד, ירושלים וקורדובה', ar: 'القرون 8–13 · بغداد والقدس وقرطبة', en: '8th–13th c. · Baghdad, Jerusalem & Córdoba' },
+    description: {
+      junior: {
+        he: 'תְּקוּפָה מְיֻחֶדֶת שֶׁבָּהּ אֲנָשִׁים מִשָּׂפוֹת שׁוֹנוֹת תִּרְגְּמוּ סְפָרִים וְגִלּוּ דְּבָרִים חֲדָשִׁים בְּיַחַד.',
+        ar: 'عصر مميز ترجم فيه الناس من لغات مختلفة الكتب واكتشفوا العلوم معاً.',
+        en: 'A bright era when speakers of many languages translated books and made discoveries together.',
+      },
+      explorer: {
+        he: 'מפעל רחב־היקף מן המאה ה־8 בבגדאד (הארון א־רשיד ואל־מאמון) ועד ספרד, שבו תורגמו ספרי רפואה, כוכבים ומתמטיקה לערבית, לעברית וללטינית בידי חכמים מוסלמים, נוצרים ויהודים.',
+        ar: 'حركة علمية واسعة منذ القرن الثامن في بغداد (الرشيد والمأمون) حتى الأندلس، ترجم فيها علماء مسلمون ومسيحيون ويهود كتب الطب والفلك والفلسفة بين العربية والعبرية واللاتينية.',
+        en: 'A vast movement from 8th-c. Baghdad (Harun al-Rashid & al-Ma’mun) to Spain, translating medicine, astronomy, and philosophy across Arabic, Hebrew, and Latin through Muslim, Christian, and Jewish cooperation.',
+      },
+      deep: {
+        he: 'תנועת התרגום העבאסית (786–833) והמשכה האנדלוסי העבירו את חכמת יוון העתיקה דרך סורית וערבית (אל־כנדי, אל־פאראבי, אבן סינא, אבן רושד), אל הערבית־יהודית והעברית (רס״ג, הרמב״ם, משפחת אבן תיבון) ומשם ללטינית וללידת האוניברסיטאות והסכולסטיקה באירופה.',
+        ar: 'نقلت حركة الترجمة العباسية (786–833) وامتدادها الأندلسي تراث اليونان عبر السريانية والعربية (الكندي، الفارابي، ابن سينا، ابن رشد) إلى العبرية (ابن ميمون وآل طبون) ثم اللاتينية والجامعات الأوروبية.',
+        en: 'The Abbasid translation movement (786–833) and its Andalusian heirs transmitted Greek thought via Syriac and Arabic (al-Kindi, al-Farabi, Ibn Sina, Ibn Rushd) into Judeo-Arabic and Hebrew (Saadia, Maimonides, Ibn Tibbon) and onward into Latin universities and Scholasticism.',
+      },
+    },
+    note: {
+      junior: { he: 'כְּשֶׁלּוֹמְדִים שָׂפוֹת בּוֹנִים גְּשָׁרִים.', ar: 'تعلّم اللغات يبني الجسور.', en: 'Learning languages builds bridges.' },
+      explorer: { he: 'דוגמה מרשימה לכך שתרבויות מפרות זו את זו.', ar: 'مثال رائع على إغناء الثقافات لبعضها البعض.', en: 'A shining example of how cultures enrich one another.' },
+      deep: { he: 'מבלי גשר התרגום המשולש הזה, חלקים מרכזיים מהמדע והפילוסופיה העולמיים היו אובדים.', ar: 'لولا هذا الجسر الثلاثي للترجمة لضاعت أجزاء جوهرية من التراث العلمي والفلسفي العالمي.', en: 'Without this tri-faith translation bridge, vital chapters of world science and philosophy would have been lost.' },
+    },
+  },
+  {
+    id: 'gl_unified_samaritan_covenant',
+    kind: 'glossary',
+    communityId: 'judaism',
+    universalIdeas: ['covenant_trust', 'diversity'],
+    placeId: 'hall_of_communities',
+    stationTag: { he: 'מילון · הציר האחוד', ar: 'قاموس · الخط الموحّد', en: 'Glossary · Unified Timeline' },
+    title: { he: 'תְּעוּדַת הַהֲגָנָה שֶׁל 1841 (עַרְבוּת בֵּין־קְהִלָּתִית)', ar: 'وثيقة حماية السامريين (1841)', en: 'The 1841 Samaritan Protection Certificate' },
+    subtitle: { he: 'הרב חיים אברהם גאגין והעדה השומרונית', ar: 'الحاخام حاييم غاغين والطائفة السامرية', en: 'Chief Rabbi Gagin & the Samaritans' },
+    description: {
+      junior: {
+        he: 'מִכְתָּב אָמִיץ שֶׁכָּתַב הָרַב הָרָאשִׁי בִּירוּשָׁלַיִם כְּדֵי לְהָגֵן עַל הָעֵדָה הַשּׁוֹמְרוֹנִית הַקְּטַנָּה בִּשְׁכֶם.',
+        ar: 'رسالة شجاعة كتبها الحاخام الأكبر في القدس لحماية الطائفة السامرية الصغيرة في نابلس.',
+        en: 'A brave letter written by Jerusalem’s Chief Rabbi to protect the small Samaritan community in Nablus.',
+      },
+      explorer: {
+        he: 'בשנת 1841 הוציא הראשון לציון הרב חיים אברהם גאגין תעודה רשמית המאשרת כי השומרונים הם ענף עתיק של שומרי תורה — מעשה אמיץ של ערבות הדדית בין־קהילתית שהציל את העדה בשעת סכנה.',
+        ar: 'في عام 1841 أصدر الحاخام الأكبر حاييم أبراهام غاغين وثيقة رسمية تؤكد أن السامريين من أهل التوراة القدماء — مبادرة تضامن أنقذت الطائفة في وقت عصيب.',
+        en: 'In 1841 Chief Rabbi Hayyim Abraham Gagin issued an official certificate recognizing the Samaritans as an ancient Torah community — a courageous act of solidarity that saved them in crisis.',
+      },
+      deep: {
+        he: 'תעודת ההגנה מ־1841 מדגימה כיצד מחלוקת תיאולוגית עתיקת יומין (ירושלים מול הר גריזים, מאז 128 לפנה״ס) לא מנעה עמידה מוסרית ומשפטית אמיצה להצלת קהילת מיעוט בת כ־150 נפש בלבד בפני השלטונות העות׳מאניים.',
+        ar: 'تبرهن وثيقة 1841 أن الخلاف التراثي القديم لم يمنع موقفاً أخلاقياً وقانونياً شجاعاً أنقذ أقلية تاريخية صغيرة أمام السلطات العثمانية.',
+        en: 'The 1841 certificate shows how centuries-old theological disagreement (Jerusalem vs. Mt. Gerizim) did not prevent courageous moral and legal action to save a tiny minority community before Ottoman authorities.',
+      },
+    },
+    note: {
+      junior: { he: 'חָבֵר אֲמִתִּי עוֹזֵר גַּם כְּשֶׁחֲבֵרוֹ שׁוֹנֶה מִמֶּנּוּ.', ar: 'الصديق الحقيقي يساعد الآخر حتى لو اختلف عنه.', en: 'A true friend stands up for others even when they are different.' },
+      explorer: { he: 'ערבות הדדית נמדדת ברגע שבו קבוצה קטנה זקוקה לתמיכה.', ar: 'يُقاس التضامن الحقيقي حين تحتاج جماعة صغيرة إلى من يقف معها.', en: 'Solidarity shines brightest when a small community needs an ally.' },
+      deep: { he: 'מופת מתועד ליחסים בין רוב למיעוט במאה ה־19 בארץ ישראל.', ar: 'نموذج موثّق للعلاقة الأخلاقية بين الأغلبية والأقلية في القرن التاسع عشر.', en: 'A documented 19th-c. benchmark of ethical majority–minority solidarity.' },
+    },
+  },
+  {
+    id: 'gl_unified_modern_coexistence',
+    kind: 'glossary',
+    communityId: 'bahai',
+    universalIdeas: ['peace_unity', 'dialogue_balance'],
+    placeId: 'haifa_acre',
+    stationTag: { he: 'מילון · הציר האחוד (מאות 20–21)', ar: 'قاموس · الخط الموحّد (القرنان 20–21)', en: 'Glossary · Unified Timeline (20th–21st c.)' },
+    title: { he: 'הָגוּת הַשִּׂיחַ וְחַיֵּי קְהִלּוֹת בַּזְּמַן הֶחָדָשׁ', ar: 'فكر الحوار وحياة المجتمعات في العصر الحديث', en: 'Modern Dialogue & Coexistence Ethics' },
+    subtitle: { he: 'בובר, השל, סולובייצ׳יק, זוהר ו„פקה אל־אקליאת”', ar: 'بوبر وهيشل وسولوفيتشيك وزوهار و«فقه الأقليات»', en: 'Buber, Heschel, Soloveitchik, Zohar & Fiqh al-Aqalliyyat' },
+    description: {
+      junior: {
+        he: 'גַּם הַיּוֹם יֵשׁ מוֹרִים וַחֲכָמִים מִכָּל הַדָּתוֹת שֶׁכּוֹתְבִים אֵיךְ לִחְיוֹת יַחַד בְּכָבוֹד וּבְשָׁלוֹם.',
+        ar: 'اليوم أيضاً يكتب معلمون ومفكرون من كل الديانات عن سبل العيش معاً باحترام وسلام.',
+        en: 'Today too, teachers and thinkers from every faith write about living together with respect and peace.',
+      },
+      explorer: {
+        he: 'במאות 20–21 ממשיך הגשר הרעיוני בין הדתות: הוגים יהודים (מרטין בובר, הרב השל, הרב סולובייצ׳יק ופרופ׳ צבי זוהר), תנועות שלום אחמדיות ובהאיות, וחשיבה מוסלמית חדשה על חיי שכנות ואזרחות משותפת בחברות מגוונות.',
+        ar: 'في القرنَين العشرين والحادي والعشرين يتواصل الجسر الفكري: مفكرون يهود (بوبر، هيشل، سولوفيتشيك، تسفي زوهار)، ومبادرات سلام بهائية وأحمدية، واجتهاد إسلامي معاصر لحياة المواطنة والتعايش.',
+        en: 'In the 20th–21st centuries, the bridge continues: Jewish thinkers (Buber, Heschel, Soloveitchik, Prof. Zvi Zohar), Bahá’í and Ahmadiyya peace initiatives, and modern Islamic reflections on neighborly citizenship in diverse societies.',
+      },
+      deep: {
+        he: 'הציר האחוד מציב את ההגות בת־זמננו כהמשכו הישיר של גשר ימי הביניים: ביהדות — אחד העם והרב קוק (מאה 19), ובהמשך מרטין בובר („אני–אתה”), הרב יוסף דב סולובייצ׳יק, הרב אברהם יהושע השל ופרופ׳ צבי זוהר; ובאסלאם המודרני — צמיחת „פקה אל־אקליאת” (הלכת מיעוטים, כגון יוסוף אל־קרדאווי) העוסקת בשילוב נאמנות דתית עם חיים אזרחיים בחברה פלורליסטית.',
+        ar: 'يصل الخط الموحّد الفكر المعاصر بجسر العصور الوسطى: في اليهودية بوبر وسولوفيتشيك وهيشل وتسفي زوهار، وفي الإسلام المعاصر تبلور «فقه الأقليات» (مثل يوسف القرضاوي) الذي يناقش الجمع بين الالتزام الديني والمواطنة المشتركة في مجتمع تعددي.',
+        en: 'The Unified Document links contemporary thought directly to the medieval bridge: from Ahad Ha’am and Rav Kook to Martin Buber (*I and Thou*), Rabbi Soloveitchik, Rabbi Heschel, and Prof. Zvi Zohar, alongside modern Islamic *Fiqh al-Aqalliyyat* (jurisprudence of minorities, e.g., Yusuf al-Qaradawi) addressing faithful citizenship inside pluralistic societies.',
+      },
+    },
+    note: {
+      junior: { he: 'כָּל דּוֹר מוֹסִיף פֶּרֶק חָדָשׁ לְשָׁלוֹם.', ar: 'كل جيل يضيف فصلاً جديداً للسلام.', en: 'Every generation writes a new chapter of peace.' },
+      explorer: { he: 'השיחה הבין־דתית ממשיכה להיכתב גם על ידיכם היום.', ar: 'الحوار بين الثقافات مستمر وتشاركون أنتم أيضاً في كتابته.', en: 'Interfaith dialogue is an ongoing story you help write today.' },
+      deep: { he: 'סוגר את הציר האחוד מקדמת דנא אל הדילמות והאפשרויות של אזרחות משותפת במאה ה־21.', ar: 'يربط الخط الموحّد الماضي العريق بآفاق المواطنة المشتركة في القرن الحادي والعشرين.', en: 'Closes the unified arc by connecting antiquity to 21st-century civic pluralism.' },
+    },
+    minBand: '9_14',
+  },
+];
+
 export const UNIFIED_SOURCES: MatrixSourceItem[] = [
   ...mappedTempleSources,
   ...mappedTempleGlossary,
   ...OTHER_COMMUNITIES_SOURCES,
+  ...UNIFIED_TIMELINE_LIBRARY_ITEMS,
 ];
 
 export function getUnifiedSourceById(id: string): MatrixSourceItem | undefined {

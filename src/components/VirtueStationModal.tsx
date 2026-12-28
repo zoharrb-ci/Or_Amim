@@ -28,6 +28,9 @@ import { AgeBandSelector, ReadingFocusToggle } from './AgeBandSelector';
 import { EnglishCefrSelector } from './EnglishCefrSelector';
 import { HebrewJuniorReadingBar } from './HebrewJuniorReadingBar';
 import { HelpGuidanceButton } from './HelpGuidanceButton';
+import { MissionConnectivityPanel } from './MissionConnectivityPanel';
+import { MissionObjectiveHeader } from './MissionObjectiveHeader';
+import type { KnowledgeNodeTarget } from '../data/knowledgeLinks';
 import type { NextMissionCue } from './StationModal';
 
 interface VirtueStationModalProps {
@@ -41,6 +44,7 @@ interface VirtueStationModalProps {
   onComplexityBandChange?: (band: ComplexityBand) => void;
   onGoToNextMission?: () => void;
   onOpenGuidedTour?: () => void;
+  onNavigateKnowledgeTarget?: (target: KnowledgeNodeTarget) => void;
   onComplete: (virtueId: VirtueId) => void;
   onClose: () => void;
 }
@@ -130,6 +134,7 @@ export function VirtueStationModal({
   onComplexityBandChange,
   onGoToNextMission,
   onOpenGuidedTour,
+  onNavigateKnowledgeTarget,
   onComplete,
   onClose,
 }: VirtueStationModalProps) {
@@ -189,7 +194,7 @@ export function VirtueStationModal({
       }}
     >
       <div
-        className="max-h-[90vh] w-full max-w-xl overflow-y-auto subtle-scroll rounded-2xl border-2 bg-stone-50 p-5 sm:p-6 text-stone-900 shadow-2xl space-y-4"
+        className="modal-enter max-h-[90vh] w-full max-w-xl overflow-y-auto subtle-scroll rounded-2xl border-2 bg-stone-50 p-5 sm:p-6 text-stone-900 shadow-2xl space-y-4"
         style={{ borderColor: virtue.colorHex }}
       >
         {/* Header with unified 3-tier AgeBandSelector + ReadingFocusToggle */}
@@ -236,6 +241,47 @@ export function VirtueStationModal({
             </button>
           </div>
         </div>
+
+        {/* Fixed Objective Header aligned with StationModal */}
+        <MissionObjectiveHeader
+          language={language}
+          whyHere={fmt(t(virtue.ringLabel))}
+          whatWeDo={fmt(
+            language === 'ar'
+              ? 'تمرين قصير ثم اختيار يضيء الحلقة'
+              : language === 'en'
+                ? 'Brief practice, then choose a uniting action'
+                : 'תרגול קצר ואז בחירה שמאירה את הטבעת',
+          )}
+          whatWeFound={
+            isCompleted || stage === 'complete'
+              ? fmt(
+                  language === 'ar'
+                    ? `أُضيئت الحلقة ${virtue.ringIndex + 1}`
+                    : language === 'en'
+                      ? `Ring ${virtue.ringIndex + 1} illuminated`
+                      : `טבעת ${virtue.ringIndex + 1} דולקת בכיפת ההיכל`,
+                )
+              : fmt(
+                  language === 'ar'
+                    ? 'بانتظار الإضاءة في قبة القاعة'
+                    : language === 'en'
+                      ? 'Ready to light in the Hall Dome'
+                      : 'מוכנה להארה בכיפת היכל העדות',
+                )
+          }
+          progressCurrent={virtue.ringIndex + 1}
+          progressTotal={4}
+          progressLabel={
+            language === 'ar'
+              ? 'حلقات القبة'
+              : language === 'en'
+                ? 'Dome Rings'
+                : 'טבעות הסגולה'
+          }
+          accentColorHex={virtue.colorHex}
+          completed={isCompleted || stage === 'complete'}
+        />
 
         {/* Stepper Bar */}
         {stage !== 'complete' && useStagedFlow && (
@@ -331,6 +377,18 @@ export function VirtueStationModal({
                 {fmt(VIRTUE_COPY.continueFree[language])}
               </button>
             </div>
+
+            {onNavigateKnowledgeTarget && (
+              <div className="pt-2 text-start">
+                <MissionConnectivityPanel
+                  nodeId={virtue.id}
+                  language={language}
+                  isYoungest={isYoungest}
+                  defaultOpen={!isYoungest}
+                  onNavigateTarget={onNavigateKnowledgeTarget}
+                />
+              </div>
+            )}
           </section>
         )}
 
@@ -471,6 +529,15 @@ export function VirtueStationModal({
                 <ArrowRight className="w-4 h-4 rtl:rotate-180" aria-hidden="true" />
               </button>
             </div>
+
+            {onNavigateKnowledgeTarget && (
+              <MissionConnectivityPanel
+                nodeId={virtue.id}
+                language={language}
+                isYoungest={isYoungest}
+                onNavigateTarget={onNavigateKnowledgeTarget}
+              />
+            )}
           </div>
         )}
       </div>

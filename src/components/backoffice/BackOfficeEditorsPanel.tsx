@@ -1,9 +1,11 @@
 import { Check, MailPlus, Pencil, RefreshCw, Shield, Trash2, UserCheck, UserX } from 'lucide-react';
 import { useState } from 'react';
 import {
+  ALL_BACKOFFICE_ROLES,
   ALL_CONTENT_TYPES,
   BACKOFFICE_LIMITS,
   CONTENT_TYPE_LABELS,
+  INVITABLE_ROLES,
   isValidBackofficeEmail,
   ROLE_LABELS,
   type BackofficeContentType,
@@ -14,7 +16,12 @@ import {
   type EditorRequest,
   type EditorStatus,
 } from '../../backoffice/types';
+import { ALL_LAYER_IDS, OR_AMIM_LAYERS } from '../../backoffice/repositoryTypes';
+import { HALL_COMMUNITIES } from '../../data/communitiesAndCharacters';
+import { HALL_COMMUNITY_IDS } from '../../data/contentMatrixTypes';
 import type { LanguageCode } from '../../types';
+
+const SCOPE_COMMUNITY_OPTIONS: readonly string[] = ['universal', ...HALL_COMMUNITY_IDS];
 
 interface BackOfficeEditorsPanelProps {
   language: LanguageCode;
@@ -29,9 +36,11 @@ interface BackOfficeEditorsPanelProps {
   onCreateInvite: (input: {
     email: string;
     displayName: string;
-    role: BackofficeRole;
+    role: Exclude<BackofficeRole, 'super_admin'>;
     allowedLanguages: string[];
     allowedContentTypes: BackofficeContentType[];
+    allowedCommunities?: string[];
+    allowedLayers?: string[];
     note: string;
   }) => Promise<void>;
   onUpdateInvite: (
@@ -39,10 +48,12 @@ interface BackOfficeEditorsPanelProps {
     patch: {
       email: string;
       displayName: string;
-      role: 'editor' | 'reviewer';
+      role: Exclude<BackofficeRole, 'super_admin'>;
       status: 'invited' | 'revoked';
       allowedLanguages: string[];
       allowedContentTypes: BackofficeContentType[];
+      allowedCommunities?: string[];
+      allowedLayers?: string[];
       note: string;
     },
   ) => Promise<void>;
@@ -57,6 +68,8 @@ interface BackOfficeEditorsPanelProps {
       role: BackofficeRole;
       allowedLanguages: string[];
       allowedContentTypes: BackofficeContentType[];
+      allowedCommunities?: string[];
+      allowedLayers?: string[];
       reviewNote: string;
     },
   ) => Promise<void>;
@@ -71,6 +84,8 @@ interface BackOfficeEditorsPanelProps {
       status: EditorStatus;
       allowedLanguages: string[];
       allowedContentTypes: BackofficeContentType[];
+      allowedCommunities?: string[];
+      allowedLayers?: string[];
     },
   ) => Promise<void>;
   onDeleteEditor: (uid: string) => Promise<void>;
@@ -151,7 +166,96 @@ const TEAM_COPY = {
     ar: 'الترقية إلى مدير عام تتم بعد أول تسجيل دخول من قائمة فريق المحررين.',
     en: 'Promotion to Super Admin is available in Active Editors after first sign-in.',
   },
+  communitiesLabel: {
+    he: 'תחום קהילות (אופציונלי — ריק = כלל הקהילות)',
+    ar: 'نطاق المجتمعات (اختياري — فارغ = الكل)',
+    en: 'Community Scope (optional — empty = all)',
+  },
+  layersLabel: {
+    he: 'שכבות פדגוגיות מורשות (אופציונלי — ריק = L1–L4)',
+    ar: 'الطبقات التربوية المسموحة (اختياري — فارغ = L1–L4)',
+    en: 'Pedagogical Layers (optional — empty = L1–L4)',
+  },
+  universalComm: {
+    he: 'משותף',
+    ar: 'مشترك',
+    en: 'Universal',
+  },
 };
+
+function formatCommunityLabel(cid: string, language: LanguageCode): string {
+  if (cid === 'universal') return TEAM_COPY.universalComm[language];
+  const prof = HALL_COMMUNITIES.find((c) => c.id === cid);
+  return prof ? prof.name[language] : cid;
+}
+
+function ScopeSelectors({
+  language,
+  selectedCommunities,
+  selectedLayers,
+  onToggleCommunity,
+  onToggleLayer,
+}: {
+  language: LanguageCode;
+  selectedCommunities: string[];
+  selectedLayers: string[];
+  onToggleCommunity: (cid: string) => void;
+  onToggleLayer: (lid: string) => void;
+}) {
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="space-y-1.5">
+        <span className="block text-xs text-stone-300">
+          {TEAM_COPY.communitiesLabel[language]}
+        </span>
+        <div className="flex flex-wrap gap-1.5">
+          {SCOPE_COMMUNITY_OPTIONS.map((cid) => {
+            const active = selectedCommunities.includes(cid);
+            return (
+              <button
+                key={cid}
+                type="button"
+                onClick={() => onToggleCommunity(cid)}
+                className={`px-2 py-1 rounded-md border text-[11px] transition-colors cursor-pointer whitespace-nowrap ${
+                  active
+                    ? 'border-emerald-400 bg-emerald-500/20 text-emerald-100'
+                    : 'hairline-divider bg-[#0b111c] text-stone-400 hover:text-stone-200'
+                }`}
+              >
+                {formatCommunityLabel(cid, language)}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="space-y-1.5">
+        <span className="block text-xs text-stone-300">
+          {TEAM_COPY.layersLabel[language]}
+        </span>
+        <div className="flex flex-wrap gap-1.5">
+          {ALL_LAYER_IDS.map((lid) => {
+            const layer = OR_AMIM_LAYERS[lid];
+            const active = selectedLayers.includes(lid);
+            return (
+              <button
+                key={lid}
+                type="button"
+                onClick={() => onToggleLayer(lid)}
+                className={`px-2 py-1 rounded-md border text-[11px] transition-colors cursor-pointer whitespace-nowrap ${
+                  active
+                    ? 'border-violet-400 bg-violet-500/20 text-violet-100'
+                    : 'hairline-divider bg-[#0b111c] text-stone-400 hover:text-stone-200'
+                }`}
+              >
+                {layer.shortCode} · {layer.title[language]}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function BackOfficeEditorsPanel({
   language,
@@ -174,9 +278,11 @@ export function BackOfficeEditorsPanel({
 }: BackOfficeEditorsPanelProps) {
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteName, setInviteName] = useState('');
-  const [inviteRole, setInviteRole] = useState<'editor' | 'reviewer'>('editor');
+  const [inviteRole, setInviteRole] = useState<Exclude<BackofficeRole, 'super_admin'>>('editor');
   const [inviteLangs, setInviteLangs] = useState<string[]>(['en']);
   const [inviteTypes, setInviteTypes] = useState<BackofficeContentType[]>(['concept', 'card']);
+  const [inviteCommunities, setInviteCommunities] = useState<string[]>([]);
+  const [inviteLayers, setInviteLayers] = useState<string[]>([]);
   const [inviteNote, setInviteNote] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -188,6 +294,8 @@ export function BackOfficeEditorsPanel({
   const [reqRole, setReqRole] = useState<BackofficeRole>('editor');
   const [reqLangs, setReqLangs] = useState<string[]>(['en']);
   const [reqTypes, setReqTypes] = useState<BackofficeContentType[]>(['concept']);
+  const [reqCommunities, setReqCommunities] = useState<string[]>([]);
+  const [reqLayers, setReqLayers] = useState<string[]>([]);
   const [reqNote, setReqNote] = useState('');
 
   // Inline full-details editor for an existing editor profile
@@ -199,6 +307,8 @@ export function BackOfficeEditorsPanel({
   const [editStatus, setEditStatus] = useState<EditorStatus>('active');
   const [editLangs, setEditLangs] = useState<string[]>([]);
   const [editTypes, setEditTypes] = useState<BackofficeContentType[]>([]);
+  const [editCommunities, setEditCommunities] = useState<string[]>([]);
+  const [editLayers, setEditLayers] = useState<string[]>([]);
   const [editError, setEditError] = useState<string | null>(null);
   const [confirmDeleteUid, setConfirmDeleteUid] = useState<string | null>(null);
 
@@ -206,10 +316,12 @@ export function BackOfficeEditorsPanel({
   const [editingInviteId, setEditingInviteId] = useState<string | null>(null);
   const [editInvEmail, setEditInvEmail] = useState('');
   const [editInvName, setEditInvName] = useState('');
-  const [editInvRole, setEditInvRole] = useState<'editor' | 'reviewer'>('editor');
+  const [editInvRole, setEditInvRole] = useState<Exclude<BackofficeRole, 'super_admin'>>('editor');
   const [editInvStatus, setEditInvStatus] = useState<'invited' | 'revoked'>('invited');
   const [editInvLangs, setEditInvLangs] = useState<string[]>(['en']);
   const [editInvTypes, setEditInvTypes] = useState<BackofficeContentType[]>(['concept']);
+  const [editInvCommunities, setEditInvCommunities] = useState<string[]>([]);
+  const [editInvLayers, setEditInvLayers] = useState<string[]>([]);
   const [editInvNote, setEditInvNote] = useState('');
   const [editInvError, setEditInvError] = useState<string | null>(null);
   const [confirmDeleteInviteId, setConfirmDeleteInviteId] = useState<string | null>(null);
@@ -218,6 +330,19 @@ export function BackOfficeEditorsPanel({
     if (arr.includes(value)) {
       if (arr.length > 1) setter(arr.filter((x) => x !== value));
     } else {
+      setter([...arr, value]);
+    }
+  };
+
+  const toggleOptionalScope = (
+    arr: string[],
+    value: string,
+    max: number,
+    setter: (v: string[]) => void,
+  ) => {
+    if (arr.includes(value)) {
+      setter(arr.filter((x) => x !== value));
+    } else if (arr.length < max) {
       setter([...arr, value]);
     }
   };
@@ -237,10 +362,14 @@ export function BackOfficeEditorsPanel({
       role: inviteRole,
       allowedLanguages: inviteLangs,
       allowedContentTypes: inviteTypes,
+      allowedCommunities: inviteCommunities.length > 0 ? inviteCommunities : [],
+      allowedLayers: inviteLayers.length > 0 ? inviteLayers : [],
       note: inviteNote,
     });
     setInviteEmail('');
     setInviteName('');
+    setInviteCommunities([]);
+    setInviteLayers([]);
     setInviteNote('');
   };
 
@@ -252,6 +381,8 @@ export function BackOfficeEditorsPanel({
     setReqRole('editor');
     setReqLangs(req.requestedLanguages.length > 0 ? req.requestedLanguages : ['en']);
     setReqTypes(req.requestedContentTypes.length > 0 ? req.requestedContentTypes : ['concept']);
+    setReqCommunities([]);
+    setReqLayers([]);
     setReqNote('');
   };
 
@@ -264,6 +395,8 @@ export function BackOfficeEditorsPanel({
     setEditStatus(ed.status);
     setEditLangs([...ed.allowedLanguages]);
     setEditTypes([...ed.allowedContentTypes]);
+    setEditCommunities(ed.allowedCommunities ? [...ed.allowedCommunities] : []);
+    setEditLayers(ed.allowedLayers ? [...ed.allowedLayers] : []);
     setEditError(null);
     setConfirmDeleteUid(null);
   };
@@ -272,10 +405,12 @@ export function BackOfficeEditorsPanel({
     setEditingInviteId(inv.inviteId);
     setEditInvEmail(inv.email);
     setEditInvName(inv.displayName);
-    setEditInvRole(inv.role === 'reviewer' ? 'reviewer' : 'editor');
+    setEditInvRole(inv.role === 'super_admin' ? 'domain_manager' : inv.role);
     setEditInvStatus(inv.status === 'revoked' ? 'revoked' : 'invited');
     setEditInvLangs(inv.allowedLanguages.length > 0 ? [...inv.allowedLanguages] : ['en']);
     setEditInvTypes(inv.allowedContentTypes.length > 0 ? [...inv.allowedContentTypes] : ['concept']);
+    setEditInvCommunities(inv.allowedCommunities ? [...inv.allowedCommunities] : []);
+    setEditInvLayers(inv.allowedLayers ? [...inv.allowedLayers] : []);
     setEditInvNote(inv.note ?? '');
     setEditInvError(null);
     setConfirmDeleteInviteId(null);
@@ -286,12 +421,24 @@ export function BackOfficeEditorsPanel({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-xl font-bold text-[#f8f3e8]">
-            {TEAM_COPY.heading[language]}
+            {language === 'en'
+              ? 'Team & Permissions'
+              : language === 'ar'
+                ? 'الفريق والصلاحيات'
+                : 'צוות והרשאות'}
           </h2>
           <p className="text-xs text-stone-400 tabular-nums mt-0.5">
             {editors.length} {TEAM_COPY.editorsTitle[language]} · {pendingRequests.length}{' '}
             {TEAM_COPY.pendingTitle[language]} · {invites.filter((i) => i.status === 'invited').length}{' '}
             {TEAM_COPY.invitesTitle[language]}
+            <span className="mx-1.5 text-stone-600">·</span>
+            <span>
+              {language === 'en'
+                ? 'Invites, requests, community & L1–L4 scopes'
+                : language === 'ar'
+                  ? 'الدعوات والطلبات ونطاقات الطائفة والطبقات'
+                  : 'הזמנות, בקשות והיקפי קהילה ושכבות L1–L4'}
+            </span>
           </p>
         </div>
         <button
@@ -376,9 +523,11 @@ export function BackOfficeEditorsPanel({
                             onChange={(e) => setReqRole(e.target.value as BackofficeRole)}
                             className="w-full rounded-lg border hairline-divider bg-[#0b111c] px-3 py-2 text-xs text-stone-100"
                           >
-                            <option value="editor">{ROLE_LABELS.editor[language]}</option>
-                            <option value="reviewer">{ROLE_LABELS.reviewer[language]}</option>
-                            <option value="super_admin">{ROLE_LABELS.super_admin[language]}</option>
+                            {ALL_BACKOFFICE_ROLES.map((r) => (
+                              <option key={r} value={r}>
+                                {ROLE_LABELS[r][language]}
+                              </option>
+                            ))}
                           </select>
                         </div>
                       </div>
@@ -450,6 +599,28 @@ export function BackOfficeEditorsPanel({
                         </div>
                       </div>
 
+                      <ScopeSelectors
+                        language={language}
+                        selectedCommunities={reqCommunities}
+                        selectedLayers={reqLayers}
+                        onToggleCommunity={(cid) =>
+                          toggleOptionalScope(
+                            reqCommunities,
+                            cid,
+                            BACKOFFICE_LIMITS.MAX_COMMUNITIES,
+                            setReqCommunities,
+                          )
+                        }
+                        onToggleLayer={(lid) =>
+                          toggleOptionalScope(
+                            reqLayers,
+                            lid,
+                            BACKOFFICE_LIMITS.MAX_LAYERS,
+                            setReqLayers,
+                          )
+                        }
+                      />
+
                       <div className="flex flex-wrap items-center gap-2 pt-2">
                         <button
                           type="button"
@@ -462,6 +633,8 @@ export function BackOfficeEditorsPanel({
                               role: reqRole,
                               allowedLanguages: reqLangs,
                               allowedContentTypes: reqTypes,
+                              allowedCommunities: reqCommunities.length > 0 ? reqCommunities : [],
+                              allowedLayers: reqLayers.length > 0 ? reqLayers : [],
                               reviewNote: reqNote,
                             });
                             setReviewingReqId(null);
@@ -546,11 +719,16 @@ export function BackOfficeEditorsPanel({
               </label>
               <select
                 value={inviteRole}
-                onChange={(e) => setInviteRole(e.target.value === 'reviewer' ? 'reviewer' : 'editor')}
+                onChange={(e) =>
+                  setInviteRole(e.target.value as Exclude<BackofficeRole, 'super_admin'>)
+                }
                 className="w-full rounded-lg border hairline-divider bg-[#0b111c] px-3 py-2 text-xs text-stone-100"
               >
-                <option value="editor">{ROLE_LABELS.editor[language]}</option>
-                <option value="reviewer">{ROLE_LABELS.reviewer[language]}</option>
+                {INVITABLE_ROLES.map((r) => (
+                  <option key={r} value={r}>
+                    {ROLE_LABELS[r][language]}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
@@ -596,6 +774,28 @@ export function BackOfficeEditorsPanel({
               </div>
             </div>
           </div>
+
+          <ScopeSelectors
+            language={language}
+            selectedCommunities={inviteCommunities}
+            selectedLayers={inviteLayers}
+            onToggleCommunity={(cid) =>
+              toggleOptionalScope(
+                inviteCommunities,
+                cid,
+                BACKOFFICE_LIMITS.MAX_COMMUNITIES,
+                setInviteCommunities,
+              )
+            }
+            onToggleLayer={(lid) =>
+              toggleOptionalScope(
+                inviteLayers,
+                lid,
+                BACKOFFICE_LIMITS.MAX_LAYERS,
+                setInviteLayers,
+              )
+            }
+          />
 
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="flex-1 min-w-[220px]">
@@ -677,6 +877,30 @@ export function BackOfficeEditorsPanel({
                             .map((ct) => CONTENT_TYPE_LABELS[ct][language])
                             .join(', ')}
                         </span>
+                        {(ed.allowedCommunities && ed.allowedCommunities.length > 0) && (
+                          <>
+                            <span className="text-stone-500 mx-2">·</span>
+                            <span className="text-emerald-300/90">
+                              {ed.allowedCommunities
+                                .map((cid) => formatCommunityLabel(cid, language))
+                                .join(', ')}
+                            </span>
+                          </>
+                        )}
+                        {(ed.allowedLayers && ed.allowedLayers.length > 0) && (
+                          <>
+                            <span className="text-stone-500 mx-2">·</span>
+                            <span className="font-mono text-violet-300/90">
+                              {ed.allowedLayers
+                                .map((lid) =>
+                                  lid in OR_AMIM_LAYERS
+                                    ? OR_AMIM_LAYERS[lid as keyof typeof OR_AMIM_LAYERS].shortCode
+                                    : lid,
+                                )
+                                .join(', ')}
+                            </span>
+                          </>
+                        )}
                       </p>
                       {ed.note && (
                         <p className="text-[11px] text-stone-400 italic">{ed.note}</p>
@@ -752,9 +976,11 @@ export function BackOfficeEditorsPanel({
                             onChange={(e) => setEditRole(e.target.value as BackofficeRole)}
                             className="w-full rounded-lg border hairline-divider bg-[#0b111c] px-3 py-2 text-xs text-stone-100"
                           >
-                            <option value="editor">{ROLE_LABELS.editor[language]}</option>
-                            <option value="reviewer">{ROLE_LABELS.reviewer[language]}</option>
-                            <option value="super_admin">{ROLE_LABELS.super_admin[language]}</option>
+                            {ALL_BACKOFFICE_ROLES.map((r) => (
+                              <option key={r} value={r}>
+                                {ROLE_LABELS[r][language]}
+                              </option>
+                            ))}
                           </select>
                         </div>
                         <div>
@@ -826,6 +1052,28 @@ export function BackOfficeEditorsPanel({
                         </div>
                       </div>
 
+                      <ScopeSelectors
+                        language={language}
+                        selectedCommunities={editCommunities}
+                        selectedLayers={editLayers}
+                        onToggleCommunity={(cid) =>
+                          toggleOptionalScope(
+                            editCommunities,
+                            cid,
+                            BACKOFFICE_LIMITS.MAX_COMMUNITIES,
+                            setEditCommunities,
+                          )
+                        }
+                        onToggleLayer={(lid) =>
+                          toggleOptionalScope(
+                            editLayers,
+                            lid,
+                            BACKOFFICE_LIMITS.MAX_LAYERS,
+                            setEditLayers,
+                          )
+                        }
+                      />
+
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t hairline-divider">
                         <div className="flex items-center gap-2">
                           <button
@@ -845,6 +1093,8 @@ export function BackOfficeEditorsPanel({
                                 status: isSelf ? 'active' : editStatus,
                                 allowedLanguages: editLangs,
                                 allowedContentTypes: editTypes,
+                                allowedCommunities: editCommunities,
+                                allowedLayers: editLayers,
                               });
                               setEditingUid(null);
                             }}
@@ -943,7 +1193,31 @@ export function BackOfficeEditorsPanel({
                           {inv.allowedContentTypes
                             .map((ct) => CONTENT_TYPE_LABELS[ct][language])
                             .join(', ')}
-                        </span>{' '}
+                        </span>
+                        {(inv.allowedCommunities && inv.allowedCommunities.length > 0) && (
+                          <>
+                            {' '}·{' '}
+                            <span className="text-emerald-300/90">
+                              {inv.allowedCommunities
+                                .map((cid) => formatCommunityLabel(cid, language))
+                                .join(', ')}
+                            </span>
+                          </>
+                        )}
+                        {(inv.allowedLayers && inv.allowedLayers.length > 0) && (
+                          <>
+                            {' '}·{' '}
+                            <span className="font-mono text-violet-300/90">
+                              {inv.allowedLayers
+                                .map((lid) =>
+                                  lid in OR_AMIM_LAYERS
+                                    ? OR_AMIM_LAYERS[lid as keyof typeof OR_AMIM_LAYERS].shortCode
+                                    : lid,
+                                )
+                                .join(', ')}
+                            </span>
+                          </>
+                        )}{' '}
                         ·{' '}
                         <span
                           className={
@@ -1022,12 +1296,15 @@ export function BackOfficeEditorsPanel({
                           <select
                             value={editInvRole}
                             onChange={(e) =>
-                              setEditInvRole(e.target.value === 'reviewer' ? 'reviewer' : 'editor')
+                              setEditInvRole(e.target.value as Exclude<BackofficeRole, 'super_admin'>)
                             }
                             className="w-full rounded-lg border hairline-divider bg-[#0b111c] px-3 py-2 text-xs text-stone-100"
                           >
-                            <option value="editor">{ROLE_LABELS.editor[language]}</option>
-                            <option value="reviewer">{ROLE_LABELS.reviewer[language]}</option>
+                            {INVITABLE_ROLES.map((r) => (
+                              <option key={r} value={r}>
+                                {ROLE_LABELS[r][language]}
+                              </option>
+                            ))}
                           </select>
                         </div>
                         <div>
@@ -1100,6 +1377,28 @@ export function BackOfficeEditorsPanel({
                         </div>
                       </div>
 
+                      <ScopeSelectors
+                        language={language}
+                        selectedCommunities={editInvCommunities}
+                        selectedLayers={editInvLayers}
+                        onToggleCommunity={(cid) =>
+                          toggleOptionalScope(
+                            editInvCommunities,
+                            cid,
+                            BACKOFFICE_LIMITS.MAX_COMMUNITIES,
+                            setEditInvCommunities,
+                          )
+                        }
+                        onToggleLayer={(lid) =>
+                          toggleOptionalScope(
+                            editInvLayers,
+                            lid,
+                            BACKOFFICE_LIMITS.MAX_LAYERS,
+                            setEditInvLayers,
+                          )
+                        }
+                      />
+
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t hairline-divider">
                         <div className="flex items-center gap-2">
                           <button
@@ -1122,6 +1421,8 @@ export function BackOfficeEditorsPanel({
                                 status: editInvStatus,
                                 allowedLanguages: editInvLangs,
                                 allowedContentTypes: editInvTypes,
+                                allowedCommunities: editInvCommunities,
+                                allowedLayers: editInvLayers,
                                 note: editInvNote.trim(),
                               });
                               setEditingInviteId(null);

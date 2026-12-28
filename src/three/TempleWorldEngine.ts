@@ -54,6 +54,12 @@ import {
   type ThreeFaithsLandmarkVisual,
 } from './models';
 import { createProceduralTextures, type ProceduralTextureSet } from './textures';
+import {
+  computeEffectivePixelRatio,
+  resolveGraphicsProfile,
+  stepLightingExposure,
+  type GraphicsProfile,
+} from './graphicsProfiles';
 
 export type NearbyTarget =
   | null
@@ -143,6 +149,8 @@ export class TempleWorldEngine {
   private audio: SpatialAudioEngine;
   private callbacks: EngineCallbacks;
   private isSoftwareGl: boolean;
+  private graphicsProfile: GraphicsProfile;
+  private targetExposure = LIGHTING_PRESETS[0].exposure;
 
   private renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene;
@@ -302,6 +310,7 @@ export class TempleWorldEngine {
     this.audio = audio;
     this.callbacks = callbacks;
     this.isSoftwareGl = detectSoftwareGl();
+    this.graphicsProfile = resolveGraphicsProfile(this.isSoftwareGl);
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(LIGHTING_PRESETS[0].skyHex);
@@ -321,15 +330,16 @@ export class TempleWorldEngine {
     this.camera.lookAt(startLook);
 
     this.renderer = new THREE.WebGLRenderer({
-      antialias: !this.isSoftwareGl,
+      antialias: this.graphicsProfile.antialias,
       powerPreference: 'high-performance',
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = LIGHTING_PRESETS[0].exposure;
-    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    this.targetExposure = LIGHTING_PRESETS[0].exposure;
+    this.renderer.setPixelRatio(computeEffectivePixelRatio(this.graphicsProfile));
     this.renderer.setSize(w, h);
-    this.renderer.shadowMap.enabled = !this.isSoftwareGl;
+    this.renderer.shadowMap.enabled = this.graphicsProfile.shadowsEnabled;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.domElement.style.touchAction = 'none';
     this.renderer.domElement.style.cursor = 'grab';
@@ -350,9 +360,12 @@ export class TempleWorldEngine {
 
     this.keyLight = new THREE.DirectionalLight(0xfff3db, 2.1);
     this.keyLight.position.set(32, 48, 26);
-    if (!this.isSoftwareGl) {
+    if (this.graphicsProfile.shadowsEnabled) {
       this.keyLight.castShadow = true;
-      this.keyLight.shadow.mapSize.set(2048, 2048);
+      this.keyLight.shadow.mapSize.set(
+        this.graphicsProfile.shadowMapSize,
+        this.graphicsProfile.shadowMapSize,
+      );
       this.keyLight.shadow.camera.near = 4;
       this.keyLight.shadow.camera.far = 165;
       const d = 60;
@@ -979,7 +992,10 @@ export class TempleWorldEngine {
     this.keyLight.position.set(preset.keyPos[0], preset.keyPos[1], preset.keyPos[2]);
     this.rimLight.color.setHex(preset.rimHex);
     this.rimLight.intensity = preset.rimIntensity;
-    this.renderer.toneMappingExposure = preset.exposure;
+    this.targetExposure = preset.exposure;
+    if (this.reducedMotion || this.isSoftwareGl) {
+      this.renderer.toneMappingExposure = preset.exposure;
+    }
 
     const starMat = this.starField.material as THREE.PointsMaterial;
     starMat.opacity = mode === 2 ? 0.85 : mode === 1 ? 0.25 : 0.0;
@@ -2860,6 +2876,12 @@ export class TempleWorldEngine {
         this.updatePlayerAndCamera(this.elapsed, dt);
       }
 
+      this.renderer.toneMappingExposure = stepLightingExposure(
+        this.renderer.toneMappingExposure,
+        this.targetExposure,
+        dt,
+        this.graphicsProfile.exposureDampLambda,
+      );
       this.renderer.render(this.scene, this.camera);
     } catch (loopErr) {
       console.error('3D render loop error:', loopErr);

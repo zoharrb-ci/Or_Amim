@@ -674,6 +674,52 @@ export function BackOfficeTrafficPanel({
           </div>
         )}
       </div>
+
+      {/* GitHub & Governance Links */}
+      <section className="rounded-xl border hairline-divider bg-[#121a2a] p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="space-y-0.5">
+          <h3 className="font-bold text-stone-100">
+            {language === 'ar'
+              ? 'روابط GitHub والحوكمة'
+              : language === 'en'
+                ? 'GitHub & Governance Links'
+                : 'קישורי GitHub ובקרת גרסאות'}
+          </h3>
+          <p className="text-stone-400">
+            {language === 'ar'
+              ? 'الوصول المباشر إلى المستودع وسجل التغييرات والتوثيق.'
+              : language === 'en'
+                ? 'Direct links to the source repository, commit history, and specification docs.'
+                : 'גישה ישירה למאגר הקוד, להיסטוריית השינויים ולמסמכי האפיון.'}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="https://github.com/zoharrb-ci/Or_Amim"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-3 py-1.5 rounded-lg border hairline-divider bg-[#0b111c] hover:bg-white/10 text-stone-200 font-medium whitespace-nowrap transition-colors"
+          >
+            {language === 'en' ? 'Repository' : language === 'ar' ? 'المستودع' : 'מאגר GitHub'}
+          </a>
+          <a
+            href="https://github.com/zoharrb-ci/Or_Amim/commits/main"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-3 py-1.5 rounded-lg border hairline-divider bg-[#0b111c] hover:bg-white/10 text-stone-200 font-medium whitespace-nowrap transition-colors"
+          >
+            {language === 'en' ? 'Commits' : language === 'ar' ? 'سجل التغييرات' : 'היסטוריית גרסאות'}
+          </a>
+          <a
+            href="https://github.com/zoharrb-ci/Or_Amim/tree/main/docs"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-3 py-1.5 rounded-lg border hairline-divider bg-[#0b111c] hover:bg-white/10 text-stone-200 font-medium whitespace-nowrap transition-colors"
+          >
+            {language === 'en' ? 'Docs' : language === 'ar' ? 'التوثيق' : 'מסמכי אפיון'}
+          </a>
+        </div>
+      </section>
     </div>
   );
 }

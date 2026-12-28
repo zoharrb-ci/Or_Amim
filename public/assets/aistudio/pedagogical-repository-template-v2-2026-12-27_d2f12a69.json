@@ -1,0 +1,161 @@
+{
+  "format": "dynamic-pedagogical-repository",
+  "schemaVersion": "2.0",
+  "exportedAt": "2026-12-27T19:36:43.573Z",
+  "exportMode": "template",
+  "appName": "מאגר פדגוגי דינאמי רב-שכבתי (תבנית נקייה)",
+  "schema": {
+    "layers": {
+      "L1_Multidisciplinary": {
+        "shortCode": "L1",
+        "titleHe": "שכבה רב-תחומית",
+        "subtitleHe": "בלשנות, קלינאות תקשורת, סמלים ומודלים תיאורטיים של תת״ח"
+      },
+      "L2_BodyOriented": {
+        "shortCode": "L2",
+        "titleHe": "שכבה ממוקדת-גוף",
+        "subtitleHe": "מנח, תנועה, נשימה, מיקוד מבט, סריקה מוטורית וקצב המתנה"
+      },
+      "L3_Emotional": {
+        "shortCode": "L3",
+        "titleHe": "שכבה רגשית-יחסית",
+        "subtitleHe": "ויסות הדדי, סוכנות תקשורתית, ביטחון פסיכולוגי ושותפות שיח"
+      },
+      "L4_Meta_System": {
+        "shortCode": "L4",
+        "titleHe": "שכבת מערכת ומחקר",
+        "subtitleHe": "מודלי הערכה, מחקר עדכני, הנגשה סביבתית ופרקטיקות מנחה"
+      }
+    },
+    "editorialStatuses": {
+      "ai_draft": "טיוטת AI",
+      "pending_review": "ממתין לביקורת עמיתים",
+      "peer_approved": "מאושר עמיתים",
+      "editor_verified": "מאומת עורך",
+      "archived": "ארכיון"
+    },
+    "directedProcesses": {
+      "pedagogical": "פדגוגי",
+      "research": "מחקרי",
+      "coaching": "אימוני"
+    },
+    "safetyLevels": {
+      "none_required": "ללא דרישת בטיחות סומטית מיוחדת",
+      "trauma_informed_optional": "השתתפות מדורגת מותאמת (ממתין לאימות)",
+      "trauma_informed_verified": "מאומת בטיחות סומטית-רגשית והסכמה מדעת"
+    },
+    "evidenceBases": {
+      "research_based": "מבוסס מחקר (Research-based)",
+      "field_tested": "מבוסס ניסיון שדה (Field-tested)",
+      "ai_hypothesis": "טיוטת צייד ראיות AI"
+    },
+    "intensityLevels": {
+      "low": "עוצמה ורגישות נמוכה (נגיש לפתיחה מיידית)",
+      "medium": "עוצמה ורגישות בינונית (דורש תיאום ציפיות)",
+      "high": "עוצמה ורגישות גבוהה (דורש מוכנות ובטיחות)"
+    },
+    "pathwayStages": {
+      "opening": "1. תחילת תהליך ועיגון",
+      "deepening": "2. שלב העמקה והרחבה",
+      "integration": "3. שלב הטמעה וקהילה"
+    },
+    "roles": {
+      "reader": {
+        "titleHe": "קורא/ת (משתמש/ת)",
+        "permissionsHe": "חיפוש לפי שכבה/גיל/זמן, סינון לפי סטטוס אימות, דירוג שימושיות"
+      },
+      "peer": {
+        "titleHe": "עמית/ה (קהילה)",
+        "permissionsHe": "הוספת מושגים ופעילויות מהשטח, משוב חוויות, ביקורת עמיתים והמלצה על קישורים"
+      },
+      "editor": {
+        "titleHe": "עורך/ת (אחראי/ת תחום)",
+        "permissionsHe": "אישור/דחיית טיוטות, אימות דגל בטיחות L2/L3, קישור צמתים, פישוט גרף וארכוב"
+      },
+      "agent": {
+        "titleHe": "סוכן חיפוש/עדכון (אוטומטי)",
+        "permissionsHe": "קליטת טיוטות AI מהרשת עם DOI/URL תקין, בדיקת כפילות וקטורית והצעת תיוגים"
+      }
+    },
+    "requiredNodeFields": [
+      "id",
+      "title",
+      "primaryLayer",
+      "summary"
+    ],
+    "requiredEdgeFields": [
+      "fromId",
+      "toId",
+      "relationLabelHe"
+    ]
+  },
+  "data": {
+    "nodes": [
+      {
+        "id": "EXAMPLE-L1-2026-001",
+        "title": "שם מושג לדוגמה (להחלפה בתחום החדש)",
+        "englishTerm": "Example Concept Title",
+        "primaryLayer": "L1_Multidisciplinary",
+        "status": "pending_review",
+        "directedProcess": [
+          "pedagogical"
+        ],
+        "evidenceBasis": "field_tested",
+        "certaintyScore": 80,
+        "intensityLevel": "low",
+        "pathwayStage": "opening",
+        "normalizedAliases": [
+          "מונח נרדף ראשון",
+          "מונח נרדף שני"
+        ],
+        "reviewDueAt": "2027-12-27",
+        "audience": {
+          "ages": "כל הגילאים / התאם לתחום",
+          "setting": "כיתה, קליניקה או צוות",
+          "groupSize": "פרטני או קבוצה"
+        },
+        "durationMinutes": 15,
+        "layers": {
+          "L1_multidisciplinary": [
+            "תגית תחום דעת"
+          ],
+          "L2_body_oriented": [
+            "תגית גוף / תנועה"
+          ],
+          "L3_emotional": [
+            "תגית רגש / יחסים"
+          ],
+          "L4_meta_system": [
+            "תגית מחקר / מערכת"
+          ]
+        },
+        "summary": "תיאור תמציתי של המושג (עד 3 שורות) המסביר מהו וכיצד הוא מתחבר לשכבות השונות.",
+        "activityPlan": {
+          "opening": "עיגון קצר (3 דק׳): פתיחה גופנית או שאלה ממוקדת.",
+          "exploration": "חקירה והתנסות (8 דק׳): תרגול מעשי בהקשר רלוונטי.",
+          "reflection": "סנכרון ורפלקציה (4 דק׳): סיכום ותיעוד שדה."
+        },
+        "safetyLevel": "trauma_informed_optional",
+        "adaptationsAndBoundaries": "הנחיות השתתפות מדורגת, בחירה והסכמה מדעת.",
+        "source": {
+          "type": "editorial",
+          "author": "שם המחבר / מקור",
+          "url": "https://example.org/source-doi",
+          "linkHealthy": true
+        },
+        "reliabilityScore": 4,
+        "usageCount": 0,
+        "usefulnessVotes": 0,
+        "embeddingId": "vec_example_001",
+        "updatedAt": "2026-12-27",
+        "fieldNotes": [],
+        "peerReviews": []
+      }
+    ],
+    "edges": [],
+    "queryRules": [
+      "\"נושא ראשי\" AND \"somatic\" OR \"embodied\"",
+      "\"שם התחום\" AND \"social emotional learning\""
+    ]
+  }
+}

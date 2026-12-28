@@ -4,8 +4,11 @@ import {
   BarChart3,
   BookOpenCheck,
   CheckSquare,
+  FileJson,
+  GitBranch,
   Globe2,
   LogOut,
+  MessageSquarePlus,
   Users,
   X,
 } from 'lucide-react';
@@ -43,6 +46,29 @@ import {
   verifyBackofficeOtp,
 } from '../../backoffice/otpService';
 import {
+  createEditorialRecommendation,
+  deleteEditorialRecommendation,
+  deleteKnowledgeEdge,
+  deleteRepositoryQueryRule,
+  fetchRepositoryWorkspaceBundle,
+  importRepositoryV2Batch,
+  saveKnowledgeEdge,
+  saveRepositoryMetadata,
+  saveRepositoryQueryRule,
+  updateKnowledgeEdgeStatus,
+  updateRecommendationStatus,
+} from '../../backoffice/repositoryService';
+import {
+  OR_AMIM_LAYERS,
+  type EditorialRecommendation,
+  type KnowledgeEdge,
+  type RepositoryMetadata,
+  type RepositoryQueryRule,
+} from '../../backoffice/repositoryTypes';
+import {
+  canAuthorEditorialDraft,
+  canManageDomainScope,
+  isDomainManagerOrAdmin,
   ROLE_LABELS,
   type ContentDraft,
   type EditorAccessState,
@@ -55,16 +81,21 @@ import { isStaticNoBackendHost } from '../../game/prophetTips';
 import { useLiveContent } from '../../hooks/LiveContentContext';
 import { LANGUAGE_DIRECTION } from '../../i18n/translations';
 import type { AnonymousTelemetryState, LanguageCode } from '../../types';
-import { AdminDashboardModal } from '../AdminDashboardModal';
 import { HelpGuidanceButton } from '../HelpGuidanceButton';
 import { BackOfficeAuthGate, type OtpChallengeViewState } from './BackOfficeAuthGate';
 import { BackOfficeContentStudio } from './BackOfficeContentStudio';
 import { BackOfficeEditorsPanel } from './BackOfficeEditorsPanel';
+import { BackOfficeGraphPanel } from './BackOfficeGraphPanel';
+import { BackOfficeImportExportPanel } from './BackOfficeImportExportPanel';
 import { BackOfficeLanguagesPanel } from './BackOfficeLanguagesPanel';
+import { BackOfficeMetricsPanel } from './BackOfficeMetricsPanel';
+import { BackOfficeRecommendationsPanel } from './BackOfficeRecommendationsPanel';
 import { BackOfficeReviewQueue } from './BackOfficeReviewQueue';
 import { BackOfficeTrafficPanel } from './BackOfficeTrafficPanel';
-
-type BackOfficeSection = 'content' | 'queue' | 'editors' | 'languages' | 'traffic' | 'metrics';
+import {
+  getVisibleBackOfficeNavGroups,
+  type BackOfficeSection,
+} from './backofficeNavigation';
 
 interface BackOfficeModalProps {
   language: LanguageCode;
@@ -76,9 +107,18 @@ interface BackOfficeModalProps {
 
 const SHELL_COPY = {
   brand: { he: 'אור עמים · Back Office', ar: 'نور الأمم · لوحة الإدارة', en: 'Or Amim · Back Office' },
+  groups: {
+    content: { he: 'תוכן ומאגר', ar: 'المحتوى والمستودع', en: 'Content & Repository' },
+    review: { he: 'אישורים וביקורת', ar: 'المراجعة والاعتماد', en: 'Review & Approvals' },
+    team: { he: 'צוות והרשאות', ar: 'الفريق والصلاحيات', en: 'Team & Permissions' },
+    governance: { he: 'בקרה ופרטיות', ar: 'الرقابة والخصوصية', en: 'Governance & Privacy' },
+  },
   sections: {
     content: { he: 'ספריית תכנים', ar: 'مكتبة المحتوى', en: 'Content Library' },
     queue: { he: 'תור אישורים וטיוטות', ar: 'المراجعة والمسودات', en: 'Review Queue' },
+    recommendations: { he: 'המלצות וביקורת עמיתים', ar: 'التوصيات ومراجعة الأقران', en: 'Recommendations' },
+    graph: { he: 'קשרי ידע וכללי חיפוש', ar: 'الروابط وقواعد البحث', en: 'Graph & Rules' },
+    import_export: { he: 'ייבוא / ייצוא v2.0', ar: 'استيراد / تصدير v2.0', en: 'JSON v2.0' },
     editors: { he: 'עורכים והרשאות', ar: 'المحررون والصلاحيات', en: 'Editors & RBAC' },
     languages: { he: 'שפות בינלאומיות', ar: 'اللغات الدولية', en: 'Languages' },
     traffic: { he: 'ניטור תנועה', ar: 'مراقبة الزيارات', en: 'Traffic Monitor' },
@@ -260,6 +300,13 @@ export function BackOfficeModal({
   const activeUidRef = useRef<string | null>(isFirebaseReady ? auth.currentUser?.uid ?? null : null);
 
   const [drafts, setDrafts] = useState<ContentDraft[]>([]);
+  const [recommendations, setRecommendations] = useState<EditorialRecommendation[]>([]);
+  const [metadataById, setMetadataById] = useState<Record<string, RepositoryMetadata>>({});
+  const [edges, setEdges] = useState<KnowledgeEdge[]>([]);
+  const [queryRules, setQueryRules] = useState<RepositoryQueryRule[]>([]);
+  const [activeQueryRule, setActiveQueryRule] = useState<RepositoryQueryRule | null>(null);
+  const [recommendTargetItemId, setRecommendTargetItemId] = useState<string | null>(null);
+  const peerDefaultAppliedRef = useRef(false);
   const [editors, setEditors] = useState<EditorProfile[]>([]);
   const [invites, setInvites] = useState<EditorInvite[]>([]);
   const [requests, setRequests] = useState<EditorRequest[]>([]);
@@ -271,7 +318,6 @@ export function BackOfficeModal({
   const [bannerError, setBannerError] = useState<string | null>(null);
   const [authErrorCode, setAuthErrorCode] = useState<string | null>(null);
   const [bannerOk, setBannerOk] = useState<string | null>(null);
-  const [showMetricsModal, setShowMetricsModal] = useState(false);
 
   const loadTrafficSessions = useCallback(async () => {
     setLoadingTraffic(true);
@@ -316,6 +362,13 @@ export function BackOfficeModal({
         setStaticHostConfirmed(false);
         setOtpState(INITIAL_OTP_STATE);
         setDrafts([]);
+        setRecommendations([]);
+        setMetadataById({});
+        setEdges([]);
+        setQueryRules([]);
+        setActiveQueryRule(null);
+        setRecommendTargetItemId(null);
+        peerDefaultAppliedRef.current = false;
         setEditors([]);
         setInvites([]);
         setRequests([]);
@@ -329,23 +382,48 @@ export function BackOfficeModal({
     return unsub;
   }, []);
 
-  const loadWorkspaceData = useCallback(async (resolved: EditorAccessState) => {
-    if (resolved.kind !== 'super_admin' && resolved.kind !== 'active_editor') return;
-    setLoadingData(true);
-    try {
-      const loadedDrafts = await fetchContentDrafts(resolved);
-      setDrafts(loadedDrafts);
-
-      if (resolved.kind === 'super_admin') {
-        const dirData = await fetchAdminEditorDirectory();
-        setEditors(dirData.editors);
-        setInvites(dirData.invites);
-        setRequests(dirData.requests);
-      }
-    } finally {
-      setLoadingData(false);
-    }
+  const refreshRepositoryBundle = useCallback(async (resolved: EditorAccessState) => {
+    const repo = await fetchRepositoryWorkspaceBundle(resolved);
+    setRecommendations(repo.recommendations);
+    setMetadataById(repo.metadataById);
+    setEdges(repo.edges);
+    setQueryRules(repo.queryRules);
   }, []);
+
+  const loadWorkspaceData = useCallback(
+    async (resolved: EditorAccessState) => {
+      if (resolved.kind !== 'super_admin' && resolved.kind !== 'active_editor') return;
+      setLoadingData(true);
+      try {
+        const [loadedDrafts, repoBundle] = await Promise.all([
+          canAuthorEditorialDraft(resolved.role)
+            ? fetchContentDrafts(resolved)
+            : Promise.resolve([] as ContentDraft[]),
+          fetchRepositoryWorkspaceBundle(resolved),
+        ]);
+        setDrafts(loadedDrafts);
+        setRecommendations(repoBundle.recommendations);
+        setMetadataById(repoBundle.metadataById);
+        setEdges(repoBundle.edges);
+        setQueryRules(repoBundle.queryRules);
+
+        if (resolved.role === 'peer' && !peerDefaultAppliedRef.current) {
+          peerDefaultAppliedRef.current = true;
+          setSection('recommendations');
+        }
+
+        if (resolved.kind === 'super_admin') {
+          const dirData = await fetchAdminEditorDirectory();
+          setEditors(dirData.editors);
+          setInvites(dirData.invites);
+          setRequests(dirData.requests);
+        }
+      } finally {
+        setLoadingData(false);
+      }
+    },
+    [],
+  );
 
   const loadAccessAndWorkspace = useCallback(
     async (user: User | null, hasVerifiedOtp: boolean) => {
@@ -495,13 +573,17 @@ export function BackOfficeModal({
   const isRoleAuthorized = access.kind === 'super_admin' || access.kind === 'active_editor';
   const isFullyVerified = isRoleAuthorized && hasSessionVerification;
   const isSuperAdmin = access.kind === 'super_admin' && hasSessionVerification;
+  const canAuthor = canAuthorEditorialDraft(access.role);
   const pendingDraftsCount = drafts.filter((d) => d.status === 'pending_review').length;
+  const openRecsCount = recommendations.filter(
+    (r) => r.status === 'open' || r.status === 'ai_draft',
+  ).length;
   const pendingRequestsCount = requests.filter((r) => r.status === 'pending').length;
 
   return (
     <div
       dir={dir}
-      className="no-print fixed inset-0 z-50 bg-[#0b111c] text-stone-100 flex flex-col overflow-hidden"
+      className="no-print modal-enter fixed inset-0 z-50 bg-[#0b111c] text-stone-100 flex flex-col overflow-hidden"
       role="dialog"
       aria-modal="true"
       aria-label={SHELL_COPY.brand[language]}
@@ -589,113 +671,99 @@ export function BackOfficeModal({
         </div>
       ) : (
         <div className="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden">
-          {/* Sidebar Navigation (256px on Desktop) */}
-          <aside className="md:w-64 border-b md:border-b-0 md:border-e hairline-divider bg-[#0d1523] p-3 flex md:flex-col gap-1 overflow-x-auto md:overflow-y-auto shrink-0">
-            <button
-              type="button"
-              onClick={() => setSection('content')}
-              className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                section === 'content'
-                  ? 'bg-amber-500/15 text-amber-200 border border-amber-400/35 font-semibold'
-                  : 'text-stone-300 hover:bg-white/5 hover:text-white'
-              }`}
-            >
-              <span className="flex items-center gap-2">
-                <BookOpenCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>{SHELL_COPY.sections.content[language]}</span>
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSection('queue')}
-              className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                section === 'queue'
-                  ? 'bg-amber-500/15 text-amber-200 border border-amber-400/35 font-semibold'
-                  : 'text-stone-300 hover:bg-white/5 hover:text-white'
-              }`}
-            >
-              <span className="flex items-center gap-2">
-                <CheckSquare className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>{SHELL_COPY.sections.queue[language]}</span>
-              </span>
-              {pendingDraftsCount > 0 && (
-                <span className="font-mono tabular-nums text-amber-300">{pendingDraftsCount}</span>
-              )}
-            </button>
-
-            {isSuperAdmin && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setSection('editors')}
-                  className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                    section === 'editors'
-                      ? 'bg-amber-500/15 text-amber-200 border border-amber-400/35 font-semibold'
-                      : 'text-stone-300 hover:bg-white/5 hover:text-white'
+          {/* Sidebar Navigation (4 clear groups driven by backofficeNavigation.ts + RBAC) */}
+          <aside className="md:w-64 border-b md:border-b-0 md:border-e hairline-divider bg-[#0d1523] p-3 flex md:flex-col gap-3 overflow-x-auto md:overflow-y-auto shrink-0">
+            {getVisibleBackOfficeNavGroups(access).map((group, groupIdx) => {
+              const groupPending =
+                group.id === 'review'
+                  ? pendingDraftsCount + openRecsCount
+                  : group.id === 'team'
+                    ? pendingRequestsCount
+                    : 0;
+              return (
+                <div
+                  key={group.id}
+                  className={`flex md:flex-col gap-1 shrink-0 ${
+                    groupIdx > 0 ? 'md:pt-2 md:border-t hairline-divider' : ''
                   }`}
                 >
-                  <span className="flex items-center gap-2">
-                    <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>{SHELL_COPY.sections.editors[language]}</span>
-                  </span>
-                  {pendingRequestsCount > 0 && (
-                    <span className="font-mono tabular-nums text-amber-300">
-                      {pendingRequestsCount}
-                    </span>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSection('languages')}
-                  className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                    section === 'languages'
-                      ? 'bg-amber-500/15 text-amber-200 border border-amber-400/35 font-semibold'
-                      : 'text-stone-300 hover:bg-white/5 hover:text-white'
-                  }`}
-                >
-                  <span className="flex items-center gap-2">
-                    <Globe2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>{SHELL_COPY.sections.languages[language]}</span>
-                  </span>
-                  <span className="font-mono tabular-nums text-stone-400">
-                    {bundle.languages.length}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSection('traffic');
-                    if (!trafficLoaded && !loadingTraffic) {
-                      void loadTrafficSessions();
-                    }
-                  }}
-                  className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                    section === 'traffic'
-                      ? 'bg-amber-500/15 text-amber-200 border border-amber-400/35 font-semibold'
-                      : 'text-stone-300 hover:bg-white/5 hover:text-white'
-                  }`}
-                >
-                  <span className="flex items-center gap-2">
-                    <Activity className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>{SHELL_COPY.sections.traffic[language]}</span>
-                  </span>
-                </button>
-              </>
-            )}
-
-            <div className="hidden md:block my-2 border-t hairline-divider" />
-
-            <button
-              type="button"
-              onClick={() => setShowMetricsModal(true)}
-              className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-xs font-medium text-stone-300 hover:bg-white/5 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <BarChart3 className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{SHELL_COPY.sections.metrics[language]}</span>
-            </button>
+                  <p className="hidden md:flex items-center justify-between px-3 pb-1 text-[11px] font-semibold text-stone-500">
+                    <span>{SHELL_COPY.groups[group.id][language]}</span>
+                    {groupPending > 0 && (
+                      <span className="font-mono tabular-nums text-amber-300">{groupPending}</span>
+                    )}
+                  </p>
+                  {group.items.map((item) => {
+                    const isActive = section === item.id;
+                    const Icon =
+                      item.id === 'content'
+                        ? BookOpenCheck
+                        : item.id === 'graph'
+                          ? GitBranch
+                          : item.id === 'import_export'
+                            ? FileJson
+                            : item.id === 'queue'
+                              ? CheckSquare
+                              : item.id === 'recommendations'
+                                ? MessageSquarePlus
+                                : item.id === 'editors'
+                                  ? Users
+                                  : item.id === 'languages'
+                                    ? Globe2
+                                    : item.id === 'traffic'
+                                      ? Activity
+                                      : BarChart3;
+                    const count =
+                      item.id === 'graph'
+                        ? edges.length
+                        : item.id === 'queue'
+                          ? pendingDraftsCount
+                          : item.id === 'recommendations'
+                            ? openRecsCount
+                            : item.id === 'editors'
+                              ? pendingRequestsCount
+                              : item.id === 'languages'
+                                ? bundle.languages.length
+                                : 0;
+                    const countIsPending =
+                      item.id === 'queue' ||
+                      item.id === 'recommendations' ||
+                      item.id === 'editors';
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setSection(item.id);
+                          if (item.id === 'traffic' && !trafficLoaded && !loadingTraffic) {
+                            void loadTrafficSessions();
+                          }
+                        }}
+                        className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                          isActive
+                            ? 'bg-amber-500/15 text-amber-200 border border-amber-400/35 font-semibold'
+                            : 'text-stone-300 hover:bg-white/5 hover:text-white'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          <span>{SHELL_COPY.sections[item.id][language]}</span>
+                        </span>
+                        {count > 0 && (
+                          <span
+                            className={`font-mono tabular-nums ${
+                              countIsPending ? 'text-amber-300' : 'text-stone-400'
+                            }`}
+                          >
+                            {count}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })}
 
             {/* Editor Scope Summary in Sidebar Footer */}
             <div className="hidden md:block mt-auto pt-4 border-t hairline-divider px-2 space-y-1 text-[11px] text-stone-400">
@@ -703,6 +771,19 @@ export function BackOfficeModal({
               <p className="font-mono uppercase truncate">
                 {access.allowedLanguages.join(' · ')}
               </p>
+              {((access.allowedLayers && access.allowedLayers.length > 0) ||
+                (access.allowedCommunities && access.allowedCommunities.length > 0)) && (
+                <p className="font-mono text-[10px] text-stone-500 truncate">
+                  {[
+                    ...(access.allowedLayers ?? []).map((lid) =>
+                      lid in OR_AMIM_LAYERS
+                        ? OR_AMIM_LAYERS[lid as keyof typeof OR_AMIM_LAYERS].shortCode
+                        : lid,
+                    ),
+                    ...(access.allowedCommunities ?? []),
+                  ].join(' · ')}
+                </p>
+              )}
             </div>
           </aside>
 
@@ -733,6 +814,27 @@ export function BackOfficeModal({
                   availableLanguages={bundle.languages}
                   catalogRecords={bundle.catalogRecords}
                   drafts={drafts}
+                  metadataById={metadataById}
+                  activeQueryRule={activeQueryRule}
+                  onClearQueryRule={() => setActiveQueryRule(null)}
+                  onSaveMetadata={async (meta) => {
+                    if (!firebaseUser) return;
+                    setBusy(true);
+                    setBannerError(null);
+                    try {
+                      await saveRepositoryMetadata(firebaseUser, meta, isSuperAdmin);
+                      await refreshRepositoryBundle(access);
+                      flashOk(SHELL_COPY.savedOk[language]);
+                    } catch (err) {
+                      setBannerError(formatSafeBannerError(err, language));
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  onQuickRecommend={(itemId) => {
+                    setRecommendTargetItemId(itemId);
+                    setSection('recommendations');
+                  }}
                   busy={busy}
                   onSaveDraft={async (input) => {
                     if (!firebaseUser) return;
@@ -766,7 +868,7 @@ export function BackOfficeModal({
                 />
               )}
 
-              {section === 'queue' && (
+              {section === 'queue' && canAuthor && (
                 <BackOfficeReviewQueue
                   uiLanguage={language}
                   access={access}
@@ -813,6 +915,218 @@ export function BackOfficeModal({
                       await deleteOwnDraft(draftId);
                       await loadAccessAndWorkspace(firebaseUser, true);
                       flashOk(SHELL_COPY.savedOk[language]);
+                    } catch (err) {
+                      setBannerError(formatSafeBannerError(err, language));
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                />
+              )}
+
+              {section === 'recommendations' && (
+                <BackOfficeRecommendationsPanel
+                  uiLanguage={language}
+                  access={access}
+                  catalogRecords={bundle.catalogRecords}
+                  metadataById={metadataById}
+                  recommendations={recommendations}
+                  loading={loadingData}
+                  busy={busy}
+                  initialTargetItemId={recommendTargetItemId}
+                  onClearInitialTarget={() => setRecommendTargetItemId(null)}
+                  onRefresh={() => void refreshRepositoryBundle(access)}
+                  onCreateRecommendation={async (input) => {
+                    if (!firebaseUser || !access.role) return;
+                    setBusy(true);
+                    setBannerError(null);
+                    try {
+                      await createEditorialRecommendation(firebaseUser, access.role, input);
+                      await refreshRepositoryBundle(access);
+                      flashOk(SHELL_COPY.savedOk[language]);
+                    } catch (err) {
+                      setBannerError(formatSafeBannerError(err, language));
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  onUpdateStatus={async (recId, status, reviewNote) => {
+                    if (!firebaseUser) return;
+                    setBusy(true);
+                    setBannerError(null);
+                    try {
+                      await updateRecommendationStatus(firebaseUser, recId, status, reviewNote);
+                      await refreshRepositoryBundle(access);
+                      flashOk(SHELL_COPY.savedOk[language]);
+                    } catch (err) {
+                      setBannerError(formatSafeBannerError(err, language));
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  onDeleteRecommendation={async (recId) => {
+                    setBusy(true);
+                    setBannerError(null);
+                    try {
+                      await deleteEditorialRecommendation(recId);
+                      await refreshRepositoryBundle(access);
+                      flashOk(SHELL_COPY.savedOk[language]);
+                    } catch (err) {
+                      setBannerError(formatSafeBannerError(err, language));
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  onAcceptProposedEdge={async (rec) => {
+                    if (!firebaseUser || !rec.proposedEdge) return;
+                    setBusy(true);
+                    setBannerError(null);
+                    try {
+                      const canVerify = canManageDomainScope(
+                        access,
+                        rec.communityId,
+                        rec.primaryLayer,
+                      );
+                      await saveKnowledgeEdge(firebaseUser, canVerify, {
+                        fromId: rec.proposedEdge.fromId,
+                        toId: rec.proposedEdge.toId,
+                        relationLabelHe: rec.proposedEdge.relationLabelHe,
+                        relationLabelAr: rec.proposedEdge.relationLabelAr,
+                        relationLabelEn: rec.proposedEdge.relationLabelEn,
+                        layerFocus: rec.primaryLayer,
+                        evidenceUrl: rec.evidenceUrl,
+                        status: canVerify ? 'verified' : 'proposed',
+                      });
+                      await updateRecommendationStatus(
+                        firebaseUser,
+                        rec.recId,
+                        'accepted',
+                        rec.reviewNote || 'Accepted proposed knowledge edge',
+                      );
+                      await refreshRepositoryBundle(access);
+                      flashOk(SHELL_COPY.savedOk[language]);
+                    } catch (err) {
+                      setBannerError(formatSafeBannerError(err, language));
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                />
+              )}
+
+              {section === 'graph' && (
+                <BackOfficeGraphPanel
+                  uiLanguage={language}
+                  access={access}
+                  catalogRecords={bundle.catalogRecords}
+                  metadataById={metadataById}
+                  edges={edges}
+                  queryRules={queryRules}
+                  loading={loadingData}
+                  busy={busy}
+                  onRefresh={() => void refreshRepositoryBundle(access)}
+                  onSaveEdge={async (input) => {
+                    if (!firebaseUser) return;
+                    setBusy(true);
+                    setBannerError(null);
+                    try {
+                      const canVerify = canManageDomainScope(access, undefined, input.layerFocus);
+                      await saveKnowledgeEdge(firebaseUser, canVerify, input);
+                      await refreshRepositoryBundle(access);
+                      flashOk(SHELL_COPY.savedOk[language]);
+                    } catch (err) {
+                      setBannerError(formatSafeBannerError(err, language));
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  onUpdateEdgeStatus={async (edgeId, status) => {
+                    if (!firebaseUser) return;
+                    setBusy(true);
+                    setBannerError(null);
+                    try {
+                      await updateKnowledgeEdgeStatus(firebaseUser, edgeId, status);
+                      await refreshRepositoryBundle(access);
+                      flashOk(SHELL_COPY.savedOk[language]);
+                    } catch (err) {
+                      setBannerError(formatSafeBannerError(err, language));
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  onDeleteEdge={async (edgeId) => {
+                    setBusy(true);
+                    setBannerError(null);
+                    try {
+                      await deleteKnowledgeEdge(edgeId);
+                      await refreshRepositoryBundle(access);
+                      flashOk(SHELL_COPY.savedOk[language]);
+                    } catch (err) {
+                      setBannerError(formatSafeBannerError(err, language));
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  onSaveQueryRule={async (input) => {
+                    if (!firebaseUser) return;
+                    setBusy(true);
+                    setBannerError(null);
+                    try {
+                      await saveRepositoryQueryRule(firebaseUser, input);
+                      await refreshRepositoryBundle(access);
+                      flashOk(SHELL_COPY.savedOk[language]);
+                    } catch (err) {
+                      setBannerError(formatSafeBannerError(err, language));
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  onDeleteQueryRule={async (ruleId) => {
+                    setBusy(true);
+                    setBannerError(null);
+                    try {
+                      await deleteRepositoryQueryRule(ruleId);
+                      if (activeQueryRule?.ruleId === ruleId) setActiveQueryRule(null);
+                      await refreshRepositoryBundle(access);
+                      flashOk(SHELL_COPY.savedOk[language]);
+                    } catch (err) {
+                      setBannerError(formatSafeBannerError(err, language));
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  onApplyRuleToLibrary={(rule) => {
+                    setActiveQueryRule(rule);
+                    setSection('content');
+                  }}
+                />
+              )}
+
+              {section === 'import_export' && (
+                <BackOfficeImportExportPanel
+                  uiLanguage={language}
+                  access={access}
+                  catalogRecords={bundle.catalogRecords}
+                  metadataById={metadataById}
+                  edges={edges}
+                  queryRules={queryRules}
+                  busy={busy}
+                  onConfirmImport={async (report, options) => {
+                    if (!firebaseUser || !access.role) return;
+                    setBusy(true);
+                    setBannerError(null);
+                    try {
+                      const canImportRules = isDomainManagerOrAdmin(access.role);
+                      const res = await importRepositoryV2Batch(firebaseUser, access.role, report, {
+                        ...options,
+                        canImportRules,
+                      });
+                      await refreshRepositoryBundle(access);
+                      flashOk(
+                        language === 'en'
+                          ? `Imported ${res.createdRecommendations} recommendations, ${res.createdEdges} proposed edges, ${res.createdRules} rules.`
+                          : `יובאו ${res.createdRecommendations} המלצות, ${res.createdEdges} קשרים מוצעים ו־${res.createdRules} כללי חיפוש (ללא דריסת תוכן חי).`,
+                      );
                     } catch (err) {
                       setBannerError(formatSafeBannerError(err, language));
                     } finally {
@@ -992,19 +1306,17 @@ export function BackOfficeModal({
                   }}
                 />
               )}
+              {section === 'metrics' && (
+                <BackOfficeMetricsPanel
+                  language={language}
+                  telemetry={telemetry}
+                  selectedTourIds={selectedTourIds}
+                  onResetTelemetry={onResetTelemetry}
+                />
+              )}
             </div>
           </main>
         </div>
-      )}
-
-      {showMetricsModal && (
-        <AdminDashboardModal
-          language={language}
-          telemetry={telemetry}
-          selectedTourIds={selectedTourIds}
-          onResetTelemetry={onResetTelemetry}
-          onClose={() => setShowMetricsModal(false)}
-        />
       )}
     </div>
   );

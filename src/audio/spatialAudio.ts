@@ -3,11 +3,12 @@ import type { CommunityId } from '../types';
 import {
   buildShofarSegments,
   midiToHz,
-  SECONDS_PER_BEAT,
-  SHEVET_ACHIM_CHORDS,
-  SHEVET_ACHIM_MELODY,
+  MUSIC_TRACKS,
+  type MusicInstrument,
+  type MusicTrackId,
   type ShofarCallKind,
 } from './musicPatterns';
+import { triggerRealisticShofar } from './shofarSynth';
 
 interface SpatialSource {
   id: string;
@@ -39,10 +40,12 @@ export class SpatialAudioEngine {
 
   private unlocked = false;
   private muted = false;
+  private shofarEnabled = true;
   private volume = 0.65;
   private integrationBoost = false;
   private duckForVoice = false;
   private duckForShofar = false;
+  private selectedTrackId: MusicTrackId = 'shevet_achim';
 
   // Sequencer state
   private nextMelodyTime = 0;
@@ -67,28 +70,50 @@ export class SpatialAudioEngine {
 
     try {
       this.ctx = new AC();
+
+      // Master compressor keeps melodies, chimes, and Shofar clear with zero clipping
+      const compressor = this.ctx.createDynamicsCompressor();
+      compressor.threshold.value = -16;
+      compressor.knee.value = 18;
+      compressor.ratio.value = 3.5;
+      compressor.attack.value = 0.01;
+      compressor.release.value = 0.22;
+      compressor.connect(this.ctx.destination);
+
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = this.muted ? 0 : this.volume;
-      this.masterGain.connect(this.ctx.destination);
+      this.masterGain.connect(compressor);
+
+      // Gentle clarity EQ on musicBus: trim low-end mud, lift plucked string definition
+      const musicHp = this.ctx.createBiquadFilter();
+      musicHp.type = 'highpass';
+      musicHp.frequency.value = 95;
+      const musicPresence = this.ctx.createBiquadFilter();
+      musicPresence.type = 'peaking';
+      musicPresence.frequency.value = 2400;
+      musicPresence.Q.value = 1.1;
+      musicPresence.gain.value = 2.2;
 
       this.musicBus = this.ctx.createGain();
       this.musicBus.gain.value = this.computeMusicGain();
-      this.musicBus.connect(this.masterGain);
+      this.musicBus.connect(musicHp);
+      musicHp.connect(musicPresence);
+      musicPresence.connect(this.masterGain);
 
       this.shofarBus = this.ctx.createGain();
-      this.shofarBus.gain.value = 0.85;
+      this.shofarBus.gain.value = 0.8;
       this.shofarBus.connect(this.masterGain);
 
-      // Gentle courtyard echo for the Shofar and harp resonance
-      const delay = this.ctx.createDelay(1.2);
-      delay.delayTime.value = 0.34;
+      // Single crisp courtyard echo for the Shofar (prevents double-delay muddiness)
+      const delay = this.ctx.createDelay(1.0);
+      delay.delayTime.value = 0.28;
       const delayFb = this.ctx.createGain();
-      delayFb.gain.value = 0.32;
+      delayFb.gain.value = 0.18;
       const delayFilter = this.ctx.createBiquadFilter();
       delayFilter.type = 'lowpass';
-      delayFilter.frequency.value = 1450;
+      delayFilter.frequency.value = 1350;
       const delayWet = this.ctx.createGain();
-      delayWet.gain.value = 0.36;
+      delayWet.gain.value = 0.22;
 
       this.shofarBus.connect(delay);
       delay.connect(delayFilter);
@@ -100,7 +125,9 @@ export class SpatialAudioEngine {
       this.noiseBuf = this.createNoiseBuffer(4);
       this.buildSubtleGateTextures();
       this.startShevetAchimLoop();
-      this.schedulePeriodicShofar(2600);
+      if (this.shofarEnabled) {
+        this.schedulePeriodicShofar(3600);
+      }
 
       this.unlocked = true;
       if (this.ctx.state === 'suspended') {
@@ -134,6 +161,32 @@ export class SpatialAudioEngine {
     }
   }
 
+  public isShofarEnabled(): boolean {
+    return this.shofarEnabled;
+  }
+
+  public setShofarEnabled(enabled: boolean): void {
+    this.shofarEnabled = enabled;
+    if (!enabled) {
+      if (this.shofarTimerId !== null) {
+        window.clearTimeout(this.shofarTimerId);
+        this.shofarTimerId = null;
+      }
+      this.duckForShofar = false;
+      this.updateMusicDuck();
+      if (this.shofarBus && this.ctx) {
+        this.shofarBus.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.04);
+      }
+    } else {
+      if (this.shofarBus && this.ctx) {
+        this.shofarBus.gain.setTargetAtTime(0.8, this.ctx.currentTime, 0.05);
+      }
+      if (this.unlocked && this.shofarTimerId === null) {
+        this.schedulePeriodicShofar(18000);
+      }
+    }
+  }
+
   public setVolume(vol: number): void {
     this.volume = Math.max(0, Math.min(1, vol));
     if (this.masterGain && this.ctx && !this.muted) {
@@ -146,8 +199,34 @@ export class SpatialAudioEngine {
     this.updateMusicDuck();
     if (active && this.ctx) {
       this.playIntegrationChord();
-      const id = window.setTimeout(() => this.playShofarBlast('teruah'), 600);
-      this.timers.push(id);
+      if (this.shofarEnabled) {
+        const id = window.setTimeout(() => this.playShofarBlast('tekiah_gedolah'), 600);
+        this.timers.push(id);
+      }
+    }
+  }
+
+  public getTrack(): MusicTrackId {
+    return this.selectedTrackId;
+  }
+
+  public setTrack(trackId: MusicTrackId): void {
+    if (!(trackId in MUSIC_TRACKS)) return;
+    if (this.selectedTrackId === trackId) return;
+    this.selectedTrackId = trackId;
+    this.melodyNoteIdx = 0;
+    this.chordIdx = 0;
+    this.drumBeatCount = 0;
+    if (this.ctx && this.musicBus) {
+      const now = this.ctx.currentTime;
+      // Smooth short dip avoids clashing notes when changing tracks
+      this.musicBus.gain.setTargetAtTime(0.02, now, 0.04);
+      const targetGain = this.computeMusicGain();
+      this.musicBus.gain.setTargetAtTime(targetGain, now + 0.16, 0.12);
+      const restartAt = now + 0.18;
+      this.nextMelodyTime = restartAt;
+      this.nextChordTime = restartAt;
+      this.nextDrumTime = restartAt;
     }
   }
 
@@ -214,7 +293,7 @@ export class SpatialAudioEngine {
       const s = STATIONS[0];
       const panner = this.createPanner(s.pos.x, 2, s.pos.z, 5, 36);
       const gain = this.ctx.createGain();
-      gain.gain.value = 0.045;
+      gain.gain.value = 0.018;
       panner.connect(gain);
       gain.connect(this.masterGain);
 
@@ -223,8 +302,8 @@ export class SpatialAudioEngine {
       water.loop = true;
       const bp = this.ctx.createBiquadFilter();
       bp.type = 'bandpass';
-      bp.frequency.value = 640;
-      bp.Q.value = 1.0;
+      bp.frequency.value = 720;
+      bp.Q.value = 1.4;
       water.connect(bp);
       bp.connect(panner);
       water.start();
@@ -237,7 +316,7 @@ export class SpatialAudioEngine {
       const s = STATIONS[2];
       const panner = this.createPanner(s.pos.x, 3, s.pos.z, 5, 36);
       const gain = this.ctx.createGain();
-      gain.gain.value = 0.045;
+      gain.gain.value = 0.015;
       panner.connect(gain);
       gain.connect(this.masterGain);
 
@@ -246,7 +325,7 @@ export class SpatialAudioEngine {
       wind.loop = true;
       const lp = this.ctx.createBiquadFilter();
       lp.type = 'lowpass';
-      lp.frequency.value = 320;
+      lp.frequency.value = 300;
       wind.connect(lp);
       lp.connect(panner);
       wind.start();
@@ -259,7 +338,7 @@ export class SpatialAudioEngine {
       const s = STATIONS[3];
       const panner = this.createPanner(s.pos.x, 3, s.pos.z, 5, 36);
       const gain = this.ctx.createGain();
-      gain.gain.value = 0.025;
+      gain.gain.value = 0.01;
       panner.connect(gain);
       gain.connect(this.masterGain);
 
@@ -278,7 +357,7 @@ export class SpatialAudioEngine {
     }
   }
 
-  /** Starts the lookahead scheduler for the traditional "Hineh Ma Tov — Shevet Achim Gam Yachad" song. */
+  /** Starts the lookahead scheduler for the active background melody track. */
   private startShevetAchimLoop(): void {
     if (!this.ctx) return;
     const startTime = this.ctx.currentTime + 0.15;
@@ -291,37 +370,175 @@ export class SpatialAudioEngine {
 
     this.musicSchedulerId = window.setInterval(() => {
       if (!this.ctx || !this.musicBus || this.ctx.state !== 'running') return;
+      const track = MUSIC_TRACKS[this.selectedTrackId];
+      const secPerBeat = 60 / track.tempoBpm;
       const lookahead = this.ctx.currentTime + 0.45;
 
       while (this.nextMelodyTime < lookahead) {
-        const note = SHEVET_ACHIM_MELODY[this.melodyNoteIdx];
-        const durSec = note.beats * SECONDS_PER_BEAT;
+        const idx = this.melodyNoteIdx % track.melody.length;
+        const note = track.melody[idx];
+        const durSec = note.beats * secPerBeat;
         if (note.midi !== null) {
-          this.scheduleLyreNote(midiToHz(note.midi), this.nextMelodyTime, durSec, note.velocity ?? 0.9);
+          this.scheduleInstrumentNote(
+            track.instrument,
+            midiToHz(note.midi),
+            this.nextMelodyTime,
+            durSec,
+            note.velocity ?? 0.88,
+          );
         }
         this.nextMelodyTime += durSec;
-        this.melodyNoteIdx = (this.melodyNoteIdx + 1) % SHEVET_ACHIM_MELODY.length;
+        this.melodyNoteIdx = (idx + 1) % track.melody.length;
       }
 
       while (this.nextChordTime < lookahead) {
-        const chord = SHEVET_ACHIM_CHORDS[this.chordIdx];
-        const durSec = chord.beats * SECONDS_PER_BEAT;
+        const cIdx = this.chordIdx % track.chords.length;
+        const chord = track.chords[cIdx];
+        const durSec = chord.beats * secPerBeat;
         this.scheduleWarmPadChord(chord.midis, this.nextChordTime, durSec);
         this.nextChordTime += durSec;
-        this.chordIdx = (this.chordIdx + 1) % SHEVET_ACHIM_CHORDS.length;
+        this.chordIdx = (cIdx + 1) % track.chords.length;
       }
 
       while (this.nextDrumTime < lookahead) {
         const beatInBar = this.drumBeatCount % 4;
-        if (beatInBar === 0) {
-          this.scheduleFrameDrum(this.nextDrumTime, 108, 0.085); // warm "dum"
-        } else if (beatInBar === 2) {
-          this.scheduleFrameDrum(this.nextDrumTime, 152, 0.055); // soft "tek"
+        if (track.instrument !== 'pad') {
+          if (beatInBar === 0) {
+            this.scheduleFrameDrum(
+              this.nextDrumTime,
+              track.instrument === 'oud' ? 96 : 108,
+              track.instrument === 'harp' ? 0.05 : 0.08,
+            );
+          } else if (beatInBar === 2 && track.instrument !== 'harp') {
+            this.scheduleFrameDrum(this.nextDrumTime, 152, 0.05);
+          }
         }
-        this.nextDrumTime += SECONDS_PER_BEAT;
+        this.nextDrumTime += secPerBeat;
         this.drumBeatCount += 1;
       }
     }, 110);
+  }
+
+  private scheduleInstrumentNote(
+    instrument: MusicInstrument,
+    freq: number,
+    startTime: number,
+    durationSec: number,
+    velocity: number,
+  ): void {
+    if (instrument === 'oud') {
+      this.scheduleOudNote(freq, startTime, durationSec, velocity);
+    } else if (instrument === 'harp') {
+      this.scheduleHarpNote(freq, startTime, durationSec, velocity);
+    } else if (instrument === 'pad') {
+      this.schedulePadLeadNote(freq, startTime, durationSec, velocity);
+    } else {
+      this.scheduleLyreNote(freq, startTime, durationSec, velocity);
+    }
+  }
+
+  private scheduleOudNote(freq: number, startTime: number, durationSec: number, velocity: number): void {
+    if (!this.ctx || !this.musicBus) return;
+    const out = this.ctx.createGain();
+    const peak = 0.13 * velocity;
+    out.gain.setValueAtTime(0.0001, startTime);
+    out.gain.linearRampToValueAtTime(peak, startTime + 0.012);
+    out.gain.exponentialRampToValueAtTime(peak * 0.34, startTime + Math.min(0.14, durationSec * 0.38));
+    out.gain.exponentialRampToValueAtTime(0.0001, startTime + durationSec * 1.18);
+
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.Q.value = 1.6;
+    lp.frequency.setValueAtTime(Math.min(2200, freq * 4.2), startTime);
+    lp.frequency.exponentialRampToValueAtTime(Math.max(420, freq * 1.6), startTime + durationSec);
+
+    const mainOsc = this.ctx.createOscillator();
+    mainOsc.type = 'sawtooth';
+    mainOsc.frequency.setValueAtTime(freq, startTime);
+
+    const twinOsc = this.ctx.createOscillator();
+    twinOsc.type = 'triangle';
+    twinOsc.frequency.setValueAtTime(freq * 1.0025, startTime);
+    const twinGain = this.ctx.createGain();
+    twinGain.gain.value = 0.4;
+
+    mainOsc.connect(lp);
+    twinOsc.connect(twinGain);
+    twinGain.connect(lp);
+    lp.connect(out);
+    out.connect(this.musicBus);
+
+    const stopTime = startTime + durationSec * 1.24 + 0.05;
+    mainOsc.start(startTime);
+    twinOsc.start(startTime);
+    mainOsc.stop(stopTime);
+    twinOsc.stop(stopTime);
+  }
+
+  private scheduleHarpNote(freq: number, startTime: number, durationSec: number, velocity: number): void {
+    if (!this.ctx || !this.musicBus) return;
+    const out = this.ctx.createGain();
+    const peak = 0.125 * velocity;
+    out.gain.setValueAtTime(0.0001, startTime);
+    out.gain.linearRampToValueAtTime(peak, startTime + 0.015);
+    out.gain.exponentialRampToValueAtTime(0.0001, startTime + durationSec * 1.55);
+
+    const mainOsc = this.ctx.createOscillator();
+    mainOsc.type = 'sine';
+    mainOsc.frequency.setValueAtTime(freq, startTime);
+
+    const shimmer = this.ctx.createOscillator();
+    shimmer.type = 'triangle';
+    shimmer.frequency.setValueAtTime(freq * 2, startTime);
+    const shGain = this.ctx.createGain();
+    shGain.gain.value = 0.16;
+
+    mainOsc.connect(out);
+    shimmer.connect(shGain);
+    shGain.connect(out);
+    out.connect(this.musicBus);
+
+    const stopTime = startTime + durationSec * 1.62 + 0.05;
+    mainOsc.start(startTime);
+    shimmer.start(startTime);
+    mainOsc.stop(stopTime);
+    shimmer.stop(stopTime);
+  }
+
+  private schedulePadLeadNote(freq: number, startTime: number, durationSec: number, velocity: number): void {
+    if (!this.ctx || !this.musicBus) return;
+    const out = this.ctx.createGain();
+    const peak = 0.075 * velocity;
+    out.gain.setValueAtTime(0.0001, startTime);
+    out.gain.linearRampToValueAtTime(peak, startTime + Math.min(0.45, durationSec * 0.35));
+    out.gain.setValueAtTime(peak * 0.85, Math.max(startTime + 0.46, startTime + durationSec - 0.35));
+    out.gain.exponentialRampToValueAtTime(0.0001, startTime + durationSec + 0.45);
+
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(Math.max(480, freq * 2.4), startTime);
+
+    const osc = this.ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, startTime);
+
+    const fifth = this.ctx.createOscillator();
+    fifth.type = 'sine';
+    fifth.frequency.setValueAtTime(freq * 1.5, startTime);
+    const fGain = this.ctx.createGain();
+    fGain.gain.value = 0.18;
+
+    osc.connect(lp);
+    fifth.connect(fGain);
+    fGain.connect(lp);
+    lp.connect(out);
+    out.connect(this.musicBus);
+
+    const stopTime = startTime + durationSec + 0.55;
+    osc.start(startTime);
+    fifth.start(startTime);
+    osc.stop(stopTime);
+    fifth.stop(stopTime);
   }
 
   private scheduleLyreNote(freq: number, startTime: number, durationSec: number, velocity: number): void {
@@ -408,121 +625,53 @@ export class SpatialAudioEngine {
 
   private schedulePeriodicShofar(delayMs: number): void {
     if (this.shofarTimerId !== null) window.clearTimeout(this.shofarTimerId);
+    if (!this.shofarEnabled) return;
     this.shofarTimerId = window.setTimeout(() => {
       this.shofarTimerId = null;
-      if (this.ctx && this.ctx.state === 'running' && !this.muted && !this.duckForVoice) {
+      if (
+        this.shofarEnabled &&
+        this.ctx &&
+        this.ctx.state === 'running' &&
+        !this.muted &&
+        !this.duckForVoice
+      ) {
         const call = SHOFAR_CYCLE[this.shofarIdx % SHOFAR_CYCLE.length];
         this.shofarIdx += 1;
         this.playShofarBlast(call);
       }
-      // Next gentle call in 24 to 34 seconds
-      const nextMs = 24000 + Math.floor(Math.random() * 10000);
-      this.schedulePeriodicShofar(nextMs);
+      if (this.shofarEnabled) {
+        // Next gentle call in 28 to 40 seconds
+        const nextMs = 28000 + Math.floor(Math.random() * 12000);
+        this.schedulePeriodicShofar(nextMs);
+      }
     }, delayMs);
   }
 
-  /** Synthesizes a soulful, echoing ram's-horn Shofar blast (never harsh or screechy). */
+  /** Synthesizes a clear, echoing ram's-horn Shofar blast (respects shofarEnabled). */
   public playShofarBlast(kind: ShofarCallKind = 'tekiah'): void {
+    if (!this.shofarEnabled) return;
+    this.unlock();
     if (!this.ctx || !this.shofarBus || this.muted) return;
     if (this.ctx.state === 'suspended') void this.ctx.resume();
 
     try {
       const segments = buildShofarSegments(kind);
-      const baseTime = this.ctx.currentTime + 0.04;
-      const totalDur = segments.reduce(
-        (maxEnd, seg) => Math.max(maxEnd, seg.delaySec + seg.durationSec),
-        0,
-      );
-
-      // Smoothly duck the folk song while the Shofar calls
       this.duckForShofar = true;
       this.updateMusicDuck();
+
+      const maxEndSec = triggerRealisticShofar(
+        this.ctx,
+        this.shofarBus,
+        segments,
+        this.noiseBuf,
+        0.78,
+      );
+
       const restoreId = window.setTimeout(() => {
         this.duckForShofar = false;
         this.updateMusicDuck();
-      }, Math.ceil((totalDur + 0.7) * 1000));
+      }, Math.ceil(maxEndSec * 1000));
       this.timers.push(restoreId);
-
-      for (const seg of segments) {
-        const t0 = baseTime + seg.delaySec;
-        const tEnd = t0 + seg.durationSec;
-
-        const env = this.ctx.createGain();
-        env.gain.setValueAtTime(0.0001, t0);
-        env.gain.linearRampToValueAtTime(seg.peakGain, t0 + Math.min(0.11, seg.durationSec * 0.25));
-        env.gain.setValueAtTime(
-          seg.peakGain * 0.9,
-          Math.max(t0 + 0.12, tEnd - Math.min(0.16, seg.durationSec * 0.3)),
-        );
-        env.gain.exponentialRampToValueAtTime(0.0001, tEnd);
-
-        // Formant bandpass + warm lowpass shapes the sawtooth into an ancient ram's horn
-        const formant = this.ctx.createBiquadFilter();
-        formant.type = 'bandpass';
-        formant.frequency.setValueAtTime(seg.startHz * 2.5, t0);
-        formant.frequency.linearRampToValueAtTime(seg.endHz * 2.75, tEnd);
-        formant.Q.value = 2.1;
-
-        const bodyLP = this.ctx.createBiquadFilter();
-        bodyLP.type = 'lowpass';
-        bodyLP.frequency.value = 1750;
-
-        // Primary horn oscillator with gentle lip vibrato
-        const horn = this.ctx.createOscillator();
-        horn.type = 'sawtooth';
-        horn.frequency.setValueAtTime(seg.startHz, t0);
-        horn.frequency.linearRampToValueAtTime(seg.endHz, t0 + seg.durationSec * 0.38);
-        horn.frequency.setValueAtTime(seg.endHz, Math.max(t0 + seg.durationSec * 0.38, tEnd - 0.08));
-
-        const vibrato = this.ctx.createOscillator();
-        vibrato.type = 'sine';
-        vibrato.frequency.value = 5.4;
-        const vibGain = this.ctx.createGain();
-        vibGain.gain.value = 3.2;
-        vibrato.connect(vibGain);
-        vibGain.connect(horn.frequency);
-
-        // Hollow fifth-like horn body shimmer
-        const overtone = this.ctx.createOscillator();
-        overtone.type = 'triangle';
-        overtone.frequency.setValueAtTime(seg.startHz * 1.5, t0);
-        overtone.frequency.linearRampToValueAtTime(seg.endHz * 1.5, t0 + seg.durationSec * 0.38);
-        const ovGain = this.ctx.createGain();
-        ovGain.gain.value = 0.24;
-
-        horn.connect(formant);
-        overtone.connect(ovGain);
-        ovGain.connect(formant);
-        formant.connect(bodyLP);
-        bodyLP.connect(env);
-
-        // Soft breath air onset
-        if (this.noiseBuf) {
-          const breath = this.ctx.createBufferSource();
-          breath.buffer = this.noiseBuf;
-          const bFilter = this.ctx.createBiquadFilter();
-          bFilter.type = 'bandpass';
-          bFilter.frequency.value = 920;
-          bFilter.Q.value = 1.4;
-          const bGain = this.ctx.createGain();
-          bGain.gain.setValueAtTime(0.0001, t0);
-          bGain.gain.linearRampToValueAtTime(0.06, t0 + 0.05);
-          bGain.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.min(0.28, seg.durationSec));
-          breath.connect(bFilter);
-          bFilter.connect(bGain);
-          bGain.connect(this.shofarBus);
-          breath.start(t0);
-          breath.stop(t0 + Math.min(0.32, seg.durationSec + 0.04));
-        }
-
-        env.connect(this.shofarBus);
-        horn.start(t0);
-        overtone.start(t0);
-        vibrato.start(t0);
-        horn.stop(tEnd + 0.04);
-        overtone.stop(tEnd + 0.04);
-        vibrato.stop(tEnd + 0.04);
-      }
     } catch {
       // ignore synthesis errors gracefully
     }

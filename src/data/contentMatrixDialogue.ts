@@ -257,6 +257,11 @@ const OTHER_COMMUNITIES_DIALOGUE: MatrixDialogueItem[] = [
         ar: 'تُظهر ترتيبات الوضع القائم كيف يسمح احترام القواعد المشتركة بتعايش الجماعات في مكان واحد عبر القرون.',
         en: 'Status Quo stewardship shows how honoring clear agreements enables distinct groups to share one space for centuries.',
       },
+      deep: {
+        he: 'מהפרמאנים העות׳מאניים (1690, 1740, 1757) דרך צו ה„סטטוס קוו” (1852) ועד חוזי פריז (1856) וברלין (1878), שש עדות נוצריות חולקות את כנסיית הקבר תחת מערכת איזונים עדינה — כאשר משפחות ג׳ודה ונוסייבה המוסלמיות מופקדות מאז 1187 על מפתחות השער.',
+        ar: 'من الفرمانات العثمانية (1690–1757) ومرسوم الوضع القائم (1852) إلى معاهدتَي باريس (1856) وبرلين (1878)، تتشارك ست طوائف مسيحية كنيسة القيامة في توازن دقيق، بينما تحفظ عائلتا جودة ونسيبة المفاتيح منذ 1187.',
+        en: 'From Ottoman Firmans (1690–1757) and the 1852 Status Quo decree to the Treaties of Paris (1856) and Berlin (1878), six Christian communities share the Holy Sepulchre under delicate agreed rules while the Muslim Joudeh and Nuseibeh families guard the keys since 1187.',
+      },
     },
     question: {
       junior: {
@@ -268,6 +273,11 @@ const OTHER_COMMUNITIES_DIALOGUE: MatrixDialogueItem[] = [
         he: 'מה קורה לאמון כשכולם מכבדים הסכם משותף לעומת כשצד אחד מנסה לשנותו לבדו?',
         ar: 'ماذا يحدث للثقة حين نحترم الاتفاق المشترك مقارنة بتغييره منفرداً؟',
         en: 'How does trust grow when groups keep shared agreements instead of changing them alone?',
+      },
+      deep: {
+        he: 'מהם היתרונות והאתגרים של מנגנון „סטטוס קוו” היסטורי כשהוא פוגש צורך בשיפוץ משותף (כמו ב־2016–2017)?',
+        ar: 'ما مزايا وتحديات نظام «الوضع القائم» التاريخي حين يتطلب الأمر ترميماً مشتركاً كما حدث في 2016–2017؟',
+        en: 'What are the strengths and challenges of a historic Status Quo framework when joint renewal is needed (as in 2016–2017)?',
       },
     },
     linkedSourceId: 'chr_sepulchre_src',
@@ -554,7 +564,192 @@ const OTHER_COMMUNITIES_DIALOGUE: MatrixDialogueItem[] = [
   },
 ];
 
+/**
+ * 4 Unified Parallel Timeline Dialogue Cards synthesizing the 4 pillars of the Unified Document
+ * with full 3-tier complexity depth (under_9, 9_14, 14_plus).
+ */
+const UNIFIED_TIMELINE_DIALOGUE_CARDS: MatrixDialogueItem[] = [
+  {
+    id: 'dc_unified_shared_skyline',
+    communityId: 'judaism',
+    universalIdeas: ['peace_unity', 'diversity'],
+    placeId: 'temple_mount',
+    tag: { he: 'הציר האחוד · קו הרקיע של ירושלים', ar: 'الخط الموحّد · أفق القدس المشترك', en: 'Unified Timeline · Shared Skyline' },
+    title: { he: 'שְׁלוֹשָׁה סִפּוּרִים עַל גִּבְעָה אַחַת', ar: 'ثلاث حكايات على تلة واحدة', en: 'Three Stories on One Hill' },
+    sourceCite: { he: 'הר הבית, כיפת הסלע וכנסיית הקבר', ar: 'الهيكل، قبة الصخرة وكنيسة القيامة', en: 'Temple Mount, Dome of the Rock & Holy Sepulchre' },
+    story: {
+      junior: {
+        he: 'בְּיְרוּשָׁלַיִם עוֹמְדוֹת קָרוֹב זוֹ לְזוֹ הַחֲצֵרוֹת שֶׁל יְהוּדִים, מֻסְלְמִים וְנוֹצְרִים. כְּשֶׁמִּסְתַּכְּלִים מֵרָחוֹק רוֹאִים שֶׁכֻּלָּם מְבַקְּשִׁים שָׁלוֹם.',
+        ar: 'في القدس تتجاور ساحات اليهود والمسلمين والمسيحيين، ومن بعيد نرى أن الجميع يتمنون السلام.',
+        en: 'In Jerusalem, Jewish, Muslim, and Christian landmarks stand side by side — all longing for peace.',
+      },
+      explorer: {
+        he: 'אבני הכותל המערבי, כיפת האולם העגול של כנסיית הקבר (335) וכיפת הסלע (691) עומדות במרחק הליכה קצר ומדברות זו עם זו בצורה, באבן ובזיכרון.',
+        ar: 'تقف حجارة الحائط الغربي وقبة كنيسة القيامة (335) وقبة الصخرة (691) على بُعد خطوات، وتتحاور في الشكل والحجر والذاكرة.',
+        en: 'The Western Wall, the Holy Sepulchre Rotunda (335), and the Dome of the Rock (691) stand minutes apart, conversing in stone, geometry, and memory.',
+      },
+      deep: {
+        he: 'הציר האחוד ממחיש כיצד חפיפת הקדושה המרחבית בירושלים יצרה דיאלוג אדריכלי רצוף: מההרחבה ההרודיאנית (22–19 לפנה״ס) לרוטונדה הביזנטית (335), לכיפת הסלע האומיית (687–691/2), למדרסות הממלוכיות־צ׳רקסיות ולחומות סולימאן (1537–1541) — לצד חוק השמירה על המקומות הקדושים (1967).',
+        ar: 'يُظهر الخط الموحّد كيف أنتج تداخل القداسة المكانية في القدس حواراً معمارياً متصلاً من توسعة هيرودس (22–19 ق.م) وروتوندا القيامة (335) وقبة الصخرة (691) والمدارس المملوكية وأسوار سليمان حتى قانون 1967.',
+        en: 'The Unified Document shows how overlapping sanctity in Jerusalem created a continuous architectural dialogue — from Herod’s expansion (22–19 BCE) and the Rotunda (335) to the Dome of the Rock (687–691/2), Burji Mamluk madrasas, Suleiman’s walls (1537–1541), and the 1967 Protection of Holy Places Law.',
+      },
+    },
+    question: {
+      junior: {
+        he: 'אֵיךְ מְכַבְּדִים מָקוֹם שֶׁחָשׁוּב גַּם לָנוּ וְגַם לַחֲבֵרִים מִקְּהִלָּה אַחֶרֶת?',
+        ar: 'كيف نحترم مكاناً عزيزاً علينا وعلى أصدقاء من طائفة أخرى في الوقت نفسه؟',
+        en: 'How can we care for a place that is precious both to us and to friends from another community?',
+      },
+      explorer: {
+        he: 'כיצד הידיעה שמבנים מקודשים הושפעו זה מזה לאורך הדורות משנה את המבט שלנו על העיר?',
+        ar: 'كيف يغيّر إدراكنا للتأثير المعماري المتبادل نظرتنا إلى المدينة المشتركة؟',
+        en: 'How does knowing that sacred buildings inspired one another change the way we see Jerusalem?',
+      },
+      deep: {
+        he: 'כיצד ניתן להפוך „חפיפת קדושה מרחבית” ממקור למתח למקור לאחריות משותפת ולהיכרות עמוקה?',
+        ar: 'كيف يمكن تحويل «تداخل القداسة المكانية» من مصدر توتر إلى دافع للمسؤولية المشتركة؟',
+        en: 'How can overlapping sacred geography shift from a source of friction into a foundation for shared stewardship?',
+      },
+    },
+    linkedSourceId: 'src_unified_spatial_dialogue',
+  },
+  {
+    id: 'dc_unified_philosophers_table',
+    communityId: 'islam',
+    universalIdeas: ['light_wisdom', 'dialogue_balance'],
+    placeId: 'dome_of_the_rock',
+    tag: { he: 'הציר האחוד · שולחן ההוגים', ar: 'الخط الموحّد · مائدة الفلاسفة', en: 'Unified Timeline · Table of Thinkers' },
+    title: { he: 'חֲכָמִים מִשָּׁלֹשׁ דָּתוֹת בְּאוֹתָהּ סִפְרִיָּה', ar: 'حكماء من الأديان الثلاثة في مكتبة واحدة', en: 'Scholars of Three Faiths in One Library' },
+    sourceCite: { he: 'אבן סינא, אל־ע׳זאלי, אבן רושד, הרמב״ם ואקווינס', ar: 'ابن سينا، الغزالي، ابن رشد، ابن ميمون وتوما الأكويني', en: 'Ibn Sina, al-Ghazali, Ibn Rushd, Maimonides & Aquinas' },
+    story: {
+      junior: {
+        he: 'פַּעַם הָיוּ חֲכָמִים מֻסְלְמִים, יְהוּדִים וְנוֹצְרִים שֶׁקָּרְאוּ אֶת הַסְּפָרִים זֶה שֶׁל זֶה וְשָׁאֲלוּ יַחַד שְׁאֵלוֹת עַל הָעוֹלָם.',
+        ar: 'قرأ علماء مسلمون ويهود ومسيحيون كتب بعضهم البعض وطرحوا معاً أسئلة عميقة عن العالم.',
+        en: 'Long ago, Muslim, Jewish, and Christian scholars read each other’s books and wondered about the world together.',
+      },
+      explorer: {
+        he: 'בזמן תור הזהב של התרגום בבגדאד ובספרד, חכמים משלוש הדתות חלקו ספרייה משותפת: הרמב״ם ואבן רושד צמחו שניהם בקורדובה, ותומאס אקווינס קרא ולמד מכתביהם של שניהם.',
+        ar: 'خلال عصر الترجمة في بغداد والأندلس تشارك مفكرو الأديان الثلاثة مكتبة واحدة: نشأ ابن رشد وابن ميمون في قرطبة، وقرأ توما الأكويني مؤلفات كليهما بتقدير.',
+        en: 'During the Golden Age in Baghdad and Spain, thinkers across faiths shared one library: Ibn Rushd and Maimonides both came from Córdoba, and Thomas Aquinas studied and quoted both.',
+      },
+      deep: {
+        he: 'הדיאלוג הפילוסופי המסונכרן של ימי הביניים — מתרגום אריסטו (אל־כנדי, אל־פאראבי), דרך אבן סינא, „הפלת הפילוסופים” לאל־ע׳זאלי ו„הפלת ההפלה” לאבן רושד, אל „אמונות ודעות” לרס״ג ו„מורה נבוכים” לרמב״ם, ועד הסכולסטיקה של אלברטוס מגנוס ותומאס אקווינס — מוכיח שסקרנות שכלית חוצה גבולות דת.',
+        ar: 'يُظهر الحوار الفلسفي المتزامن — من الكندي والفارابي وابن سينا والغزالي وابن رشد إلى سعديا غاؤون وابن ميمون وتوما الأكويني — أن البحث عن الحكمة يتجاوز الحدود الطائفية.',
+        en: 'Synchronized medieval philosophy — from Arabic Aristotelian translations (al-Kindi, al-Farabi), Ibn Sina, al-Ghazali, and Ibn Rushd to Saadia Gaon, Maimonides (*Guide for the Perplexed*), Albertus Magnus, and Thomas Aquinas — proves intellectual curiosity crosses religious borders.',
+      },
+    },
+    question: {
+      junior: {
+        he: 'מָה הֲיִיתֶם רוֹצִים לִשְׁאֹל אִם הֲיִיתֶם יוֹשְׁבִים בְּאוֹתָהּ סִפְרִיָּה עִם חֲכָמִים מֵאַרְצוֹת שׁוֹנוֹת?',
+        ar: 'ماذا تحبون أن تسألوا لو جلستم في مكتبة واحدة مع حكماء من بلاد مختلفة؟',
+        en: 'What would you ask if you sat in a library with wise teachers from different lands?',
+      },
+      explorer: {
+        he: 'מדוע לעתים קל יותר להסכים על שאלות של חכמה, מדע ומוסר מאשר על כותרות פוליטיות?',
+        ar: 'لماذا يجمع البحث في العلم والحكمة والأخلاق الناس بسهولة أكبر من الخلافات السطحية؟',
+        en: 'Why do questions of wisdom, science, and ethics often bring people together across differences?',
+      },
+      deep: {
+        he: 'כיצד הוגים בני זמננו (בובר, השל, סולובייצ׳יק, פרופ׳ צבי זוהר וחכמי „פקה אל־אקליאת”) ממשיכים את שולחן הדיאלוג של ימי הביניים?',
+        ar: 'كيف يواصل مفكرو العصر الحديث (بوبر وهيشل وسولوفيتشيك ومجتهدو فقه الأقليات) هذا الجسر الفكري اليوم؟',
+        en: 'How do modern thinkers (Buber, Heschel, Soloveitchik, Zvi Zohar, and *Fiqh al-Aqalliyyat* jurists) continue that medieval dialogue table today?',
+      },
+    },
+    linkedSourceId: 'src_medieval_philosophy_bridge',
+  },
+  {
+    id: 'dc_unified_keys_and_covenants',
+    communityId: 'christianity',
+    universalIdeas: ['covenant_trust', 'hospitality'],
+    placeId: 'church_of_the_holy_sepulchre',
+    tag: { he: 'הציר האחוד · מפתחות וערבות הדדית', ar: 'الخط الموحّد · المفاتيح والتضامن', en: 'Unified Timeline · Keys & Solidarity' },
+    title: { he: 'שׁוֹמְרִים עַל הַשַּׁעַר וְעַל הַשָּׁכֵן', ar: 'حفظ المفتاح وحماية الجار', en: 'Guarding the Gate & Protecting the Neighbor' },
+    sourceCite: { he: 'חוזה עומר (638) · צלאח א־דין (1187) · הרב גאגין (1841)', ar: 'العهدة العمرية (638) · صلاح الدين (1187) · الحاخام غاغين (1841)', en: 'Pact of Umar (638) · Saladin (1187) · Rabbi Gagin (1841)' },
+    story: {
+      junior: {
+        he: 'בַּהִיסְטוֹרְיָה שֶׁל הָאָרֶץ יֵשׁ סִפּוּרִים יָפִים עַל שְׁכֵנִים שֶׁשָּׁמְרוּ זֶה עַל זֶה: שׁוֹמְרֵי הַמַּפְתֵּחַ שֶׁל הַכְּנֵסִיָּה וְהָרַב שֶׁהֵגֵן עַל הָעֵדָה הַשּׁוֹמְרוֹנִית.',
+        ar: 'في تاريخ بلادنا قصص جميلة عن جيران حموا بعضهم: حفظة مفتاح الكنيسة والحاخام الذي حمى الطائفة السامرية.',
+        en: 'Our land’s history holds inspiring stories of neighbors protecting each other: the church key-keepers and the rabbi who protected the Samaritans.',
+      },
+      explorer: {
+        he: 'שלוש תחנות בציר הזמן האחוד מספרות על אמון אמיץ בין קהילות: חוזה עומר ששמר על כנסיית הקבר (~638), צלאח א־דין שהפקיד את מפתחותיה בידי משפחות ג׳ודה ונוסייבה (1187), והרב חיים אברהם גאגין שכתב ב־1841 תעודת הגנה שהצילה את העדה השומרונית.',
+        ar: 'ثلاث محطات في الخط الموحّد تروي ثقة شجاعة بين المجتمعات: العهدة العمرية (~638)، وإيداع مفاتيح القيامة لدى عائلتَي جودة ونسيبة (1187)، ووثيقة الحاخام غاغين (1841) التي أنقذت السامريين.',
+        en: 'Three milestones on the Unified Timeline reveal courageous intercommunal trust: the Pact of Umar (~638), Saladin entrusting the Holy Sepulchre keys to the Joudeh and Nuseibeh families (1187), and Chief Rabbi Gagin’s 1841 certificate saving the Samaritans.',
+      },
+      deep: {
+        he: 'בכל אחת מן התקופות הסוערות — הכיבוש המוסלמי המוקדם (~638), סיום ממלכת הצלבנים (1187) והמאה ה־19 העות׳מאנית (1841) — נמצאו מנהיגים שהשתמשו בכוחם המוסרי והמשפטי כדי להגן על אתר קודש או קהילת מיעוט של הזולת, והניחו תשתית לאמון בין־דורי.',
+        ar: 'في كل حقبة عاصفة (638، 1187، 1841) برز قادة استخدموا مكانتهم الأخلاقية والقانونية لحماية مقدسات الآخر أو أقلية صغيرة، فبنوا جسور ثقة عابرة للأجيال.',
+        en: 'In three turbulent turning points (~638, 1187, 1841), leaders used moral and legal authority to protect another community’s shrine or safeguard a vulnerable minority, forging multi-generational trust.',
+      },
+    },
+    question: {
+      junior: {
+        he: 'אֵיךְ אֲנַחְנוּ יְכוֹלִים לִהְיוֹת „שׁוֹמְרֵי שָׁלוֹם” עֲבוּר יְלָדִים אֲחֵרִים בְּבֵית הַסֵּפֶר?',
+        ar: 'كيف يمكننا أن نكون «حراس سلام» لأصدقائنا في المدرسة؟',
+        en: 'How can we be “peace-keepers” looking out for other kids at school?',
+      },
+      explorer: {
+        he: 'איזו תכונה משותפת נדרשת כדי להגן על זכותו של מי שמאמין אחרת ממך?',
+        ar: 'ما الصفة المشتركة المطلوبة للدفاع عن حق من يختلف عنك في المعتقد؟',
+        en: 'What inner quality does it take to protect the rights of someone whose beliefs differ from yours?',
+      },
+      deep: {
+        he: 'כיצד משווים בין מחוות הגנה אישיות (כמו 1187 ו־1841) לבין חקיקה אזרחית ממוסדת (כמו חוק המקומות הקדושים 1967)?',
+        ar: 'كيف نوازن بين مبادرات الحماية الأخلاقية (1187 و1841) والقوانين المدنية المؤسسية (مثل قانون 1967)؟',
+        en: 'How do personal acts of moral protection (1187, 1841) complement institutional law (such as the 1967 Protection of Holy Places Law)?',
+      },
+    },
+    linkedSourceId: 'src_councils_and_status_quo',
+  },
+  {
+    id: 'dc_unified_memory_and_history',
+    communityId: 'judaism',
+    universalIdeas: ['light_wisdom', 'diversity'],
+    placeId: 'hall_of_communities',
+    tag: { he: 'הציר האחוד · זיכרון ומחקר', ar: 'الخط الموحّد · الذاكرة والبحث', en: 'Unified Timeline · Memory & Research' },
+    title: { he: 'אֵיךְ מַקְשִׁיבִים גַּם לַמָּסֹרֶת וְגַּם לַמֶּחְקָר?', ar: 'كيف نصغي للتراث وللبحث التاريخي معاً؟', en: 'Listening to Both Tradition and Historical Research' },
+    sourceCite: { he: 'עקרונות הקריאה של ציר הזמן האחוד', ar: 'منهجية قراءة الخط الزمني الموحّد', en: 'Methodological Principles of the Unified Timeline' },
+    story: {
+      junior: {
+        he: 'לְכָל מִשְׁפָּחָה יֵשׁ סִפּוּרִים שֶׁאוֹהֲבִים לְסַפֵּר, וְגַם חוֹקְרִים מְחַפְּשִׂים מַטְבְּעוֹת וּכְתוֹבוֹת עַתִּיקוֹת. שְׁנֵיהֶם עוֹזְרִים לָנוּ לִלְמֹד.',
+        ar: 'لكل عائلة قصص عزيزة ترويها، ويبحث المؤرخون أيضاً في الآثار والكتابات القديمة — وكلاهما يغني معرفتنا.',
+        en: 'Families cherish stories passed down, and researchers also study ancient stones and inscriptions — both help us learn.',
+      },
+      explorer: {
+        he: 'בציר הזמן האחוד אנו רואים שלעתים לוח השנים המסורתי של קהילה שונה מן התיארוך המחקרי — למשל בספירת שנות בית שני או בהר גריזים. במקום להתווכח מי „מוחק” את מי, אנו מציינים בכבוד את שתי נקודות המבט.',
+        ar: 'نلاحظ في الخط الموحّد أن التسلسل التراثي قد يختلف أحياناً عن التأريخ الأكاديمي؛ وبدلاً من الإقصاء نعرض الرؤيتين بشفافية واحترام.',
+        en: 'In the Unified Timeline, communal memory and archaeological dating sometimes differ — such as Second Temple years or Mt. Gerizim. Rather than erasing either view, we present both transparently and respectfully.',
+      },
+      deep: {
+        he: 'שקיפות מתודולוגית היא אבן יסוד בציר האחוד: הצגה נפרדת וברורה של תיארוך חז״ל (420 שנות בית שני; חורבן ראשון ב־431 לפנה״ס) מול תיארוך המחקר (585 שנה; 586 לפנה״ס – 70 לספירה), הזיכרון השומרוני מול המחקר ההלניסטי, תיארוכי המאה ה־7 באסלאם, וכן הכרה כנה בפערי מידע קיימים להמשך מחקר.',
+        ar: 'تشكّل الشفافية المنهجية ركيزة الخط الموحّد: التمييز الواضح بين التسلسل التراثي (420 عاماً للهيكل الثاني) والتأريخ الأكاديمي (585 عاماً)، وبين الذاكرة السامرية والأبحاث الهلنستية، مع الاعتراف الصادق بالفجوات البحثية المفتوحة.',
+        en: 'Methodological transparency anchors the Unified Document: clearly distinguishing rabbinic chronology (420 Second Temple years; 431 BCE) from academic dating (585 years; 586 BCE–70 CE), Samaritan memory from Hellenistic archaeology, early 7th-c. Islamic dating debates, and openly naming remaining research gaps.',
+      },
+    },
+    question: {
+      junior: {
+        he: 'אֵיךְ מַקְשִׁיבִים לִשְׁנֵי חֲבֵרִים שֶׁזּוֹכְרִים אוֹתוֹ טִיּוּל בְּצוּרָה קְצָת שׁוֹנָה?',
+        ar: 'كيف نصغي لصديقين يتذكران الرحلة نفسها بطريقتين مختلفتين قليلاً؟',
+        en: 'How can we listen kindly when two friends remember the same trip a little differently?',
+      },
+      explorer: {
+        he: 'מדוע ציון ברור של „מסורת” לצד „תיעוד מחקרי” מגביר את האמון של הקוראים?',
+        ar: 'لماذا يزيد التمييز الواضح بين «التراث» و«التوثيق التاريخي» من ثقة القراء؟',
+        en: 'Why does clearly labeling “Traditional Memory” alongside “Historical Record” increase readers’ trust?',
+      },
+      deep: {
+        he: 'אילו קהילות או פרקים היסטוריים במאה ה־20–21 הייתם ממליצים לחקור ולהוסיף למהדורה הבאה של הציר האחוד?',
+        ar: 'ما المجتمعات أو الفصول التاريخية في القرنَين 20–21 التي تقترحون توثيقها في التوسعة القادمة للخط الموحّد؟',
+        en: 'Which 20th–21st c. local communities or histories would you research to expand the next edition of the Unified Timeline?',
+      },
+    },
+    linkedSourceId: 'src_tradition_vs_research_method',
+    minBand: '9_14',
+  },
+];
+
 export const UNIFIED_DIALOGUE_CARDS: MatrixDialogueItem[] = [
   ...mappedTempleDialogue,
   ...OTHER_COMMUNITIES_DIALOGUE,
+  ...UNIFIED_TIMELINE_DIALOGUE_CARDS,
 ];

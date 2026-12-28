@@ -1,0 +1,97 @@
+// Web Audio API realistic ram's-horn Shofar synthesizer (JS plain text)
+export function triggerRealisticShofar(ctx, destination, segments, masterGainLevel = 0.7) {
+  const now = ctx.currentTime;
+  const outputBus = ctx.createGain();
+  outputBus.gain.setValueAtTime(masterGainLevel, now);
+
+  const delay = ctx.createDelay(1.2);
+  delay.delayTime.setValueAtTime(0.24, now);
+  const feedback = ctx.createGain();
+  feedback.gain.setValueAtTime(0.28, now);
+  const delayFilter = ctx.createBiquadFilter();
+  delayFilter.type = 'lowpass';
+  delayFilter.frequency.setValueAtTime(1450, now);
+
+  delay.connect(delayFilter);
+  delayFilter.connect(feedback);
+  feedback.connect(delay);
+  delayFilter.connect(destination);
+
+  outputBus.connect(destination);
+  outputBus.connect(delay);
+
+  const noiseLength = Math.floor(ctx.sampleRate * 2.5);
+  const noiseBuf = ctx.createBuffer(1, noiseLength, ctx.sampleRate);
+  const ch = noiseBuf.getChannelData(0);
+  for (let i = 0; i < noiseLength; i++) ch[i] = (Math.random() * 2 - 1) * 0.65;
+
+  let maxEndSec = 0;
+  for (const seg of segments) {
+    const start = now + seg.delaySec;
+    const end = start + seg.durationSec;
+    maxEndSec = Math.max(maxEndSec, seg.delaySec + seg.durationSec + 0.8);
+
+    const segGain = ctx.createGain();
+    segGain.gain.setValueAtTime(0.0001, start);
+    segGain.gain.linearRampToValueAtTime(seg.peakGain * 0.36, start + Math.min(0.11, seg.durationSec * 0.25));
+    segGain.gain.exponentialRampToValueAtTime(0.0008, end + 0.25);
+
+    const formant = ctx.createBiquadFilter();
+    formant.type = 'bandpass';
+    formant.Q.setValueAtTime(2.4, start);
+    formant.frequency.setValueAtTime(seg.startHz * 2.3, start);
+    formant.frequency.linearRampToValueAtTime(seg.endHz * 2.7, end);
+
+    const warmth = ctx.createBiquadFilter();
+    warmth.type = 'lowpass';
+    warmth.frequency.setValueAtTime(2200, start);
+
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    lfo.frequency.setValueAtTime(seg.vibratoHz || 4.8, start);
+    lfoGain.gain.setValueAtTime(seg.vibratoDepthHz || 4.5, start);
+    lfo.connect(lfoGain);
+
+    const harmonics = [
+      { mult: 1.0, weight: 0.55, type: 'sawtooth' },
+      { mult: 2.0, weight: 0.28, type: 'triangle' },
+      { mult: 3.0, weight: 0.12, type: 'sine' },
+    ];
+    for (const h of harmonics) {
+      const osc = ctx.createOscillator();
+      const hGain = ctx.createGain();
+      osc.type = h.type;
+      osc.frequency.setValueAtTime(seg.startHz * h.mult * 0.96, start);
+      osc.frequency.exponentialRampToValueAtTime(seg.endHz * h.mult, start + Math.min(0.22, seg.durationSec * 0.45));
+      osc.frequency.linearRampToValueAtTime(seg.endHz * h.mult * 1.015, end);
+      lfoGain.connect(osc.frequency);
+      hGain.gain.setValueAtTime(h.weight, start);
+      osc.connect(hGain);
+      hGain.connect(formant);
+      osc.start(start);
+      osc.stop(end + 0.3);
+    }
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = noiseBuf;
+    const noiseFilter = ctx.createBiquadFilter();
+    noiseFilter.type = 'bandpass';
+    noiseFilter.frequency.setValueAtTime(920, start);
+    noiseFilter.Q.setValueAtTime(1.3, start);
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.08 * seg.peakGain, start);
+    noiseGain.gain.exponentialRampToValueAtTime(0.001, end);
+    noise.connect(noiseFilter);
+    noiseFilter.connect(noiseGain);
+    noiseGain.connect(formant);
+    noise.start(start);
+    noise.stop(end + 0.2);
+
+    formant.connect(warmth);
+    warmth.connect(segGain);
+    segGain.connect(outputBus);
+    lfo.start(start);
+    lfo.stop(end + 0.3);
+  }
+  return maxEndSec;
+}

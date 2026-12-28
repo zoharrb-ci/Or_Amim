@@ -3,15 +3,17 @@ import { useEffect, useState } from 'react';
 import { HALL_COMMUNITIES } from '../data/communitiesAndCharacters';
 import { getUnifiedSourceById } from '../data/contentMatrixSources';
 import {
-  pickAgeText,
+  isVisibleForBand,
+  pickBandText,
   type CommunityFilterValue,
   type MatrixDialogueItem,
   type PlaceId,
   type UniversalIdeaId,
 } from '../data/contentMatrixTypes';
+import { normalizeComplexityBand } from '../game/complexity';
 import { useReadingSupport } from '../hooks/ReadingSupportContext';
 import { LANGUAGE_DIRECTION } from '../i18n/translations';
-import type { AgeTier, HistoricalSource, LanguageCode } from '../types';
+import type { AgeTier, ComplexityBand, HistoricalSource, LanguageCode } from '../types';
 import { CommunityEmblem } from './CommunityEmblem';
 import { ShofarNarrationButton } from './ShofarNarrationButton';
 import { ThematicLinkRow } from './ThematicLinkRow';
@@ -19,6 +21,7 @@ import { ThematicLinkRow } from './ThematicLinkRow';
 interface ExplorerDialogueViewProps {
   language: LanguageCode;
   ageTier: AgeTier;
+  complexityBand?: ComplexityBand;
   cards: MatrixDialogueItem[];
   onZoomSource: (source: HistoricalSource) => void;
   onSelectCommunity: (c: CommunityFilterValue) => void;
@@ -30,6 +33,7 @@ const COPY = {
   cardOf: { he: 'כרטיסייה', ar: 'بطاقة', en: 'Card' },
   of: { he: 'מתוך', ar: 'من', en: 'of' },
   questionHeading: { he: 'שאלה לשיח', ar: 'سؤال للحوار', en: 'Discussion Question' },
+  deepBadge: { he: 'העמקה משווה · 14+', ar: 'تعمّق مقارن · 14+', en: 'Comparative · 14+' },
   prev: { he: 'הקודמת', ar: 'السابقة', en: 'Previous' },
   next: { he: 'הבאה', ar: 'التالية', en: 'Next' },
   listen: { he: 'שמע', ar: 'استمع', en: 'Listen' },
@@ -44,6 +48,7 @@ const COPY = {
 export function ExplorerDialogueView({
   language,
   ageTier,
+  complexityBand,
   cards,
   onZoomSource,
   onSelectCommunity,
@@ -55,13 +60,16 @@ export function ExplorerDialogueView({
   const { formatHebrew } = useReadingSupport();
   const fmt = (txt: string) => (language === 'he' ? formatHebrew(txt) : txt);
   const isRtl = LANGUAGE_DIRECTION[language] === 'rtl';
+  const band = complexityBand ?? normalizeComplexityBand(ageTier);
+
+  const bandCards = cards.filter((c) => isVisibleForBand(c.minBand, band));
 
   useEffect(() => {
     setIndex(0);
     setImgFailed(false);
-  }, [cards.length, cards[0]?.id]);
+  }, [bandCards.length, bandCards[0]?.id, band]);
 
-  if (cards.length === 0) {
+  if (bandCards.length === 0) {
     return (
       <div className="rounded-xl border hairline-divider bg-slate-900/50 p-10 text-center text-sm text-stone-400">
         {COPY.empty[language]}
@@ -69,21 +77,22 @@ export function ExplorerDialogueView({
     );
   }
 
-  const safeIdx = Math.min(index, cards.length - 1);
-  const card = cards[safeIdx];
+  const safeIdx = Math.min(index, bandCards.length - 1);
+  const card = bandCards[safeIdx];
   const comm = HALL_COMMUNITIES.find((c) => c.id === card.communityId);
   const accent = comm?.accentColorHex ?? '#d4a843';
   const linkedSource = getUnifiedSourceById(card.linkedSourceId);
 
   const title = fmt(card.title[language]);
-  const story = fmt(pickAgeText(card.story, language, ageTier));
-  const question = fmt(pickAgeText(card.question, language, ageTier));
+  const story = fmt(pickBandText(card.story, language, band));
+  const question = fmt(pickBandText(card.question, language, band));
   const tag = fmt(card.tag[language]);
   const cite = fmt(card.sourceCite[language]);
   const narration = `${title}. ${story} ${COPY.questionHeading[language]}: ${question}`;
+  const hasDeepLayer = band === '14_plus' && Boolean(card.story.deep);
 
   const go = (nextIdx: number) => {
-    setIndex((nextIdx + cards.length) % cards.length);
+    setIndex((nextIdx + bandCards.length) % bandCards.length);
     setImgFailed(false);
   };
 
@@ -99,11 +108,17 @@ export function ExplorerDialogueView({
               </span>
               <span aria-hidden="true"> · </span>
               <span className="tabular-nums">
-                {COPY.cardOf[language]} {safeIdx + 1} {COPY.of[language]} {cards.length}
+                {COPY.cardOf[language]} {safeIdx + 1} {COPY.of[language]} {bandCards.length}
               </span>
+              {hasDeepLayer && (
+                <>
+                  <span aria-hidden="true"> · </span>
+                  <span className="text-sky-300 font-semibold">{COPY.deepBadge[language]}</span>
+                </>
+              )}
             </div>
             <ShofarNarrationButton
-              id={`dlg_${card.id}_${language}_${ageTier}`}
+              id={`dlg_${card.id}_${language}_${band}`}
               text={narration}
               label={COPY.listen[language]}
               language={language}
@@ -166,8 +181,8 @@ export function ExplorerDialogueView({
                       title: linkedSource.title[language],
                       subtitle: linkedSource.subtitle[language],
                       imageUrl: linkedSource.imageUrl ?? '',
-                      description: pickAgeText(linkedSource.description, language, ageTier),
-                      clueNote: pickAgeText(linkedSource.note, language, ageTier),
+                      description: pickBandText(linkedSource.description, language, band),
+                      clueNote: pickBandText(linkedSource.note, language, band),
                       stationTag: linkedSource.stationTag[language],
                     })
                   }
@@ -212,7 +227,7 @@ export function ExplorerDialogueView({
         </button>
 
         <div className="flex flex-wrap items-center justify-center gap-1.5">
-          {cards.map((c, i) => (
+          {bandCards.map((c, i) => (
             <button
               key={c.id}
               type="button"

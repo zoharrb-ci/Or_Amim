@@ -24,11 +24,14 @@ import { UNIFIED_SOURCES } from './contentMatrixSources';
 import {
   PLACES_CATALOG,
   UNIVERSAL_IDEAS,
+  isVisibleForBand,
   pickAgeText,
+  pickBandText,
 } from './contentMatrixTypes';
 import {
   EXTENDED_LEARNING_MISSIONS,
   SOMATIC_CONCEPTS,
+  TIMELINE_DUAL_LEARNING_CUES,
   pickSomaticAgeText,
 } from './embodiedMatrix';
 import {
@@ -292,5 +295,88 @@ describe('Canonical Entity Identity Registry (Characters, Places, Events, Ideas)
         expect(resolveLocalizedWithCefr(tl.description, 'en', cefr, 'explorer').trim().length).toBeGreaterThan(0);
       }
     }
+  });
+
+  it('maintains 3-tier age depth and chronological integrity across the unified timeline, library, and dialogue cards', () => {
+    const langs: LanguageCode[] = ['he', 'ar', 'en'];
+
+    // 1. Timeline milestones are strictly sorted ascending by yearSort and have 3-tier depth + dedicated cues
+    expect(TIMELINE_MILESTONES.length).toBeGreaterThanOrEqual(25);
+    for (let i = 1; i < TIMELINE_MILESTONES.length; i += 1) {
+      expect(
+        TIMELINE_MILESTONES[i].yearSort,
+        `${TIMELINE_MILESTONES[i].id} should be chronologically >= ${TIMELINE_MILESTONES[i - 1].id}`,
+      ).toBeGreaterThanOrEqual(TIMELINE_MILESTONES[i - 1].yearSort);
+    }
+
+    for (const tl of TIMELINE_MILESTONES) {
+      expect(TIMELINE_DUAL_LEARNING_CUES[tl.id], `Missing learning cue for ${tl.id}`).toBeDefined();
+      for (const lang of langs) {
+        expect(tl.juniorDescription?.[lang]?.trim().length, `Missing juniorDescription for ${tl.id}:${lang}`).toBeGreaterThan(0);
+        expect(tl.description[lang].trim().length, `Missing description for ${tl.id}:${lang}`).toBeGreaterThan(0);
+        expect(tl.deepDescription?.[lang]?.trim().length, `Missing deepDescription for ${tl.id}:${lang}`).toBeGreaterThan(0);
+        expect(tl.parallelContext?.[lang]?.trim().length, `Missing parallelContext for ${tl.id}:${lang}`).toBeGreaterThan(0);
+        // 3 tiers should deliver distinct age-calibrated copy
+        expect(tl.juniorDescription?.[lang]).not.toBe(tl.deepDescription?.[lang]);
+      }
+    }
+
+    // 2. Unified comparative library sources & glossary cards deliver distinct 3-tier texts via pickBandText
+    const unifiedSourceIds = [
+      'src_unified_spatial_dialogue',
+      'src_medieval_philosophy_bridge',
+      'src_councils_and_status_quo',
+      'src_minority_communities_mosaic',
+      'src_tradition_vs_research_method',
+      'gl_unified_pact_of_umar',
+      'gl_unified_golden_age_bridge',
+      'gl_unified_samaritan_covenant',
+      'gl_unified_modern_coexistence',
+    ];
+    for (const srcId of unifiedSourceIds) {
+      const item = UNIFIED_SOURCES.find((s) => s.id === srcId);
+      expect(item, `Missing unified source ${srcId}`).toBeDefined();
+      if (!item) continue;
+      for (const lang of langs) {
+        const u9 = pickBandText(item.description, lang, 'under_9');
+        const mid = pickBandText(item.description, lang, '9_14');
+        const plus = pickBandText(item.description, lang, '14_plus');
+        expect(u9.trim().length).toBeGreaterThan(0);
+        expect(mid.trim().length).toBeGreaterThan(0);
+        expect(plus.trim().length).toBeGreaterThan(0);
+        expect(u9).not.toBe(mid);
+        expect(mid).not.toBe(plus);
+      }
+    }
+
+    // 3. Unified dialogue cards deliver distinct 3-tier stories and questions and link to real sources
+    const unifiedDialogueIds = [
+      'dc_unified_shared_skyline',
+      'dc_unified_philosophers_table',
+      'dc_unified_keys_and_covenants',
+      'dc_unified_memory_and_history',
+    ];
+    for (const cardId of unifiedDialogueIds) {
+      const card = UNIFIED_DIALOGUE_CARDS.find((d) => d.id === cardId);
+      expect(card, `Missing unified dialogue card ${cardId}`).toBeDefined();
+      if (!card) continue;
+      expect(resolveCanonicalEventId(card.id)).toBe(card.id);
+      expect(UNIFIED_SOURCES.some((s) => s.id === card.linkedSourceId)).toBe(true);
+      for (const lang of langs) {
+        const u9 = pickBandText(card.story, lang, 'under_9');
+        const mid = pickBandText(card.story, lang, '9_14');
+        const plus = pickBandText(card.story, lang, '14_plus');
+        expect(u9).not.toBe(mid);
+        expect(mid).not.toBe(plus);
+      }
+    }
+
+    // 4. minBand gating hides 9_14+ items from under_9 while showing them for 9_14 and 14_plus
+    expect(isVisibleForBand(undefined, 'under_9')).toBe(true);
+    expect(isVisibleForBand('9_14', 'under_9')).toBe(false);
+    expect(isVisibleForBand('9_14', '9_14')).toBe(true);
+    expect(isVisibleForBand('9_14', '14_plus')).toBe(true);
+    expect(isVisibleForBand('14_plus', '9_14')).toBe(false);
+    expect(isVisibleForBand('14_plus', '14_plus')).toBe(true);
   });
 });

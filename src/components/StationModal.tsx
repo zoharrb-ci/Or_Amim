@@ -33,8 +33,11 @@ import { EnglishCefrSelector } from './EnglishCefrSelector';
 import { HebrewJuniorReadingBar } from './HebrewJuniorReadingBar';
 import { HelpGuidanceButton } from './HelpGuidanceButton';
 import { HeritageLinksList } from './HeritageLinksList';
+import { MissionConnectivityPanel } from './MissionConnectivityPanel';
+import { MissionObjectiveHeader } from './MissionObjectiveHeader';
 import { MissionPositionIndicator } from './MissionPositionIndicator';
 import { StructuredCardTree, type TreeStepIndex } from './StructuredCardTree';
+import type { KnowledgeNodeTarget } from '../data/knowledgeLinks';
 import type {
   AgeTier,
   ChallengeOption,
@@ -71,6 +74,7 @@ interface StationModalProps {
   onRespectEvent?: (kind: 'warn' | 'block') => void;
   onGoToNextMission?: () => void;
   onOpenGuidedTour?: () => void;
+  onNavigateKnowledgeTarget?: (target: KnowledgeNodeTarget) => void;
   onClose: () => void;
   onCompleteStation: (
     stationId: StationId,
@@ -181,6 +185,7 @@ export const StationModal: React.FC<StationModalProps> = ({
   onRespectEvent,
   onGoToNextMission,
   onOpenGuidedTour,
+  onNavigateKnowledgeTarget,
   onClose,
   onCompleteStation,
 }) => {
@@ -569,7 +574,7 @@ export const StationModal: React.FC<StationModalProps> = ({
     >
       <div
         ref={modalBodyRef}
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto subtle-scroll rounded-2xl border-2 bg-stone-50 p-5 sm:p-6 text-stone-900 shadow-2xl space-y-4"
+        className="modal-enter max-h-[90vh] w-full max-w-2xl overflow-y-auto subtle-scroll rounded-2xl border-2 bg-stone-50 p-5 sm:p-6 text-stone-900 shadow-2xl space-y-4"
         style={{ borderColor: station.accentColorHex }}
       >
         {/* Header with consistent 3-tier AgeBandSelector + ReadingFocusToggle */}
@@ -616,6 +621,41 @@ export const StationModal: React.FC<StationModalProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Fixed Objective Header: Why here / What we do / What we found */}
+        <MissionObjectiveHeader
+          language={language}
+          whyHere={fmt(station.title[language])}
+          whatWeDo={fmt(
+            language === 'ar'
+              ? 'نستمع للقصة ونختار استجابة قائمة على الاحترام'
+              : language === 'en'
+                ? 'Listen to the story and choose a respectful response'
+                : 'מקשיבים לסיפור ובוחרים תגובה של כבוד והקשבה',
+          )}
+          whatWeFound={
+            isCompleted || justCompleted
+              ? fmt(TOKEN_LABELS[station.unityToken][language])
+              : fmt(
+                  language === 'ar'
+                    ? 'في انتظار إتمام المحطة لجمع المفتاح'
+                    : language === 'en'
+                      ? 'Complete this stop to collect the key'
+                      : 'השלימו את התחנה לאיסוף המפתח',
+                )
+          }
+          progressCurrent={effectiveCompletedCount}
+          progressTotal={totalStationsCount}
+          progressLabel={
+            language === 'ar'
+              ? 'مفاتيح الوحدة'
+              : language === 'en'
+                ? 'Unity Keys'
+                : 'מפתחות האחדות'
+          }
+          accentColorHex={station.accentColorHex}
+          completed={isCompleted || justCompleted}
+        />
 
         {/* Clear Mission Step Indicator Bar */}
         {stage !== 'complete' && useStagedFlow && (
@@ -714,6 +754,18 @@ export const StationModal: React.FC<StationModalProps> = ({
                 {fmt(MODAL_LABELS.continueFree[language])}
               </button>
             </div>
+
+            {onNavigateKnowledgeTarget && (
+              <div className="pt-2 text-start">
+                <MissionConnectivityPanel
+                  nodeId={station.id}
+                  language={language}
+                  isYoungest={isYoungest}
+                  defaultOpen={!isYoungest}
+                  onNavigateTarget={onNavigateKnowledgeTarget}
+                />
+              </div>
+            )}
           </section>
         )}
 
@@ -1017,6 +1069,16 @@ export const StationModal: React.FC<StationModalProps> = ({
 
             {/* Optional 3 Extra Short Sub-Stations — progressively disclosed on click */}
             {renderSubStationsBlock()}
+
+            {/* Multilayer Pedagogical Connectivity (before / during / after) */}
+            {onNavigateKnowledgeTarget && (
+              <MissionConnectivityPanel
+                nodeId={station.id}
+                language={language}
+                isYoungest={isYoungest}
+                onNavigateTarget={onNavigateKnowledgeTarget}
+              />
+            )}
           </div>
         )}
       </div>

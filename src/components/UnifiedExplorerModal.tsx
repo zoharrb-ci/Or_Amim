@@ -16,6 +16,7 @@ import { prophetVoice } from '../audio/prophetVoice';
 import { HALL_COMMUNITIES } from '../data/communitiesAndCharacters';
 import {
   HALL_COMMUNITY_IDS,
+  isVisibleForBand,
   matchesMatrixFilter,
   PLACES_CATALOG,
   UNIVERSAL_IDEAS,
@@ -201,8 +202,10 @@ export function UnifiedExplorerModal({
   };
 
   const filteredSources = halveForJunior(
-    bundle.sources.filter((s) =>
-      matchesMatrixFilter(s, communityFilter, ideaFilter, placeFilter),
+    bundle.sources.filter(
+      (s) =>
+        isVisibleForBand(s.minBand, activeBand) &&
+        matchesMatrixFilter(s, communityFilter, ideaFilter, placeFilter),
     ),
   );
   const filteredCharacters = halveForJunior(
@@ -212,8 +215,10 @@ export function UnifiedExplorerModal({
     initialCharacterId ?? undefined,
   );
   const filteredDialogue = halveForJunior(
-    bundle.dialogueCards.filter((d) =>
-      matchesMatrixFilter(d, communityFilter, ideaFilter, placeFilter),
+    bundle.dialogueCards.filter(
+      (d) =>
+        isVisibleForBand(d.minBand, activeBand) &&
+        matchesMatrixFilter(d, communityFilter, ideaFilter, placeFilter),
     ),
   );
   const filteredMissions = halveForJunior(
@@ -272,16 +277,26 @@ export function UnifiedExplorerModal({
         return true;
       }).length;
     }
+    if (activeTab === 'sources') {
+      return bundle.sources.filter(
+        (item) =>
+          isVisibleForBand(item.minBand, activeBand) &&
+          matchesMatrixFilter(item, comm, ideaFilter, placeFilter),
+      ).length;
+    }
+    if (activeTab === 'dialogue') {
+      return bundle.dialogueCards.filter(
+        (item) =>
+          isVisibleForBand(item.minBand, activeBand) &&
+          matchesMatrixFilter(item, comm, ideaFilter, placeFilter),
+      ).length;
+    }
     const pool =
-      activeTab === 'sources'
-        ? bundle.sources
-        : activeTab === 'characters'
-          ? bundle.characters
-          : activeTab === 'dialogue'
-            ? bundle.dialogueCards
-            : activeTab === 'map'
-              ? bundle.missions
-              : bundle.matrixRows;
+      activeTab === 'characters'
+        ? bundle.characters
+        : activeTab === 'map'
+          ? bundle.missions
+          : bundle.matrixRows;
     return pool.filter((item) => matchesMatrixFilter(item, comm, ideaFilter, placeFilter)).length;
   };
 
@@ -309,7 +324,7 @@ export function UnifiedExplorerModal({
         }
       }}
     >
-      <div className="hud-surface-strong w-full max-w-6xl max-h-[92vh] rounded-2xl border border-amber-400/25 shadow-2xl flex flex-col overflow-hidden">
+      <div className="modal-enter hud-surface-strong w-full max-w-6xl max-h-[92vh] rounded-2xl border border-amber-400/25 shadow-2xl flex flex-col overflow-hidden">
         {/* Header */}
         <header className="px-4 sm:px-6 pt-4 pb-3 border-b hairline-divider flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 space-y-0.5">
@@ -400,52 +415,34 @@ export function UnifiedExplorerModal({
           })}
         </nav>
 
-        {/* Stage 2: Community Filter Row + Optional Progressive Advanced Filters */}
+        {/* Stage 2: Unified Top Filter Bar (Community · Universal Idea · Place/Era) across all tabs */}
         <div className="px-4 sm:px-6 py-2.5 border-b hairline-divider bg-slate-950/35 space-y-2">
-          <div className="flex items-center gap-1.5 overflow-x-auto subtle-scroll pb-0.5">
-            <button
-              type="button"
-              onClick={() => onCommunityFilterChange('all')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                communityFilter === 'all'
-                  ? 'bg-stone-100 text-slate-950'
-                  : 'bg-slate-900/70 text-stone-300 hover:text-white border hairline-divider'
-              }`}
-            >
-              {HUB_COPY.all[language]}
-              {!isJunior && (
-                <>
-                  {' '}
-                  <span className="tabular-nums opacity-75">({countForCommunity('all')})</span>
-                </>
-              )}
-            </button>
-            {visibleCommunityIds.map((commId) => {
-              const comm = HALL_COMMUNITIES.find((c) => c.id === commId);
-              if (!comm) return null;
-              const active = communityFilter === commId;
-              return (
-                <button
-                  key={commId}
-                  type="button"
-                  onClick={() => onCommunityFilterChange(commId)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 border ${
-                    active
-                      ? 'text-slate-950 border-transparent'
-                      : 'bg-slate-900/70 text-stone-200 hover:text-white border-white/10'
-                  }`}
-                  style={active ? { backgroundColor: comm.accentColorHex } : undefined}
-                >
-                  {comm.name[language]}
-                  {!isJunior && (
-                    <>
-                      {' '}
-                      <span className="tabular-nums opacity-80">({countForCommunity(commId)})</span>
-                    </>
-                  )}
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <label className="inline-flex items-center gap-1.5 text-stone-300">
+              <span className="whitespace-nowrap font-medium text-stone-400">
+                {language === 'ar' ? 'الطائفة' : language === 'en' ? 'Community' : 'עדה'}
+              </span>
+              <select
+                value={communityFilter}
+                onChange={(e) => onCommunityFilterChange(e.target.value as CommunityFilterValue)}
+                className="rounded-lg bg-slate-900 border hairline-divider px-2.5 py-1.5 text-xs text-stone-100 focus:outline-none focus:ring-1 focus:ring-amber-400"
+              >
+                <option value="all">
+                  {HUB_COPY.all[language]}
+                  {!isJunior ? ` (${countForCommunity('all')})` : ''}
+                </option>
+                {visibleCommunityIds.map((commId) => {
+                  const comm = HALL_COMMUNITIES.find((c) => c.id === commId);
+                  if (!comm) return null;
+                  return (
+                    <option key={commId} value={commId}>
+                      {comm.name[language]}
+                      {!isJunior ? ` (${countForCommunity(commId)})` : ''}
+                    </option>
+                  );
+                })}
+              </select>
+            </label>
 
             {isJunior && (
               <button
@@ -467,74 +464,68 @@ export function UnifiedExplorerModal({
               </button>
             )}
 
-            {!isJunior && (
+            {(!isJunior || showAdvancedFilters || hasAdvancedSelection) && (
+              <>
+                <label className="inline-flex items-center gap-1.5 text-stone-300">
+                  <span className="whitespace-nowrap font-medium text-stone-400">
+                    {HUB_COPY.ideaLabel[language]}
+                  </span>
+                  <select
+                    value={ideaFilter}
+                    onChange={(e) => onIdeaFilterChange(e.target.value as 'all' | UniversalIdeaId)}
+                    className="rounded-lg bg-slate-900 border hairline-divider px-2.5 py-1.5 text-xs text-stone-100 focus:outline-none focus:ring-1 focus:ring-amber-400"
+                  >
+                    <option value="all">{HUB_COPY.all[language]}</option>
+                    {UNIVERSAL_IDEAS.map((idea) => (
+                      <option key={idea.id} value={idea.id}>
+                        {idea.label[language]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="inline-flex items-center gap-1.5 text-stone-300">
+                  <span className="whitespace-nowrap font-medium text-stone-400">
+                    {HUB_COPY.placeLabel[language]}
+                  </span>
+                  <select
+                    value={placeFilter}
+                    onChange={(e) => onPlaceFilterChange(e.target.value as 'all' | PlaceId)}
+                    className="rounded-lg bg-slate-900 border hairline-divider px-2.5 py-1.5 text-xs text-stone-100 focus:outline-none focus:ring-1 focus:ring-amber-400"
+                  >
+                    <option value="all">{HUB_COPY.all[language]}</option>
+                    {PLACES_CATALOG.map((pl) => (
+                      <option key={pl.id} value={pl.id}>
+                        {pl.label[language]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            )}
+
+            {isJunior && !showAdvancedFilters && !hasAdvancedSelection && (
               <button
                 type="button"
-                onClick={() => setShowAdvancedFilters((prev) => !prev)}
-                aria-expanded={showAdvancedFilters}
-                className={`ms-auto inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                  showAdvancedFilters || hasAdvancedSelection
-                    ? 'bg-sky-500/20 border-sky-400/45 text-sky-100'
-                    : 'bg-white/5 border-white/12 text-stone-300 hover:bg-white/10'
-                }`}
+                onClick={() => setShowAdvancedFilters(true)}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-stone-300 border hairline-divider hover:bg-white/10 cursor-pointer whitespace-nowrap"
               >
                 <Filter className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>{HUB_COPY.advancedFilter[language]}</span>
-                {showAdvancedFilters ? (
-                  <ChevronUp className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                ) : (
-                  <ChevronDown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                )}
+              </button>
+            )}
+
+            {hasSecondaryFilter && (
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="ms-auto inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-amber-300 hover:bg-amber-500/15 transition-colors cursor-pointer whitespace-nowrap font-semibold"
+              >
+                <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                <span>{HUB_COPY.resetFilters[language]}</span>
               </button>
             )}
           </div>
-
-          {!isJunior && showAdvancedFilters && (
-            <div className="flex flex-wrap items-center gap-2 text-xs pt-1 border-t border-white/10">
-              <label className="inline-flex items-center gap-1.5 text-stone-300">
-                <span className="whitespace-nowrap">{HUB_COPY.ideaLabel[language]}</span>
-                <select
-                  value={ideaFilter}
-                  onChange={(e) => onIdeaFilterChange(e.target.value as 'all' | UniversalIdeaId)}
-                  className="rounded-lg bg-slate-900 border hairline-divider px-2.5 py-1 text-xs text-stone-100 focus:outline-none focus:ring-1 focus:ring-amber-400"
-                >
-                  <option value="all">{HUB_COPY.all[language]}</option>
-                  {UNIVERSAL_IDEAS.map((idea) => (
-                    <option key={idea.id} value={idea.id}>
-                      {idea.label[language]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="inline-flex items-center gap-1.5 text-stone-300">
-                <span className="whitespace-nowrap">{HUB_COPY.placeLabel[language]}</span>
-                <select
-                  value={placeFilter}
-                  onChange={(e) => onPlaceFilterChange(e.target.value as 'all' | PlaceId)}
-                  className="rounded-lg bg-slate-900 border hairline-divider px-2.5 py-1 text-xs text-stone-100 focus:outline-none focus:ring-1 focus:ring-amber-400"
-                >
-                  <option value="all">{HUB_COPY.all[language]}</option>
-                  {PLACES_CATALOG.map((pl) => (
-                    <option key={pl.id} value={pl.id}>
-                      {pl.label[language]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              {hasSecondaryFilter && (
-                <button
-                  type="button"
-                  onClick={resetAllFilters}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-amber-300 hover:bg-amber-500/15 transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <RotateCcw className="w-3 h-3" aria-hidden="true" />
-                  <span>{HUB_COPY.resetFilters[language]}</span>
-                </button>
-              )}
-            </div>
-          )}
         </div>
 
         {/* Scrollable Content Body */}
@@ -543,6 +534,7 @@ export function UnifiedExplorerModal({
             <ExplorerSourcesView
               language={language}
               ageTier={ageTier}
+              complexityBand={activeBand}
               items={filteredSources}
               onZoomSource={onZoomSource}
               onSelectCommunity={onCommunityFilterChange}
@@ -570,6 +562,7 @@ export function UnifiedExplorerModal({
             <ExplorerDialogueView
               language={language}
               ageTier={ageTier}
+              complexityBand={activeBand}
               cards={filteredDialogue}
               onZoomSource={onZoomSource}
               onSelectCommunity={onCommunityFilterChange}
@@ -623,6 +616,7 @@ export function UnifiedExplorerModal({
             <ExplorerMatrixView
               language={language}
               ageTier={ageTier}
+              complexityBand={activeBand}
               rows={filteredMatrixRows}
               onOpenRow={(tab, comm) => {
                 onCommunityFilterChange(comm);

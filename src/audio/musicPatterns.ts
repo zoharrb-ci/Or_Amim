@@ -1,3 +1,5 @@
+import type { LanguageCode } from '../types';
+
 export interface NoteEvent {
   midi: number | null; // null = rest
   beats: number;
@@ -9,7 +11,25 @@ export interface ChordEvent {
   beats: number;
 }
 
-export type ShofarCallKind = 'tekiah' | 'shevarim' | 'teruah';
+export type MusicInstrument = 'lyre' | 'oud' | 'harp' | 'pad';
+
+export type MusicTrackId =
+  | 'shevet_achim'
+  | 'maqam_hijaz_dawn'
+  | 'galilee_oud_echo'
+  | 'sanctuary_fifth';
+
+export interface MusicTrackDefinition {
+  id: MusicTrackId;
+  tempoBpm: number;
+  instrument: MusicInstrument;
+  label: Record<LanguageCode, string>;
+  mood: Record<LanguageCode, string>;
+  melody: readonly NoteEvent[];
+  chords: readonly ChordEvent[];
+}
+
+export type ShofarCallKind = 'tekiah' | 'shevarim' | 'teruah' | 'tekiah_gedolah';
 
 export interface ShofarSegment {
   delaySec: number;
@@ -17,6 +37,8 @@ export interface ShofarSegment {
   startHz: number;
   endHz: number;
   peakGain: number;
+  vibratoHz?: number;
+  vibratoDepthHz?: number;
 }
 
 /** Convert MIDI note number to frequency in Hz (A4 = 440 Hz). */
@@ -111,37 +133,196 @@ export const SHEVET_ACHIM_CHORDS: readonly ChordEvent[] = [
   { midis: [50, 57, 62], beats: 2 }, // Dm
 ];
 
-/** Generates warm acoustic ram's-horn Shofar envelope segments for Teki'ah, Shevarim, or Teru'ah. */
+export const MUSIC_TRACK_ORDER: readonly MusicTrackId[] = [
+  'shevet_achim',
+  'maqam_hijaz_dawn',
+  'galilee_oud_echo',
+  'sanctuary_fifth',
+];
+
+/** 4 selectable procedural background melodies sourced from the Or Amim audio pack. */
+export const MUSIC_TRACKS: Record<MusicTrackId, MusicTrackDefinition> = {
+  shevet_achim: {
+    id: 'shevet_achim',
+    tempoBpm: 98,
+    instrument: 'lyre',
+    label: {
+      he: 'הנה מה טוב (כינור עממי)',
+      ar: 'ما أجمل اللقاء (قيثارة)',
+      en: 'Hineh Ma Tov (Folk Lyre)',
+    },
+    mood: {
+      he: 'חם, קהילתי ומחבר',
+      ar: 'دافئ وجماعي',
+      en: 'Warm & communal',
+    },
+    melody: SHEVET_ACHIM_MELODY,
+    chords: SHEVET_ACHIM_CHORDS,
+  },
+  maqam_hijaz_dawn: {
+    id: 'maqam_hijaz_dawn',
+    tempoBpm: 84,
+    instrument: 'oud',
+    label: {
+      he: 'שחר חג׳אז (עוד ומיתרים)',
+      ar: 'فجر الحجاز (عود وأوتار)',
+      en: 'Hijaz Dawn (Oud & Strings)',
+    },
+    mood: {
+      he: 'מזרחי־לילי, מכבד ומהורהר',
+      ar: 'تأملي شرقي',
+      en: 'Reflective & Eastern',
+    },
+    melody: [
+      { midi: 62, beats: 1.5, velocity: 0.84 },
+      { midi: 63, beats: 0.5, velocity: 0.8 },
+      { midi: 66, beats: 1.0, velocity: 0.9 },
+      { midi: 67, beats: 0.5, velocity: 0.84 },
+      { midi: 66, beats: 0.5, velocity: 0.78 },
+      { midi: 63, beats: 1.0, velocity: 0.82 },
+      { midi: 62, beats: 2.0, velocity: 0.86 },
+      { midi: null, beats: 1.0 },
+    ],
+    chords: [
+      { midis: [50, 57, 62], beats: 4.0 },
+      { midis: [51, 57, 63], beats: 4.0 },
+    ],
+  },
+  galilee_oud_echo: {
+    id: 'galilee_oud_echo',
+    tempoBpm: 92,
+    instrument: 'harp',
+    label: {
+      he: 'הד הגליל (נבל ומהוד)',
+      ar: 'صدى الجليل (قيثارة وصدى)',
+      en: 'Galilee Echo (Harp & Drone)',
+    },
+    mood: {
+      he: 'פתוח, מרגיע ומרחבי',
+      ar: 'واسع ومهدئ',
+      en: 'Open & calming',
+    },
+    melody: [
+      { midi: 57, beats: 1.0, velocity: 0.8 },
+      { midi: 62, beats: 1.0, velocity: 0.85 },
+      { midi: 69, beats: 1.5, velocity: 0.9 },
+      { midi: 67, beats: 0.5, velocity: 0.8 },
+      { midi: 65, beats: 1.0, velocity: 0.84 },
+      { midi: 64, beats: 1.0, velocity: 0.8 },
+      { midi: 62, beats: 2.0, velocity: 0.85 },
+    ],
+    chords: [
+      { midis: [45, 57, 64], beats: 4.0 },
+      { midis: [50, 57, 62], beats: 4.0 },
+    ],
+  },
+  sanctuary_fifth: {
+    id: 'sanctuary_fifth',
+    tempoBpm: 72,
+    instrument: 'pad',
+    label: {
+      he: 'קווינטת המקדש (פד עמוק)',
+      ar: 'خماسية الهيكل (نغم عميق)',
+      en: 'Sanctuary Fifth (Deep Pad)',
+    },
+    mood: {
+      he: 'מדיטטיבי, עוטף ושקט',
+      ar: 'تأملي هادئ',
+      en: 'Meditative & still',
+    },
+    melody: [
+      { midi: 50, beats: 2.0, velocity: 0.75 },
+      { midi: 57, beats: 2.0, velocity: 0.78 },
+      { midi: 62, beats: 2.0, velocity: 0.8 },
+      { midi: 57, beats: 2.0, velocity: 0.74 },
+    ],
+    chords: [
+      { midis: [38, 50, 57], beats: 4.0 },
+      { midis: [45, 57, 64], beats: 4.0 },
+    ],
+  },
+};
+
+export function isMusicTrackId(value: unknown): value is MusicTrackId {
+  return typeof value === 'string' && value in MUSIC_TRACKS;
+}
+
+/**
+ * Generates warm acoustic ram's-horn Shofar envelope segments for
+ * Teki'ah, Shevarim, Teru'ah, or Teki'ah Gedolah.
+ * Gain levels stay gentle (<= 0.3) so synthesis never clips on laptop/classroom speakers.
+ */
 export function buildShofarSegments(kind: ShofarCallKind): ShofarSegment[] {
   if (kind === 'tekiah') {
     return [
-      { delaySec: 0, durationSec: 2.35, startHz: 242, endHz: 330, peakGain: 0.22 },
+      {
+        delaySec: 0,
+        durationSec: 1.65,
+        startHz: 266,
+        endHz: 304,
+        peakGain: 0.28,
+        vibratoHz: 4.9,
+        vibratoDepthHz: 5.2,
+      },
+    ];
+  }
+  if (kind === 'tekiah_gedolah') {
+    return [
+      {
+        delaySec: 0,
+        durationSec: 2.9,
+        startHz: 262,
+        endHz: 318,
+        peakGain: 0.29,
+        vibratoHz: 5.2,
+        vibratoDepthHz: 6.5,
+      },
     ];
   }
   if (kind === 'shevarim') {
     return [
-      { delaySec: 0, durationSec: 0.56, startHz: 235, endHz: 315, peakGain: 0.19 },
-      { delaySec: 0.72, durationSec: 0.56, startHz: 240, endHz: 326, peakGain: 0.2 },
-      { delaySec: 1.44, durationSec: 0.72, startHz: 245, endHz: 338, peakGain: 0.21 },
+      {
+        delaySec: 0,
+        durationSec: 0.52,
+        startHz: 268,
+        endHz: 294,
+        peakGain: 0.25,
+        vibratoHz: 4.2,
+        vibratoDepthHz: 3.5,
+      },
+      {
+        delaySec: 0.68,
+        durationSec: 0.52,
+        startHz: 274,
+        endHz: 300,
+        peakGain: 0.26,
+        vibratoHz: 4.5,
+        vibratoDepthHz: 4.0,
+      },
+      {
+        delaySec: 1.36,
+        durationSec: 0.58,
+        startHz: 278,
+        endHz: 308,
+        peakGain: 0.27,
+        vibratoHz: 4.8,
+        vibratoDepthHz: 4.5,
+      },
     ];
   }
-  // teruah — gentle celebratory pulses concluding with a warm sustained call
+  // teruah — rapid staccato ram's-horn pulses
   const pulses: ShofarSegment[] = [];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 8; i++) {
+    const even = i % 2 === 0;
     pulses.push({
-      delaySec: i * 0.22,
-      durationSec: 0.16,
-      startHz: 262 + (i % 2) * 14,
-      endHz: 318 + (i % 2) * 12,
-      peakGain: 0.16,
+      delaySec: Number((i * 0.17).toFixed(3)),
+      durationSec: 0.13,
+      startHz: even ? 286 : 294,
+      endHz: even ? 306 : 312,
+      peakGain: 0.24,
+      vibratoHz: 6.0,
+      vibratoDepthHz: 2.5,
     });
   }
-  pulses.push({
-    delaySec: 6 * 0.22 + 0.08,
-    durationSec: 0.95,
-    startHz: 256,
-    endHz: 342,
-    peakGain: 0.2,
-  });
   return pulses;
 }

@@ -952,6 +952,114 @@ export const TIMELINE_DUAL_LEARNING_CUES: Record<string, TimelineDualLearningCue
       explorer: { he: 'איך אמרת „אהבה לכולם” מתמודדת עם מצבי מתח יומיומיים?', ar: 'كيف يصمد شعار المحبة للجميع في مواقف التوتر اليومية؟', en: 'How can “love for all” guide real-world moments of tension?' },
     },
   },
+  tl_maccabees_herod: {
+    somaticConceptId: 'som_rooting',
+    unifyingValue: { he: 'אומץ רוחני, התחדשות ובנייה משותפת', ar: 'الشجاعة الروحية والتجدد والبناء المشترك', en: 'Steadfastness, Renewal & Shared Architecture' },
+    embodiedCue: {
+      junior: { he: 'הָרִימוּ שְׁתֵּי יָדַיִם כְּמוֹ אֲבוּקָה שֶׁל אוֹר וְנִשְׁמוּ בְּשֶׁקֶט.', ar: 'ارفعوا اليدين بلطف كشعلة نور وتنفسوا بهدوء.', en: 'Lift both hands gently like a bright lantern and breathe softly.' },
+      explorer: { he: 'עמידה יציבה ורגועה המזכירה כיצד אבן יסוד חזקה נושאת שינויים לאורך דורות.', ar: 'وقفة هادئة وثابتة تذكّرنا كيف تصمد الأساسات المتينة عبر الأجيال.', en: 'Steady posture reflecting how solid foundations carry communities through change.' },
+    },
+    dialoguePrompt: {
+      junior: { he: 'אֵיזֶה אוֹר קָטָן עוֹזֵר לָנוּ לִשְׁמֹחַ בַּחֹרֶף?', ar: 'ما النور الصغير الذي يدفئ قلوبنا؟', en: 'What small light brings warmth during dark days?' },
+      explorer: { he: 'כיצד מבנים עתיקים בירושלים משמרים יחד זיכרון של כמה תקופות וקהילות?', ar: 'كيف تحفظ معالم القدس ذاكرة حقب ومجتمعات متعددة معاً؟', en: 'How do ancient stones in Jerusalem carry the memory of multiple eras together?' },
+    },
+  },
+  tl_second_temple_and_early_christianity: {
+    somaticConceptId: 'som_balance_uncertainty',
+    unifyingValue: { he: 'התחדשות מתוך משבר, תפילה ואהבת האדם', ar: 'التجدد بعد الأزمات والصلاة ومحبة الإنسان', en: 'Renewal Through Change, Prayer & Compassion' },
+    embodiedCue: {
+      junior: { he: 'נִשְׁמוּ עָמֹק וְהָנִיחוּ יָד עַל הַלֵּב — לֵב טוֹב יָכוֹל לְהִתְפַּלֵּל בְּכָל מָקוֹם.', ar: 'تنفسوا بعمق وضعوا اليد على القلب — القلب الطيب يجد السكينة في كل مكان.', en: 'Breathe deeply with a hand on your heart — a calm heart can pray anywhere.' },
+      explorer: { he: 'נשימה מאוזנת בזמן שינוי: לבדוק איך שומרים על ליבת הערכים גם כשהמציאות משתנה.', ar: 'نفس متوازن وقت التحوّل: كيف نحافظ على جوهر قيمنا حين تتبدل الظروف؟', en: 'Balanced breathing through transition: noticing how core values endure when forms change.' },
+    },
+    dialoguePrompt: {
+      junior: { he: 'מָה עוֹזֵר לָנוּ לְהַתְחִיל מֵחָדָשׁ כְּשֶׁמַּשֶּׁהוּ מִשְׁתַּנֶּה?', ar: 'ما الذي يساعدنا على البداية من جديد حين تتغير الأمور؟', en: 'What helps us start fresh when something big changes?' },
+      explorer: { he: 'איך מעבר ממקדש אחד אל קהילות לומדות ומתפללות שינה את ההיסטוריה של יהדות ונצרות כאחד?', ar: 'كيف غيّر الانتقال إلى الجماعات والعبادة مسار اليهودية والمسيحية معاً؟', en: 'How did moving from a single sanctuary to praying communities reshape both Judaism and Christianity?' },
+    },
+  },
+  tl_councils_and_byzantium: {
+    somaticConceptId: 'som_attunement',
+    unifyingValue: { he: 'דיון, ריבוי זרמים והקשבה למגוון', ar: 'الحوار وتنوّع المذاهب والإصغاء', en: 'Dialogue, Diversity of Traditions & Listening' },
+    embodiedCue: {
+      junior: { he: 'הַטּוּ אֹזֶן בְּחִיּוּךְ וְהַקְשִׁיבוּ לִצְלִיל שָׁקֵט בַּחֶדֶר.', ar: 'أصغوا بابتسامة إلى أهدأ صوت في الغرفة.', en: 'Tilt an ear with a gentle smile and notice the quietest sound in the room.' },
+      explorer: { he: 'הרפיית לסת וכתפיים כהכנה להקשבה לנקודת מבט שונה משלנו.', ar: 'إرخاء الكتفين استعداداً للاستماع لوجهة نظر تختلف عن رأينا.', en: 'Soften jaw and shoulders to prepare for hearing a different point of view.' },
+    },
+    dialoguePrompt: {
+      junior: { he: 'לָמָּה מֻתָּר שֶׁיִּהְיוּ כַּמָּה דְּרָכִים שׁוֹנוֹת לַחְגֹּג חַג?', ar: 'لماذا يجمل أن تتنوّع طرق الاحتفال؟', en: 'Why is it good that people celebrate in different ways?' },
+      explorer: { he: 'כיצד מחלוקות רעיוניות בעבר יצרו ריבוי כנסיות וקהילות החיות היום זו לצד זו?', ar: 'كيف أفرزت الحوارات القديمة تنوّعاً كنسياً يتعايش اليوم في مدينة واحدة؟', en: 'How did historic debates give rise to distinct churches living side by side today?' },
+    },
+  },
+  tl_islam_emergence_and_jerusalem: {
+    somaticConceptId: 'som_boundary_containment',
+    unifyingValue: { he: 'ברית הגנה, חסד ושמירה על אתרים של שכנים', ar: 'عهد الأمان والرحمة وصون مقدسات الجيران', en: 'Covenant of Protection, Mercy & Neighborly Care' },
+    embodiedCue: {
+      junior: { he: 'פִּתְחוּ כַּפּוֹת יָדַיִם בְּשָׁלוֹם וְאִמְרוּ «שָׁלוֹם וְסָלָאם».', ar: 'افتحوا كفّيكم بسلام وقولوا «سلام وشالوم».', en: 'Open both palms gently and softly say “Salam and Shalom.”' },
+      explorer: { he: 'עמידה מכבדת ושאיפה שקטה: תרגול כבוד לביתו ולאמונתו של השכן.', ar: 'وقفة وقورة ونفس هادئ: ممارسة احترام بيت الجار ومعتقده.', en: 'Calm, respectful stance honoring a neighbor’s home and sacred space.' },
+    },
+    dialoguePrompt: {
+      junior: { he: 'אֵיךְ שׁוֹמְרִים עַל מָקוֹם שֶׁחָשׁוּב לְחָבֵר שֶׁלָּנוּ?', ar: 'كيف نحفظ مكاناً عزيزاً على صديقنا؟', en: 'How do we protect a place that is special to a friend?' },
+      explorer: { he: 'מה ניתן ללמוד מסיפור חוזה עומר על שמירת אתרי קודש של קהילה אחרת?', ar: 'ماذا نتعلّم من العهدة العمرية حول صون مقدسات المجتمعات الأخرى؟', en: 'What can the Pact of Umar teach us about safeguarding another community’s sacred places?' },
+    },
+  },
+  tl_abbasid_golden_age_and_thought: {
+    somaticConceptId: 'som_active_centering',
+    unifyingValue: { he: 'סקרנות מדעית, תרגום ושיתוף ידע בין עמים', ar: 'الفضول العلمي والترجمة وتبادل المعرفة بين الشعوب', en: 'Curiosity, Translation & Shared Knowledge' },
+    embodiedCue: {
+      junior: { he: 'הַבִּיטוּ לְמַעְלָה כְּמוֹ אֶל כּוֹכָבִים וְשִׁאֲלוּ בַּלֵּב שְׁאֵלָה חֲכָמָה.', ar: 'انظروا نحو السماء كمن يتأمل النجوم واسألوا سؤالاً ذكياً.', en: 'Look gently upward as if stargazing and think of one curious question.' },
+      explorer: { he: 'שאיפה צלולה והזדקפות קלה — מעבר ממהירות אל סקרנות לומדת.', ar: 'شهيق صافٍ واستقامة لطيفة — انتقال من العجلة إلى فضول التعلّم.', en: 'Clear inhale and tall posture — shifting from rush into curious study.' },
+    },
+    dialoguePrompt: {
+      junior: { he: 'אֵיזֶה דָּבָר מְעַנְיֵן הֲיִיתֶם רוֹצִים לִלְמֹד מֵחָבֵר שֶׁדּוֹבֵר שָׂפָה אַחֶרֶת?', ar: 'ما الشيء المثير الذي تحبون تعلّمه من صديق يتحدث لغة أخرى؟', en: 'What fun thing would you love to learn from a friend who speaks another language?' },
+      explorer: { he: 'מדוע תרגום ספרים ושיתוף ידע בין תרבויות יוצרים „תור זהב” מדעי ורוחני?', ar: 'لماذا تصنع الترجمة وتبادل المعرفة بين الثقافات عصراً ذهبياً للعلم؟', en: 'Why do translation and cross-cultural scholarship spark golden ages of discovery?' },
+    },
+  },
+  tl_crusades_saladin_philosophy: {
+    somaticConceptId: 'som_blending',
+    unifyingValue: { he: 'נאמנות משותפת וגשר רעיוני בין הוגי שלוש הדתות', ar: 'الأمانة المشتركة وجسر الفكر بين الأديان الثلاثة', en: 'Shared Stewardship & Tri-Faith Philosophical Bridge' },
+    embodiedCue: {
+      junior: { he: 'חַבְּרוּ אֶת שְׁתֵּי הַיָּדַיִם כְּמוֹ גֶּשֶׁר וְנִשְׁמוּ בְּנַחַת.', ar: 'صِلوا اليدين معاً كجسر وتنفسوا بهدوء.', en: 'Join both hands softly like a bridge and take one gentle breath.' },
+      explorer: { he: 'תנועת גשר בין כפות הידיים: זיכרון לכך שגם בתקופות מתח ניתן לבנות אמון ולימוד משותף.', ar: 'إيماءة جسر بين الكفّين: تذكير بإمكانية بناء الثقة والتعلّم حتى في أوقات التوتر.', en: 'Bridge gesture with both palms: recalling that trust and shared study can thrive even amid tension.' },
+    },
+    dialoguePrompt: {
+      junior: { he: 'מָה מַרְגִּישׁ אָדָם כְּשֶׁמַּפְקִידִים בְּיָדָיו מַפְתֵּחַ חָשׁוּב?', ar: 'كيف يشعر الإنسان حين يُؤتمن على مفتاح ثمين؟', en: 'How does it feel to be trusted with an important key?' },
+      explorer: { he: 'כיצד הפקדת מפתחות כנסיית הקבר והדיאלוג בין אבן רושד, הרמב״ם ואקווינס מציעים מודל לגשר?', ar: 'كيف يقدّم إيداع مفاتيح القيامة وحوار ابن رشد وابن ميمون والأكويني نموذجاً للتقارب؟', en: 'How do the Holy Sepulchre keys and the dialogue of Ibn Rushd, Maimonides, and Aquinas model bridge-building?' },
+    },
+  },
+  tl_mamluk_circassian_renaissance: {
+    somaticConceptId: 'som_rooting',
+    unifyingValue: { he: 'בנייה לדורות, מלאכת יד והתחדשות תרבותית', ar: 'البناء للأجيال والحرفية والنهضة الثقافية', en: 'Building for Generations & Cultural Renewal' },
+    embodiedCue: {
+      junior: { he: 'צַיְּרוּ קֶשֶׁת גְּדוֹלָה בָּאֲוִיר וְשַׁחְרְרוּ אֶת הַכְּתֵפַיִם.', ar: 'ارسموا قوساً جميلاً في الهواء وأرخوا الكتفين.', en: 'Trace a wide stone arch in the air and relax your shoulders.' },
+      explorer: { he: 'שאיפה ארוכה והרפיית מתח: התבוננות במבנים ובספרים הנבנים בסבלנות למען הדורות הבאים.', ar: 'نفس طويل وإرخاء للتوتر: تأمل في العمارة والكتب التي تُبنى بصبر للأجيال القادمة.', en: 'Slow breath honoring architecture and books crafted patiently for future generations.' },
+    },
+    dialoguePrompt: {
+      junior: { he: 'מָה הֲיִיתֶם רוֹצִים לִבְנוֹת שֶׁיִּשְׁמַח יְלָדִים גַּם בְּעוֹד הַרְבֵּה שָׁנִים?', ar: 'ماذا تحبون أن تبنوا ليسعد الأطفال لسنوات طويلة؟', en: 'What would you build to make kids smile many years from now?' },
+      explorer: { he: 'איזה חותם חיובי השאירו קשרים רב־תרבותיים (צ׳רקסי־ממלוכי, פרנציסקני ויהודי) בעיר העתיקה?', ar: 'ما الأثر الإيجابي الذي تركته الإسهامات المتعددة في عمارة القدس القديمة؟', en: 'What lasting positive imprint did Mamluk–Circassian, Franciscan, and Jewish life leave on Old Jerusalem?' },
+    },
+  },
+  tl_ottoman_reformation_1517: {
+    somaticConceptId: 'som_active_centering',
+    unifyingValue: { he: 'התחדשות רוחנית, אומנות ושיח בין מסורות', ar: 'التجدد الروحي والفن والحوار بين التقاليد', en: 'Spiritual Renewal, Craft & Parallel Paths' },
+    embodiedCue: {
+      junior: { he: 'נִשְׁמוּ עָמֹק וְדַמְּיוּ אֶת צִבְעֵי הַכָּחֹל וְהַזָּהָב עַל חוֹמוֹת יְרוּשָׁלַיִם.', ar: 'تنفسوا بعمق وتخيلوا ألوان الأزرق والذهب في القدس.', en: 'Breathe deeply and picture the blue tiles and warm golden stones of Jerusalem.' },
+      explorer: { he: 'נשימה סדירה תוך התבוננות מקבילה: כיצד תהליכי התחדשות קורים בו־זמנית בכמה תרבויות.', ar: 'تنفس منتظم وتأمل في تزامن التجدد الثقافي والديني في أكثر من حضارة.', en: 'Steady breathing noticing how waves of renewal unfold concurrently across cultures.' },
+    },
+    dialoguePrompt: {
+      junior: { he: 'אֵיךְ מְחַדְּשִׁים חֲבֵרוּת וְהוֹפְכִים אוֹתָהּ לִשְׂמֵחָה יוֹתֵר?', ar: 'كيف نجدّد صداقتنا ونجعلها أجمل؟', en: 'How can we refresh a friendship and make it even kinder?' },
+      explorer: { he: 'מה משותף לתנועות ההתחדשות במאות 16–18 ביהדות (צפת והחסידות), באסלאם העות׳מאני ובנצרות (הרפורמציה)?', ar: 'ما القاسم المشترك بين حركات التجدد في القرن 16–18 في اليهودية والإسلام والمسيحية؟', en: 'What connects 16th–18th c. waves of renewal across Judaism, Ottoman Islam, and Christianity?' },
+    },
+  },
+  tl_samaritan_rescue_1841: {
+    somaticConceptId: 'som_anchoring',
+    unifyingValue: { he: 'אומץ מוסרי והגנה על קהילת מיעוט', ar: 'الشجاعة الأخلاقية وحماية الجماعات الصغيرة', en: 'Moral Courage & Protecting Minorities' },
+    embodiedCue: {
+      junior: { he: 'הָנִיחוּ יָד עַל הַכָּתֵף בְּעֲדִינוּת — סִימָן שֶׁאֲנַחְנוּ שׁוֹמְרִים עַל כָּל חָבֵר.', ar: 'ضعوا يداً لطيفة على الكتف — رمزاً لحماية كل صديق.', en: 'Rest a gentle hand on your shoulder as a sign of standing up for every friend.' },
+      explorer: { he: 'עיגון של אחריות אישית: רגע שקט לחשוב מתי מילה אמיצה שלנו יכולה להגן על מישהו אחר.', ar: 'ترسيخ المسؤولية الشخصية: متى تحمي كلمتنا الشجاعة إنساناً آخر؟', en: 'Anchor personal responsibility: reflect on when one courageous word can protect someone else.' },
+    },
+    dialoguePrompt: {
+      junior: { he: 'אֵיךְ עוֹזְרִים לְיֶלֶד שֶׁמַּרְגִּישׁ לְבַד אוֹ שֶׁלֹּא מְקַבְּלִים אוֹתוֹ?', ar: 'كيف نساعد طفلاً يشعر بالوحدة أو الاستبعاد؟', en: 'How can we stand up for a classmate who feels left out?' },
+      explorer: { he: 'מדוע מעשה ההגנה של הרב גאגין ב־1841 הוא שיעור עכשווי בערבות בין־קהילתית?', ar: 'لماذا يُعدّ موقف الحاخام غاغين عام 1841 درساً معاصراً في التضامن؟', en: 'Why is Rabbi Gagin’s 1841 protection of the Samaritans a timeless lesson in civic solidarity?' },
+    },
+  },
   tl_jerusalem_1967: {
     somaticConceptId: 'som_anchoring',
     unifyingValue: { he: 'חופש גישה, שמירה על המקומות הקדושים ושלום', ar: 'حرية الوصول وحماية الأماكن المقدسة والسلام', en: 'Open Access, Protection of Sacred Sites & Peace' },

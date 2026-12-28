@@ -214,7 +214,7 @@ export const IntegrationGateModal: React.FC<IntegrationGateModalProps> = ({
       dir={dir}
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#070c16]/78 p-4 print:static print:bg-white print:p-0"
     >
-      <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto subtle-scroll rounded-2xl border-2 border-amber-500/70 bg-stone-50 p-6 text-stone-900 shadow-2xl print:max-h-none print:border print:shadow-none">
+      <div className="modal-enter max-h-[92vh] w-full max-w-3xl overflow-y-auto subtle-scroll rounded-2xl border-2 border-amber-500/70 bg-stone-50 p-6 text-stone-900 shadow-2xl print:max-h-none print:border print:shadow-none">
         <div className="flex items-start justify-between gap-4 print:hidden">
           <div>
             <h2 className="font-display text-2xl font-bold text-stone-900">
@@ -288,37 +288,109 @@ export const IntegrationGateModal: React.FC<IntegrationGateModalProps> = ({
           </p>
         </div>
 
-        {/* All 4 Unity Keys */}
-        <div className="mt-5 grid gap-2.5 grid-cols-2 sm:grid-cols-4">
-          {(
-            [
-              'stone_of_unity',
-              'dome_of_light',
-              'candle_of_hope',
-              'stone_of_covenant',
-            ] as UnityTokenId[]
-          ).map((tokenId) => {
-            const unlocked = collectedTokens.includes(tokenId);
-            return (
-              <div
-                key={tokenId}
-                className={`rounded-xl border p-2.5 text-center text-xs font-semibold ${
-                  unlocked
-                    ? 'border-amber-500 bg-amber-50 text-stone-900'
-                    : 'border-dashed border-stone-300 bg-stone-100 text-stone-400'
-                }`}
-              >
-                <div>{unlocked ? '✦' : '○'}</div>
-                <div className="mt-1 leading-snug">
-                  {TOKEN_FULL_LABELS[tokenId][language]}
+        {/* Visual Summary Card: 4 Keys · 4 Virtues · Listening Sentence */}
+        <section
+          aria-label={
+            language === 'ar'
+              ? 'ملخص المسار'
+              : language === 'en'
+                ? 'Journey Summary'
+                : 'סיכום המסע'
+          }
+          className="mt-5 rounded-2xl border border-stone-200 bg-white p-4 space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-2 text-xs font-bold text-stone-800">
+            <span>
+              {language === 'ar'
+                ? 'ملخص الرحلة قبل فتح البوابة'
+                : language === 'en'
+                  ? 'Journey Summary Before Opening the Gate'
+                  : 'סיכום המסע לפני פתיחת השער'}
+            </span>
+            <span className="font-mono tabular-nums text-stone-600">
+              {collectedTokens.length}/4 · {session.completedVirtues.length}/4
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {(
+              [
+                'stone_of_unity',
+                'dome_of_light',
+                'candle_of_hope',
+                'stone_of_covenant',
+              ] as UnityTokenId[]
+            ).map((tokenId) => {
+              const unlocked = collectedTokens.includes(tokenId);
+              return (
+                <div
+                  key={tokenId}
+                  className={`rounded-xl border px-2.5 py-2 text-center text-xs font-semibold ${
+                    unlocked
+                      ? 'border-amber-500/70 bg-amber-50 text-stone-900'
+                      : 'border-dashed border-stone-300 bg-stone-50 text-stone-400'
+                  }`}
+                >
+                  <div>{unlocked ? '✦' : '○'}</div>
+                  <div className="mt-0.5 leading-snug">
+                    {TOKEN_FULL_LABELS[tokenId][language]}
+                  </div>
                 </div>
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs pt-1 border-t border-stone-100">
+            <div className="space-y-1">
+              <p className="font-bold text-stone-600">
+                {language === 'ar'
+                  ? '4 حلقات الفضيلة'
+                  : language === 'en'
+                    ? '4 Dome Virtues'
+                    : '4 סגולות היכל העדות'}
+              </p>
+              <div className="flex items-center gap-1.5">
+                {[0, 1, 2, 3].map((idx) => {
+                  const lit = idx < session.completedVirtues.length;
+                  return (
+                    <span
+                      key={idx}
+                      aria-hidden="true"
+                      className={`h-2.5 flex-1 rounded-full ${
+                        lit ? 'bg-emerald-500' : 'bg-stone-200'
+                      }`}
+                    />
+                  );
+                })}
+                <span className="font-mono tabular-nums font-bold text-stone-700 ms-1">
+                  {session.completedVirtues.length}/4
+                </span>
               </div>
-            );
-          })}
-        </div>
+            </div>
+
+            <div className="space-y-0.5">
+              <p className="font-bold text-stone-600">
+                {language === 'ar'
+                  ? 'جملة الإصغاء'
+                  : language === 'en'
+                    ? 'Listening Sentence'
+                    : 'משפט ההקשבה'}
+              </p>
+              <p className="text-stone-800 italic truncate">
+                {closingListeningSentence?.trim()
+                  ? `“${closingListeningSentence.trim()}”`
+                  : language === 'ar'
+                    ? 'لم تُكتب بعد — يمكن إضافتها في دائرة الختام.'
+                    : language === 'en'
+                      ? 'Not written yet — add yours in the Closing Circle.'
+                      : 'טרם נכתב — ניתן להוסיף בסבב הסגירה.'}
+              </p>
+            </div>
+          </div>
+        </section>
 
         {!integrationGateUnlocked ? (
-          <div className="mt-6 rounded-xl border border-stone-300 bg-white p-5 text-center text-sm text-stone-700">
+          <div className="mt-5 rounded-xl border border-stone-300 bg-white p-5 text-center text-sm text-stone-700">
             {CERTIFICATE_COPY.lockedMessage[language]}
           </div>
         ) : (
